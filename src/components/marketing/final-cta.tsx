@@ -10,7 +10,7 @@ export function FinalCta() {
       className="relative scroll-mt-20 overflow-hidden py-20 md:py-28"
     >
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-        <div className="so-drift-a absolute left-1/2 top-10 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-violet-200/50 blur-3xl" />
+        <div className="absolute left-1/2 top-10 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-violet-200/50 blur-3xl" />
       </div>
       <div className="mx-auto grid max-w-6xl gap-10 px-4 md:px-8 lg:grid-cols-2 lg:items-center">
         <div data-reveal className="text-center lg:text-left">

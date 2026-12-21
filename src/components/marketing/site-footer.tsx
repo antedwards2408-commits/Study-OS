@@ -16,7 +16,7 @@ export function SiteFooter() {
           <Link href="/pricing" className="transition-colors hover:text-foreground">
             Pricing
           </Link>
-          <Link href="#faq" className="transition-colors hover:text-foreground">
+          <Link href="/#faq" className="transition-colors hover:text-foreground">
             FAQ
           </Link>
           <Link href="/sign-in" className="transition-colors hover:text-foreground">

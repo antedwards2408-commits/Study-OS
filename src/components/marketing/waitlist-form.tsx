@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useId } from "react";
-import { ArrowRight, CheckCircle2, Loader2, MailCheck } from "lucide-react";
+import { ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
 import { joinWaitlist, type WaitlistState } from "@/app/waitlist-actions";
 
 const INITIAL_STATE: WaitlistState = { status: "idle" };
@@ -37,20 +37,15 @@ export function WaitlistForm() {
   const id = useId();
 
   if (state.status === "success") {
-    const Icon = state.alreadyJoined ? MailCheck : CheckCircle2;
     return (
       <div
         role="status"
         className="flex flex-col items-center rounded-2xl border border-emerald-200 bg-emerald-50 p-8 text-center"
       >
-        <Icon className="h-10 w-10 text-success" aria-hidden />
-        <p className="mt-4 text-lg font-semibold text-foreground">
-          {state.alreadyJoined ? "You're already on the list" : "You're on the list"}
-        </p>
+        <CheckCircle2 className="h-10 w-10 text-success" aria-hidden />
+        <p className="mt-4 text-lg font-semibold text-foreground">Thanks, you&apos;re on the list</p>
         <p className="mt-2 max-w-sm text-sm text-muted">
-          {state.alreadyJoined
-            ? "That email is already on our waitlist, so there's nothing more to do. We'll be in touch."
-            : "Thanks for joining. We'll email you when StudyOS opens up in your country."}
+          We&apos;ll email you when StudyOS opens up in your country.
         </p>
       </div>
     );
@@ -169,7 +164,7 @@ export function WaitlistForm() {
         {state.status === "error" ? (
           <span className="text-danger">{state.message}</span>
         ) : (
-          <span className="text-muted">No spam. Unsubscribe any time.</span>
+          <span className="text-muted">No spam. We only email about StudyOS.</span>
         )}
       </p>
     </form>

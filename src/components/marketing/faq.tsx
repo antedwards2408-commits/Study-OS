@@ -32,7 +32,7 @@ const FAQS = [
   },
   {
     q: "What happens when I join the waitlist?",
-    a: "We will email you when StudyOS opens up in your country and when there is important news. Your exam date and country are optional; they help us decide what to build first. No spam, and you can unsubscribe at any time.",
+    a: "We will email you when StudyOS opens up in your country and when there is important news. Your exam date and country are optional; they help us decide what to build first. No spam.",
   },
 ];
 
