@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import type { ExamSessionMode } from "@/types/exam";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
-type Size = "sm" | "md" | "lg";
+type Size = "sm" | "md";
 
 /**
  * Creates an exam session (POST /api/exam/sessions) and routes to the runner.
@@ -16,6 +16,8 @@ type Size = "sm" | "md" | "lg";
 export function StartSessionButton({
   mode,
   categoryId,
+  count,
+  label,
   children,
   variant = "primary",
   size = "md",
@@ -23,7 +25,11 @@ export function StartSessionButton({
 }: {
   mode: ExamSessionMode;
   categoryId?: string;
-  children: React.ReactNode;
+  /** Number of questions to request (practice/daily); omitted = server default. */
+  count?: number;
+  /** Button text; `children` takes precedence when both are given. */
+  label?: string;
+  children?: React.ReactNode;
   variant?: Variant;
   size?: Size;
   className?: string;
@@ -42,7 +48,11 @@ export function StartSessionButton({
       const res = await fetch("/api/exam/sessions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(categoryId ? { mode, categoryId } : { mode }),
+        body: JSON.stringify({
+          mode,
+          ...(categoryId ? { categoryId } : {}),
+          ...(typeof count === "number" ? { count } : {}),
+        }),
       });
       const data = (await res.json().catch(() => null)) as
         | { sessionId?: string; error?: string }
@@ -77,7 +87,7 @@ export function StartSessionButton({
         aria-busy={pending}
       >
         {pending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-        {children}
+        {children ?? label ?? "Start"}
       </Button>
       {error && (
         <p role="alert" className="text-sm text-danger">

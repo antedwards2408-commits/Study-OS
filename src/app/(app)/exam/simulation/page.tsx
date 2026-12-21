@@ -73,10 +73,10 @@ export default function SimulationIntroPage() {
       </Card>
 
       <div className="flex flex-wrap items-start gap-3">
-        <StartSessionButton mode="simulation" size="lg">
+        <StartSessionButton mode="simulation">
           Start simulation
         </StartSessionButton>
-        <LinkButton href="/exam" variant="ghost" size="lg">
+        <LinkButton href="/exam" variant="ghost">
           Not now
         </LinkButton>
       </div>

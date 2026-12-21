@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { CheckCircle2, Flag, XCircle } from "lucide-react";
+import { CheckCircle2, Flag, MinusCircle, XCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -95,7 +95,14 @@ export default async function ExamSessionResultsPage({
   if (!session) notFound();
   if (!session.finished_at) redirect(`/exam/session/${session.id}`);
 
+  // The finish endpoint stores its payload at result.final:
+  // { sessionId, mode, score, abilityEstimate, passProbability, passed, byCategory }.
+  // Trust it when present; the fallbacks below only cover sessions without it.
   const result = (session.result ?? {}) as Record<string, unknown>;
+  const final =
+    result.final && typeof result.final === "object" && !Array.isArray(result.final)
+      ? (result.final as Record<string, unknown>)
+      : null;
 
   const [{ data: attempts }, { data: exam }] = await Promise.all([
     supabase
@@ -108,8 +115,8 @@ export default async function ExamSessionResultsPage({
   const attemptList = attempts ?? [];
 
   // ---- per-category breakdown ------------------------------------------------
-  let byCategory = storedByCategory(result);
-  if (!byCategory || byCategory.length === 0) {
+  let byCategory = final ? (storedByCategory(final) ?? []) : null;
+  if (!byCategory) {
     const questionIds = [...new Set(attemptList.map((a) => a.question_id))];
     const { data: questions } = questionIds.length
       ? await supabase.from("questions").select("id, category_id").in("id", questionIds)
@@ -136,29 +143,29 @@ export default async function ExamSessionResultsPage({
     .sort((a, b) => (CATEGORY_ORDER.get(a.categoryId) ?? 99) - (CATEGORY_ORDER.get(b.categoryId) ?? 99));
 
   // ---- headline numbers ---------------------------------------------------------
-  const itemCount = attemptList.length || num(result.itemCount) || 0;
+  const itemCount = attemptList.length;
   const correctCount = attemptList.filter((a) => a.correct).length;
-  const score =
-    num(session.score) ??
-    (attemptList.length > 0
-      ? attemptList.reduce((sum, a) => sum + (a.partial_score ?? 0), 0) / attemptList.length
-      : null);
   const passingAbility = exam?.passing_ability ?? 0;
-  const ability = num(session.ability_estimate);
-  const passProbability =
-    num(result.passProbability) ??
-    num(result.passPrediction) ??
-    (ability !== null ? normalCdf((ability - passingAbility) / 0.5) : null);
   const isSimulation = session.mode === "simulation";
-  const passed: boolean | null = isSimulation
-    ? typeof result.passed === "boolean"
-      ? result.passed
-      : ability !== null
-        ? ability >= passingAbility
-        : passProbability !== null
-          ? passProbability >= 0.5
-          : null
-    : null;
+  let score: number | null;
+  let ability: number | null;
+  let passProbability: number | null;
+  // Pass/fail is only ever what the server decided; it is never inferred here.
+  let passed: boolean | null = null;
+  if (final) {
+    score = num(final.score);
+    ability = num(final.abilityEstimate);
+    passProbability = num(final.passProbability);
+    passed = typeof final.passed === "boolean" ? final.passed : null;
+  } else {
+    score =
+      num(session.score) ??
+      (attemptList.length > 0
+        ? attemptList.reduce((sum, a) => sum + (a.partial_score ?? 0), 0) / attemptList.length
+        : null);
+    ability = num(session.ability_estimate);
+    passProbability = ability !== null ? normalCdf((ability - passingAbility) / 0.5) : null;
+  }
 
   const durationMs =
     new Date(session.finished_at).getTime() - new Date(session.started_at).getTime();
@@ -179,6 +186,20 @@ export default async function ExamSessionResultsPage({
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+      {isSimulation && passed === null && (
+        <Card className="flex items-center gap-4 border-l-4 border-l-slate-300">
+          <MinusCircle className="h-10 w-10 shrink-0 text-muted" aria-hidden />
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wide text-muted">Simulation result</p>
+            <p className="text-2xl font-semibold text-foreground">No verdict — exam ended early</p>
+            <p className="mt-0.5 text-sm text-muted">
+              Not enough questions were answered to make a pass/fail call. Start a new simulation
+              and complete it to get a verdict.
+            </p>
+          </div>
+        </Card>
+      )}
+
       {isSimulation && passed !== null && (
         <Card
           className={cn(

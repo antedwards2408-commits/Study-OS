@@ -1,17 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   AlertTriangle,
-  CheckCircle2,
   Clock,
   Flag,
   Loader2,
   LogOut,
   RotateCw,
-  XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -19,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { ItemRenderer } from "@/components/exam/items";
 import { CaseStudyPanel } from "@/components/exam/case-study-panel";
+import { UpgradePrompt } from "@/components/billing/upgrade-prompt";
 import { cn } from "@/lib/utils";
 import type {
   CaseScenario,
@@ -49,8 +48,9 @@ type NextResponse =
 type Reveal = { answer: QuestionAnswer; rationale: string };
 
 type AnswerResponse = {
-  correct: boolean;
-  partialScore: number;
+  /** null in simulation/diagnostic, where the result is withheld until the end. */
+  correct: boolean | null;
+  partialScore: number | null;
   reveal: Reveal | null;
   progress: Progress;
 };
@@ -62,7 +62,7 @@ type CurrentItem = {
 
 type RetryAction = "next" | "answer" | "finish";
 
-type Phase = "loading" | "answering" | "submitting" | "revealed" | "finishing" | "error";
+type Phase = "blocked" | "loading" | "answering" | "submitting" | "revealed" | "finishing" | "error";
 
 /** NCLEX-RN maximum testing time (5 hours), used for the simulation countdown. */
 const SIMULATION_TIME_LIMIT_MS = 5 * 60 * 60 * 1000;
@@ -84,10 +84,13 @@ class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    readonly body: Record<string, unknown> | null = null,
   ) {
     super(message);
   }
 }
+
+type FreeLimit = { questionsUsed: number; freeLimit: number };
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -105,7 +108,7 @@ async function requestJson<T>(url: string, init?: RequestInit, retries = 2): Pro
       if (res.ok && data) return data;
       const message =
         (data && typeof data.error === "string" && data.error) || `Request failed (${res.status}).`;
-      const error = new ApiError(message, res.status);
+      const error = new ApiError(message, res.status, data as Record<string, unknown> | null);
       // Client errors are not transient: don't retry them.
       if (res.status < 500 && res.status !== 429) throw error;
       lastError = error;
@@ -237,6 +240,8 @@ export function SessionRunner({
   const [error, setError] = useState<{ message: string; action: RetryAction } | null>(null);
   const [flagged, setFlagged] = useState<string[]>(() => readFlags(sessionId));
   const [now, setNow] = useState(() => Date.now());
+  const [freeLimit, setFreeLimit] = useState<FreeLimit | null>(null);
+  const pathname = usePathname();
 
   const busy = useRef(false);
   const itemShownAt = useRef(0);
@@ -341,6 +346,16 @@ export function SessionRunner({
           await loadNext();
         }
       } catch (err) {
+        // 402 = free plan limit reached: show the upgrade prompt instead of an error.
+        if (err instanceof ApiError && err.status === 402) {
+          const body = err.body ?? {};
+          setFreeLimit({
+            questionsUsed: typeof body.questionsUsed === "number" ? body.questionsUsed : 0,
+            freeLimit: typeof body.freeLimit === "number" ? body.freeLimit : 0,
+          });
+          setPhase("blocked");
+          return; // busy stays locked: nothing more can be submitted on this plan.
+        }
         // 409 = this item was already recorded (a retried request reached the server); move on.
         if (err instanceof ApiError && err.status === 409) {
           pendingAnswer.current = null;
@@ -546,6 +561,19 @@ export function SessionRunner({
     </div>
   );
 
+  if (phase === "blocked" && freeLimit) {
+    return (
+      <div className="flex flex-col gap-5">
+        {header}
+        <UpgradePrompt
+          questionsUsed={freeLimit.questionsUsed}
+          freeLimit={freeLimit.freeLimit}
+          next={pathname}
+        />
+      </div>
+    );
+  }
+
   if (phase === "finishing") {
     return (
       <div className="flex flex-col gap-5">
@@ -619,45 +647,6 @@ export function SessionRunner({
                 reveal={showFeedback && result?.reveal ? result.reveal : undefined}
               />
             </Card>
-
-            {phase === "revealed" && result && (
-              <Card
-                className={cn(
-                  "border-l-4",
-                  result.correct
-                    ? "border-l-success"
-                    : result.partialScore > 0
-                      ? "border-l-warning"
-                      : "border-l-danger",
-                )}
-              >
-                <div className="flex items-center gap-2">
-                  {result.correct ? (
-                    <CheckCircle2 className="h-5 w-5 text-success" aria-hidden />
-                  ) : (
-                    <XCircle
-                      className={cn("h-5 w-5", result.partialScore > 0 ? "text-warning" : "text-danger")}
-                      aria-hidden
-                    />
-                  )}
-                  <p className="text-sm font-semibold text-foreground">
-                    {result.correct
-                      ? "Correct"
-                      : result.partialScore > 0
-                        ? `Partially correct · ${Math.round(result.partialScore * 100)}% credit`
-                        : "Incorrect"}
-                  </p>
-                </div>
-                {result.reveal?.rationale && (
-                  <div className="mt-3">
-                    <p className="text-xs font-medium uppercase tracking-wide text-muted">Rationale</p>
-                    <p className="mt-1 whitespace-pre-line text-sm text-foreground">
-                      {result.reveal.rationale}
-                    </p>
-                  </div>
-                )}
-              </Card>
-            )}
 
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="hidden text-xs text-muted sm:block">
