@@ -2,9 +2,9 @@
 // Run: npx tsx scripts/readiness-selftest.ts   (exits non-zero on failure)
 
 import { NCLEX_RN_CATEGORIES } from "../src/lib/exam/constants";
-import { computeReadiness, type MasteryInput } from "../src/lib/exam/readiness";
-import { buildDailyPlan } from "../src/lib/exam/planner";
-import { newCard, retrievability, scheduleReview, type Grade, type ReviewCard } from "../src/lib/exam/fsrs";
+import { computeReadiness, EXAM_DAY_SD, type MasteryInput } from "../src/lib/exam/readiness";
+import { buildDailyPlan, daysUntil, localDateString } from "../src/lib/exam/planner";
+import { FSRS_DEFAULT_WEIGHTS, newCard, retrievability, scheduleReview, type Grade, type ReviewCard } from "../src/lib/exam/fsrs";
 
 let failures = 0;
 function check(name: string, ok: boolean, detail = "") {
@@ -55,11 +55,16 @@ const tight = computeReadiness({ mastery: uniform(0.5, 0.1, 100), weights, passi
 const loose = computeReadiness({ mastery: uniform(0.5, 0.6, 100), weights, passingAbility: 0 });
 check("more uncertainty -> wider interval", tight.high - tight.low < loose.high - loose.low);
 const shifted = computeReadiness({ mastery: uniform(0.5, 0.25, 40), weights, passingAbility: 0.5 });
+const thinMid = computeReadiness({ mastery: uniform(0.25, 1.0, 12), weights, passingAbility: 0 });
+const thickMid = computeReadiness({ mastery: uniform(0, 0.05, 400), weights, passingAbility: 0 });
+console.log(`  p~50% thin data: [${pct(thinMid.low)}, ${pct(thinMid.high)}]  thick data: [${pct(thickMid.low)}, ${pct(thickMid.high)}]  (sigma=${EXAM_DAY_SD})`);
+check("low/high carry info: same p~0.5, interval narrows with data",
+  Math.abs(thinMid.probability - 0.5) < 0.05 && Math.abs(thickMid.probability - 0.5) < 0.05 && thickMid.high - thickMid.low < (thinMid.high - thinMid.low) / 2);
 check("passingAbility shifts standard", Math.abs(shifted.probability - results[2].probability) < 0.15, pct(shifted.probability));
 
 // ---------------------------------------------------------------- planner
 console.log("\n== Daily planner ==");
-const today = new Date(2026, 11, 21, 9, 0);
+const today = new Date("2026-12-21T09:00:00Z");
 const mixedMastery: MasteryInput[] = ids.map((categoryId, i) => ({
   categoryId,
   ability: [-1.2, 0.4, 0.9, -0.3, 1.1, -0.8, 0.2, 0.6][i],
@@ -95,6 +100,18 @@ check("no due reviews -> no review block, time reallocated", !pNoDue.blocks.some
 const pNew = buildDailyPlan({ examDate: null, minutesPerDay: 45, mastery: [], weights, categoryNames: names, dueReviewCount: 0, today });
 check("brand-new user, no date -> foundation plan with weak-area blocks", pNew.phase === "foundation" && pNew.blocks.some((b) => b.kind === "weak_area"));
 
+// Time zones: 2026-12-20T17:00Z is 01:00 on Dec 21 in Manila (UTC+8).
+const lateUtc = new Date("2026-12-20T17:00:00Z");
+console.log(`  ${lateUtc.toISOString()} -> UTC ${localDateString(lateUtc)}, Manila ${localDateString(lateUtc, "Asia/Manila")}`);
+check("localDateString respects time zone", localDateString(lateUtc) === "2026-12-20" && localDateString(lateUtc, "Asia/Manila") === "2026-12-21");
+check("daysUntil respects time zone", daysUntil("2026-12-26", lateUtc) === 6 && daysUntil("2026-12-26", lateUtc, "Asia/Manila") === 5);
+check("unknown time zone falls back to UTC", localDateString(lateUtc, "Not/AZone") === "2026-12-20");
+const pTz = buildDailyPlan({ examDate: "2026-12-28", minutesPerDay: 60, mastery: mixedMastery, weights, categoryNames: names, dueReviewCount: 5, today: lateUtc, timeZone: "Asia/Manila" });
+check("buildDailyPlan uses timeZone (7 days -> final_week)", pTz.daysLeft === 7 && pTz.phase === "final_week", `daysLeft=${pTz.daysLeft}`);
+const pPast = buildDailyPlan({ examDate: "2026-12-01", minutesPerDay: 60, mastery: mixedMastery, weights, categoryNames: names, dueReviewCount: 5, today });
+console.log(`  exam date passed: phase=${pPast.phase} daysLeft=${pPast.daysLeft}`);
+check("past exam date -> build, negative daysLeft", pPast.phase === "build" && pPast.daysLeft === -20 && pPast.totalMinutes === 60);
+
 // ---------------------------------------------------------------- FSRS
 console.log("\n== FSRS-5 ==");
 const t0 = new Date("2026-12-21T09:00:00Z");
@@ -129,6 +146,10 @@ check("retrievability decays over time", retrievability(card, new Date(card.dueA
 const lapsed = scheduleReview(card, 1, card.dueAt);
 console.log(`  lapse on mature card: ${fmt(lapsed, card.dueAt)}`);
 check("lapse -> relearning, lapses+1, stability drops", lapsed.state === "relearning" && lapsed.lapses === card.lapses + 1 && lapsed.stability < card.stability);
+const wts = FSRS_DEFAULT_WEIGHTS;
+check("post-lapse stability <= S / e^(w17*w18)", lapsed.stability <= card.stability / Math.exp(wts[17] * wts[18]) + 1e-9);
+const learningAgain = scheduleReview(firsts[2], 1, new Date(t0.getTime() + 10 * 60_000));
+check("again in learning -> back to first step (1 min)", learningAgain.state === "learning" && Math.round((learningAgain.dueAt.getTime() - t0.getTime()) / 60_000) === 11);
 const recovered = scheduleReview(lapsed, 3, lapsed.dueAt);
 console.log(`  relearn 'good': ${fmt(recovered, lapsed.dueAt)}`);
 check("relearning good -> back to review", recovered.state === "review" && days(lapsed.dueAt, recovered.dueAt) >= 1);

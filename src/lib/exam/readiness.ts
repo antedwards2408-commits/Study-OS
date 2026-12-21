@@ -7,12 +7,24 @@
 //    N(PRIOR_OFFSET + passingAbility, PRIOR_SD) with weight n / (n + SHRINK_K),
 //    so a handful of lucky answers cannot produce a confident "very likely".
 //    Categories with no data sit entirely at the prior.
+//    NOTE: this is a deliberate *second* shrinkage. `user_mastery.ability` is
+//    already a posterior, but its prior/update lives in another team's code and
+//    can be overconfident early (and SDs from few items are unreliable). This
+//    extra pull costs little once attempts >> SHRINK_K, and it makes the pass
+//    prediction conservative for thin data, which is the failure mode we care
+//    about most (telling an unprepared candidate they will pass).
 // 2. Aggregation. Overall theta = exam-weighted mean of category thetas.
-//    Its variance propagates per-category SDs assuming moderate correlation
-//    between categories (CATEGORY_CORRELATION), plus a floor for exam-day
-//    measurement noise (EXAM_DAY_SD) — the real CAT stops at ~95% confidence.
-// 3. P(pass) = Phi((theta - passingAbility) / se_total); low/high are the
-//    pass probabilities at the ends of the 80% interval on theta.
+//    Its estimation SD (se_est) propagates per-category SDs assuming moderate
+//    correlation between categories (CATEGORY_CORRELATION).
+// 3. Two separate sources of uncertainty:
+//      se_est  - how unsure we are about the candidate's true ability
+//      sigma   - exam-day noise around that ability (EXAM_DAY_SD; the real CAT
+//                stops at ~95% confidence, plus day-to-day performance)
+//    probability = Phi(gap / sqrt(se_est^2 + sigma^2))   (gap = theta - passing)
+//    low / high  = Phi((gap -/+ Z_80 * se_est) / sigma): the pass probability if
+//                  the true ability were at either end of its 80% interval.
+//    So low/high narrow as data accumulates, independently of the point estimate.
+//    They are clamped so that low <= probability <= high (DB CHECK constraint).
 // 4. coverage = share of exam weight in categories with >= 10 attempts.
 
 export type MasteryInput = {
@@ -40,7 +52,8 @@ export const PRIOR_SD = 1.0;
 /** Pseudo-attempts of prior weight in the shrinkage blend. */
 export const SHRINK_K = 10;
 export const CATEGORY_CORRELATION = 0.5;
-export const EXAM_DAY_SD = 0.2;
+/** Exam-day performance noise on the theta scale (sigma). */
+export const EXAM_DAY_SD = 0.3;
 /** Minimum coverage / total attempts before a verdict label is shown. */
 export const MIN_COVERAGE_FOR_LABEL = 0.5;
 export const MIN_TOTAL_ATTEMPTS_FOR_LABEL = 40;
@@ -97,15 +110,16 @@ export function computeReadiness(args: {
   const passing = finiteOr(args.passingAbility, 0);
   const cats = shrinkCategories(args.mastery, args.weights, passing);
 
+  const sigma = EXAM_DAY_SD;
+  const fromEstimate = (gap: number, seEst: number) => {
+    const probability = normalCdf(gap / Math.sqrt(seEst * seEst + sigma * sigma));
+    const low = Math.min(probability, normalCdf((gap - Z_80 * seEst) / sigma));
+    const high = Math.max(probability, normalCdf((gap + Z_80 * seEst) / sigma));
+    return { probability, low, high };
+  };
+
   if (cats.length === 0) {
-    const p = normalCdf(PRIOR_OFFSET / PRIOR_SD);
-    return {
-      probability: p,
-      low: normalCdf((PRIOR_OFFSET - Z_80 * PRIOR_SD) / PRIOR_SD),
-      high: normalCdf((PRIOR_OFFSET + Z_80 * PRIOR_SD) / PRIOR_SD),
-      coverage: 0,
-      label: "not_enough_data",
-    };
+    return { ...fromEstimate(PRIOR_OFFSET, PRIOR_SD), coverage: 0, label: "not_enough_data" };
   }
 
   const theta = cats.reduce((s, c) => s + c.weight * c.theta, 0);
@@ -116,12 +130,7 @@ export function computeReadiness(args: {
       variance += a.weight * b.weight * rho * a.sd * b.sd;
     }
   }
-  const se = Math.sqrt(variance + EXAM_DAY_SD * EXAM_DAY_SD);
-
-  const gap = theta - passing;
-  const probability = normalCdf(gap / se);
-  const low = normalCdf((gap - Z_80 * se) / se);
-  const high = normalCdf((gap + Z_80 * se) / se);
+  const { probability, low, high } = fromEstimate(theta - passing, Math.sqrt(variance));
 
   const coverage = Math.min(
     1,

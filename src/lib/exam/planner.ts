@@ -9,7 +9,7 @@
 // time flows back to weak areas (or mixed when nothing is weak).
 // ~1.5 minutes per question.
 
-import { shrinkCategories, type MasteryInput } from "./readiness";
+import { COVERAGE_MIN_ATTEMPTS, shrinkCategories, type MasteryInput } from "./readiness";
 
 export type PlanBlock = {
   kind: "weak_area" | "review" | "mixed";
@@ -43,19 +43,52 @@ const SPLITS: Record<PlanPhase, { weak: number; review: number; mixed: number }>
   final_week: { weak: 0.3, review: 0.25, mixed: 0.45 },
 };
 
-/** Whole calendar days from `today` (local date) to `examDate` (YYYY-MM-DD or ISO). */
-export function daysUntil(examDate: string | null, today: Date): number | null {
-  if (!examDate) return null;
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(examDate.trim());
+/**
+ * Calendar date (YYYY-MM-DD) of `date` in an IANA time zone (default UTC).
+ * Servers run in UTC, so pass the user's zone (e.g. "Asia/Manila") or users
+ * east of UTC get yesterday's date between local midnight and the UTC rollover.
+ * Unknown zones fall back to UTC.
+ */
+export function localDateString(date: Date, timeZone = "UTC"): string {
+  const format = (tz: string) =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+  try {
+    return format(timeZone);
+  } catch {
+    return format("UTC");
+  }
+}
+
+const parseDate = (s: string): number | null => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(s.trim());
   if (!match) return null;
-  const exam = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  const base = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
-  if (!Number.isFinite(exam) || !Number.isFinite(base)) return null;
+  const t = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return Number.isFinite(t) ? t : null;
+};
+
+/**
+ * Whole calendar days from `today` (as a date in `timeZone`, default UTC) to
+ * `examDate` (YYYY-MM-DD, or an ISO string whose date part is used).
+ * 0 = exam is today, negative = exam date has passed, null = no/invalid date.
+ */
+export function daysUntil(examDate: string | null, today: Date, timeZone?: string): number | null {
+  if (!examDate || Number.isNaN(today.getTime())) return null;
+  const exam = parseDate(examDate);
+  const base = parseDate(localDateString(today, timeZone));
+  if (exam === null || base === null) return null;
   return Math.round((exam - base) / DAY_MS);
 }
 
+/**
+ * Phase from days left. No date: foundation until half the blueprint is
+ * covered, then build. Past exam date (daysLeft < 0): `build` — the candidate
+ * is presumably retaking or rescheduling, so balanced practice rather than a
+ * permanent final-week cram; `daysLeft` is returned as-is (negative) so the UI
+ * can prompt for a new exam date.
+ */
 function phaseFor(daysLeft: number | null, coverage: number): PlanPhase {
   if (daysLeft === null) return coverage < 0.5 ? "foundation" : "build";
+  if (daysLeft < 0) return "build";
   if (daysLeft <= 7) return "final_week";
   if (daysLeft <= 21) return "sharpen";
   if (daysLeft <= 56) return "build";
@@ -84,13 +117,15 @@ export function buildDailyPlan(args: {
   categoryNames: Record<string, string>;
   dueReviewCount: number;
   today: Date;
+  /** User's IANA time zone (e.g. "Asia/Manila") for computing days left. Default UTC. */
+  timeZone?: string;
 }): DailyPlan {
   const total = Number.isFinite(args.minutesPerDay) ? Math.max(0, Math.round(args.minutesPerDay)) : 0;
   const due = Number.isFinite(args.dueReviewCount) ? Math.max(0, Math.floor(args.dueReviewCount)) : 0;
-  const daysLeft = daysUntil(args.examDate, args.today);
+  const daysLeft = daysUntil(args.examDate, args.today, args.timeZone);
 
   const cats = shrinkCategories(args.mastery, args.weights, PASSING_ABILITY);
-  const coverage = cats.reduce((s, c) => s + (c.attempts >= 10 ? c.weight : 0), 0);
+  const coverage = cats.reduce((s, c) => s + (c.attempts >= COVERAGE_MIN_ATTEMPTS ? c.weight : 0), 0);
   const phase = phaseFor(daysLeft, coverage);
 
   if (total === 0) return { totalMinutes: 0, daysLeft, phase, blocks: [] };

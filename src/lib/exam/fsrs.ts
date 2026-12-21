@@ -10,7 +10,8 @@
 //   D''       = w7 * D0(4) + (1 - w7) * D'               (mean reversion)
 //   S'recall  = S * (e^w8 * (11 - D) * S^-w9 * (e^(w10 * (1 - R)) - 1) * hard * easy + 1)
 //                 hard = w15 if G = 2, easy = w16 if G = 4
-//   S'forget  = min(S, w11 * D^-w12 * ((S + 1)^w13 - 1) * e^(w14 * (1 - R)))
+//   S'forget  = min(S / e^(w17 * w18), w11 * D^-w12 * ((S + 1)^w13 - 1) * e^(w14 * (1 - R)))
+//               (post-lapse cap as in the FSRS-5 reference, ts-fsrs 4.x / fsrs-rs)
 //   S'short   = S * e^(w17 * (G - 3 + w18))              (same-day reviews)
 //   interval  = S / FACTOR * (r^(1/DECAY) - 1)  (= S days at r = 0.9)
 //
@@ -85,7 +86,7 @@ function recallStability(d: number, s: number, r: number, g: Grade): number {
 
 function forgetStability(d: number, s: number, r: number): number {
   const sf = w[11] * Math.pow(d, -w[12]) * (Math.pow(s + 1, w[13]) - 1) * Math.exp(w[14] * (1 - r));
-  return Math.min(sf, s);
+  return Math.min(sf, s / Math.exp(w[17] * w[18]));
 }
 
 function shortTermStability(s: number, g: Grade): number {
@@ -170,7 +171,10 @@ export function scheduleReview(card: ReviewCard, grade: Grade, now: Date): Revie
         lapses: card.lapses,
         state: card.state,
         lastReviewAt: now,
-        dueAt: addMinutes(now, g === 1 ? LEARNING_STEP_MINUTES[2] : LEARNING_STEP_MINUTES[3]),
+        // Again restarts at the first step; Hard repeats the longer step.
+        dueAt: g === 1
+          ? addMinutes(now, card.state === "relearning" ? RELEARNING_STEP_MINUTES : LEARNING_STEP_MINUTES[1])
+          : addMinutes(now, LEARNING_STEP_MINUTES[3]),
       };
     }
     return {
