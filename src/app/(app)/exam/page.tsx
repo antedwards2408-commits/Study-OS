@@ -19,6 +19,7 @@ import { CategoryMastery } from "@/components/exam/home/category-mastery";
 import { TrendSparkline } from "@/components/exam/home/trend-sparkline";
 import { OnboardingForm } from "@/components/exam/home/onboarding-form";
 import { ContinueSessionCard } from "@/components/exam/home/continue-session-card";
+import { TimeZoneSync } from "@/components/exam/home/time-zone-sync";
 
 const DEFAULT_MINUTES_PER_DAY = 60;
 
@@ -113,9 +114,7 @@ export default async function ExamHomePage() {
   const dueReviewCount = dueCountRes.count ?? 0;
   const minutesPerDay = profile.minutes_per_day ?? DEFAULT_MINUTES_PER_DAY;
   const today = new Date();
-  // exam_profiles.time_zone arrives with migration 0004; read it defensively
-  // until the generated row type includes it.
-  const timeZone = (profile as typeof profile & { time_zone?: string | null }).time_zone ?? undefined;
+  const timeZone = profile.time_zone ?? undefined;
   const plan = buildDailyPlan({
     examDate: profile.exam_date,
     minutesPerDay,
@@ -148,6 +147,7 @@ export default async function ExamHomePage() {
 
   return (
     <div className="flex flex-col gap-6">
+      <TimeZoneSync storedTimeZone={profile.time_zone} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-brand">NCLEX-RN prep</p>

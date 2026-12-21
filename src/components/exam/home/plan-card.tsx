@@ -3,15 +3,18 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/button";
 import { StartSessionButton } from "@/components/exam/start-session-button";
 
-// The session API serves a fixed number of items per mode (the shared start
-// button doesn't send a count), so show what the learner will actually get.
-const SESSION_ITEM_COUNT = { practice: 10, daily: 20 } as const;
+// POST /api/exam/sessions accepts 5–60 items for practice/daily sessions.
+const MIN_SESSION_COUNT = 5;
+const MAX_SESSION_COUNT = 60;
 
-function displayCount(block: PlanBlockView): number {
+/**
+ * Questions the learner will actually get: practice/daily blocks request the
+ * planned count clamped to what the session API accepts; review blocks are
+ * served from the due queue as-is.
+ */
+function sessionCount(block: PlanBlockView): number {
   if (block.kind === "review") return block.questionCount;
-  return block.kind === "weak_area" && block.categoryId
-    ? SESSION_ITEM_COUNT.practice
-    : SESSION_ITEM_COUNT.daily;
+  return Math.min(MAX_SESSION_COUNT, Math.max(MIN_SESSION_COUNT, Math.round(block.questionCount)));
 }
 
 export interface PlanBlockView {
@@ -38,13 +41,19 @@ function BlockAction({ block }: { block: PlanBlockView }) {
   }
   if (block.kind === "weak_area" && block.categoryId) {
     return (
-      <StartSessionButton mode="practice" categoryId={block.categoryId} variant="secondary" size="sm">
+      <StartSessionButton
+        mode="practice"
+        categoryId={block.categoryId}
+        count={sessionCount(block)}
+        variant="secondary"
+        size="sm"
+      >
         Start
       </StartSessionButton>
     );
   }
   return (
-    <StartSessionButton mode="daily" variant="secondary" size="sm">
+    <StartSessionButton mode="daily" count={sessionCount(block)} variant="secondary" size="sm">
       Start
     </StartSessionButton>
   );
@@ -78,7 +87,7 @@ export function PlanCard({
           {blocks.map((block, i) => {
             const meta = KIND_META[block.kind];
             const Icon = meta.icon;
-            const count = displayCount(block);
+            const count = sessionCount(block);
             return (
               <li
                 key={`${block.kind}-${block.categoryId ?? i}`}
