@@ -207,6 +207,28 @@ console.log('\n4) Diagnostic blueprint (40 items)');
   check('40 unique ids', ids.length === 40 && new Set(ids).size === 40, String(ids.length));
   check('allocation within 1 of weight·total', cats.every((c) => Math.abs((perCat[c] ?? 0) - WEIGHTS[c] * 40) < 1), JSON.stringify(perCat));
   check('spans difficulty', Math.min(...ds) < -1 && Math.max(...ds) > 1, `${fmt(Math.min(...ds), 2)}..${fmt(Math.max(...ds), 2)}`);
+  const again = buildDiagnosticBlueprint({ pool, categoryWeights: WEIGHTS, total: 40 });
+  check('no rng → deterministic', again.join() === ids.join(), 'same ids and order');
+  const quota = (xs: string[]) => {
+    const m: Record<string, number> = {};
+    for (const id of xs) m[itemById.get(id)!.categoryId] = (m[itemById.get(id)!.categoryId] ?? 0) + 1;
+    return cats.map((c) => m[c] ?? 0).join(',');
+  };
+  const r1 = buildDiagnosticBlueprint({ pool, categoryWeights: WEIGHTS, total: 40, rng: mulberry32(1) });
+  const r2 = buildDiagnosticBlueprint({ pool, categoryWeights: WEIGHTS, total: 40, rng: mulberry32(2) });
+  const overlap = r1.filter((id) => r2.includes(id)).length;
+  console.log(`  rng blueprints: overlap ${overlap}/40, quotas ${quota(r1)} | ${quota(r2)}`);
+  check('rng blueprints differ', r1.join() !== r2.join() && overlap < 40, `overlap ${overlap}/40`);
+  // Quotas are the largest-remainder allocation; with an rng only exact ties
+  // (here the three 0.09 categories) may swap which one gets the extra item.
+  const okQuota = (xs: string[]) =>
+    quota(xs)
+      .split(',')
+      .every((v, i) => Math.abs(Number(v) - WEIGHTS[cats[i]] * 40) < 1);
+  check('rng blueprints keep category quotas', okQuota(r1) && okQuota(r2), `${quota(r1)} | ${quota(r2)}`);
+  check('rng blueprints unique ids', new Set(r1).size === 40 && new Set(r2).size === 40, 'ok');
+  const rd = r1.map((id) => itemById.get(id)!.difficulty);
+  check('rng blueprint spans difficulty', Math.min(...rd) < -1 && Math.max(...rd) > 1, `${fmt(Math.min(...rd), 2)}..${fmt(Math.max(...rd), 2)}`);
   const small = buildDiagnosticBlueprint({ pool: pool.slice(0, 10), categoryWeights: WEIGHTS, total: 40 });
   check('small pool returns all items', small.length === 10, String(small.length));
   // Diagnostic scoring recovery.
