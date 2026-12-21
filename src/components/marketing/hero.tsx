@@ -11,10 +11,10 @@ const POINTS = [
 export function Hero() {
   return (
     <section className="relative overflow-hidden">
-      {/* Ambient background: two blurred blobs drifting on the compositor */}
+      {/* Ambient background: two static blurred blobs */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-        <div className="so-drift-a absolute -top-48 left-[8%] h-[520px] w-[520px] rounded-full bg-violet-300/35 blur-3xl will-change-transform" />
-        <div className="so-drift-b absolute -top-24 right-[-10%] h-[460px] w-[560px] rounded-full bg-sky-200/45 blur-3xl will-change-transform" />
+        <div className="absolute -top-48 left-[8%] h-[520px] w-[520px] rounded-full bg-violet-300/35 blur-3xl" />
+        <div className="absolute -top-24 right-[-10%] h-[460px] w-[560px] rounded-full bg-sky-200/45 blur-3xl" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgb(15_23_42/0.07)_1px,transparent_0)] [background-size:24px_24px] [mask-image:linear-gradient(to_bottom,black,transparent_75%)]" />
       </div>
 
@@ -34,7 +34,7 @@ export function Hero() {
           <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-muted lg:mx-0">
             StudyOS is an AI coach that finds your gaps, builds a short plan for
             each day, and tells you honestly how close you are to passing the
-            NCLEX-RN, with US-practice explanations for every answer.
+            NCLEX-RN, with rationales written for nurses trained outside the US.
           </p>
 
           <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start">
@@ -50,9 +50,9 @@ export function Hero() {
             </Link>
             <Link
               href="#waitlist"
-              className="inline-flex w-full items-center justify-center rounded-xl border border-border bg-surface px-6 py-3 text-base font-medium text-foreground transition-colors hover:bg-slate-50 sm:w-auto"
+              className="rounded-lg px-3 py-2 text-sm font-medium text-muted underline-offset-4 transition-colors hover:text-foreground hover:underline"
             >
-              Join the waitlist
+              Or join the waitlist
             </Link>
           </div>
 

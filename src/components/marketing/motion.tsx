@@ -24,14 +24,6 @@ const MOTION_CSS = `
   opacity: 1;
   transform: none;
 }
-@keyframes so-drift-a {
-  0%, 100% { transform: translate3d(-6%, -4%, 0) scale(1); }
-  50% { transform: translate3d(6%, 4%, 0) scale(1.12); }
-}
-@keyframes so-drift-b {
-  0%, 100% { transform: translate3d(5%, 3%, 0) scale(1.08); }
-  50% { transform: translate3d(-5%, -5%, 0) scale(0.95); }
-}
 @keyframes so-float {
   0%, 100% { transform: translate3d(0, 0, 0); }
   50% { transform: translate3d(0, -10px, 0); }
@@ -48,18 +40,19 @@ const MOTION_CSS = `
   0% { transform: translate3d(-120%, 0, 0); }
   60%, 100% { transform: translate3d(320%, 0, 0); }
 }
-.so-drift-a { animation: so-drift-a 18s ease-in-out infinite; }
-.so-drift-b { animation: so-drift-b 22s ease-in-out infinite; }
 .so-float { animation: so-float 7s ease-in-out infinite; }
 .so-enter { animation: so-enter 1000ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both; }
 .so-ping { animation: so-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite; }
 .so-sweep { animation: so-sweep 3.6s ease-in-out infinite; }
+[data-paused] .so-float,
+[data-paused] .so-ping,
+[data-paused] .so-sweep { animation-play-state: paused; }
 @media (scripting: none) {
   [data-reveal] { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   [data-reveal] { opacity: 1; transform: none; transition: none; }
-  .so-drift-a, .so-drift-b, .so-float, .so-enter, .so-ping, .so-sweep {
+  .so-float, .so-enter, .so-ping, .so-sweep {
     animation: none !important;
   }
 }

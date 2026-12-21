@@ -12,7 +12,9 @@ export type WaitlistFieldErrors = {
 
 export type WaitlistState =
   | { status: "idle" }
-  | { status: "success"; alreadyJoined: boolean }
+  // One success shape for new and existing sign-ups, so the response never
+  // reveals whether an email is already on the list.
+  | { status: "success" }
   | {
       status: "error";
       message: string;
@@ -69,7 +71,7 @@ export async function joinWaitlist(
 ): Promise<WaitlistState> {
   // Honeypot: real people never see or fill this field. Pretend it worked.
   if (field(formData, "company")) {
-    return { status: "success", alreadyJoined: false };
+    return { status: "success" };
   }
 
   const raw = {
@@ -110,7 +112,7 @@ export async function joinWaitlist(
     });
 
     if (result.ok) {
-      return { status: "success", alreadyJoined: result.alreadyJoined };
+      return { status: "success" };
     }
     if (result.error === "invalid_email") {
       return {

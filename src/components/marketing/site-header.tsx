@@ -2,10 +2,10 @@ import Link from "next/link";
 import { GraduationCap } from "lucide-react";
 
 const NAV = [
-  { href: "#how-it-works", label: "How it works" },
-  { href: "#item-types", label: "Item types" },
+  { href: "/#how-it-works", label: "How it works" },
+  { href: "/#item-types", label: "Item types" },
   { href: "/pricing", label: "Pricing" },
-  { href: "#faq", label: "FAQ" },
+  { href: "/#faq", label: "FAQ" },
 ];
 
 export function SiteHeader() {

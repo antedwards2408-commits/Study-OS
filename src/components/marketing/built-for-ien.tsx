@@ -21,8 +21,8 @@ const REASONS: Reason[] = [
   },
   {
     icon: BookOpenCheck,
-    title: "Explanations in US practice",
-    body: "Rationales spell out how US nursing practice, scope, units and drug names may differ from what you learned at home.",
+    title: "Rationales written for you",
+    body: "Rationales are written for nurses trained outside the US. We're adding notes on where US practice, scope, units and drug names may differ from what you learned at home.",
   },
   {
     icon: Smartphone,
