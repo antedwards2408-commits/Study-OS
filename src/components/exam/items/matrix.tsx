@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, X } from "lucide-react";
+import { Check, CircleAlert, X } from "lucide-react";
 import { useId, type CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 import {
@@ -82,8 +82,15 @@ export function MatrixItem({ question, value, onChange, disabled, reveal }: Matr
           const rowLabelId = `${uid}-row-${row.id}`;
           const picked = selections[row.id] ?? [];
           const key = new Set(reveal?.answer.correct[row.id] ?? []);
-          const rowCorrect =
-            revealed && picked.length === key.size && picked.every((id) => key.has(id));
+          // Per-row verdict mirrors scoring: single-select 0/1; multi-select +/- floored at 0.
+          const hits = picked.filter((id) => key.has(id)).length;
+          const rowPoints = multiple ? Math.max(0, hits - (picked.length - hits)) : 0;
+          const rowStatus: "correct" | "partial" | "incorrect" =
+            picked.length === key.size && hits === key.size
+              ? "correct"
+              : multiple && rowPoints > 0
+                ? "partial"
+                : "incorrect";
           return (
             <div
               key={row.id}
@@ -97,21 +104,35 @@ export function MatrixItem({ question, value, onChange, disabled, reveal }: Matr
               )}
             >
               <div className="mb-2 flex items-start gap-2 sm:mb-0">
-                {revealed &&
-                  (rowCorrect ? (
-                    <>
-                      <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
-                      <span className="sr-only">Row correct:</span>
-                    </>
-                  ) : (
-                    <>
-                      <X className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden />
-                      <span className="sr-only">Row incorrect:</span>
-                    </>
-                  ))}
+                {revealed && rowStatus === "correct" && (
+                  <>
+                    <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
+                    <span className="sr-only">Row correct:</span>
+                  </>
+                )}
+                {revealed && rowStatus === "partial" && (
+                  <>
+                    <CircleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+                    <span className="sr-only">Row partly correct:</span>
+                  </>
+                )}
+                {revealed && rowStatus === "incorrect" && (
+                  <>
+                    <X className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden />
+                    <span className="sr-only">Row incorrect:</span>
+                  </>
+                )}
                 <span id={rowLabelId} className="text-sm font-medium leading-snug text-foreground">
                   {row.text}
                 </span>
+                {revealed && rowStatus === "partial" && (
+                  <span
+                    aria-hidden
+                    className="ml-auto shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-warning sm:ml-1"
+                  >
+                    Partly correct
+                  </span>
+                )}
               </div>
 
               <div className="flex flex-wrap gap-2 sm:contents">

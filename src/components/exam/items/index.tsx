@@ -13,6 +13,8 @@ export { McqItem } from "./mcq";
 export { SataItem } from "./sata";
 export { MatrixItem } from "./matrix";
 export { HighlightItem } from "./highlight";
+export { RevealPanel, ScoreVerdict, verdictOf, scoreRevealed } from "./item-shell";
+export type { VerdictTone } from "./item-shell";
 export type * from "./types";
 
 export type ItemRendererProps = {

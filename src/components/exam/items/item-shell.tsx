@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, CircleAlert, CircleCheck, CircleX, Lightbulb, X } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { scoreResponse } from "@/lib/exam/scoring";
 import { cn } from "@/lib/utils";
 import type { DeliverableQuestion, Question, QuestionResponse, ScoreResult } from "@/types/exam";
@@ -106,38 +106,91 @@ export function scoreRevealed(
   return scoreResponse(full, response);
 }
 
-/** Verdict banner + rationale shown once the answer is revealed. */
-export function RevealPanel({ score, rationale }: { score: ScoreResult; rationale: string }) {
-  const partial = !score.correct && score.partialScore > 0;
-  const tone = score.correct ? "success" : partial ? "warning" : "danger";
-  const Icon = score.correct ? CircleCheck : partial ? CircleAlert : CircleX;
-  const title = score.correct
-    ? "Correct"
-    : partial
-      ? `Partially correct · ${Math.round(score.partialScore * 100)}% credit`
-      : "Incorrect";
+export type VerdictTone = "success" | "warning" | "danger";
+
+/** Classify a score: full credit, partial credit, or none. */
+export function verdictOf(score: ScoreResult): { tone: VerdictTone; title: string } {
+  if (score.correct) return { tone: "success", title: "Correct" };
+  if (score.partialScore > 0) {
+    return {
+      tone: "warning",
+      title: `Partially correct · ${Math.round(score.partialScore * 100)}% credit`,
+    };
+  }
+  return { tone: "danger", title: "Incorrect" };
+}
+
+/**
+ * The verdict line on its own (icon + "Correct" / "Partially correct · N% credit" /
+ * "Incorrect"), for reuse outside RevealPanel, e.g. in result lists or case-study summaries.
+ */
+export function ScoreVerdict({
+  score,
+  id,
+  className,
+}: {
+  score: ScoreResult;
+  id?: string;
+  className?: string;
+}) {
+  const { tone, title } = verdictOf(score);
+  const Icon = tone === "success" ? CircleCheck : tone === "warning" ? CircleAlert : CircleX;
+  return (
+    <p
+      id={id}
+      className={cn(
+        "flex items-center gap-2 text-sm font-semibold",
+        tone === "success" && "text-success",
+        tone === "warning" && "text-warning",
+        tone === "danger" && "text-danger",
+        className,
+      )}
+    >
+      <Icon className="size-5 shrink-0" aria-hidden />
+      {title}
+    </p>
+  );
+}
+
+/**
+ * Verdict banner + rationale shown once the answer is revealed. Items render this
+ * themselves when `reveal` is set, so the runner should not add its own result card.
+ *
+ * Accessibility: the panel mounts together with its content, so a live region would not
+ * be announced. Instead it takes focus when it mounts (tabIndex=-1), which makes screen
+ * readers read the verdict and rationale. Pass `autoFocus={false}` to opt out (e.g. when
+ * rendering many revealed items at once on a review screen).
+ */
+export function RevealPanel({
+  score,
+  rationale,
+  autoFocus = true,
+}: {
+  score: ScoreResult;
+  rationale: string;
+  autoFocus?: boolean;
+}) {
+  const ref = useRef<HTMLElement>(null);
+  const titleId = useId();
+  const { tone } = verdictOf(score);
+
+  useEffect(() => {
+    if (autoFocus) ref.current?.focus();
+  }, [autoFocus]);
 
   return (
     <section
-      aria-live="polite"
+      ref={ref}
+      tabIndex={-1}
+      aria-labelledby={titleId}
       className={cn(
-        "flex flex-col gap-3 rounded-xl border p-4",
+        "flex flex-col gap-3 rounded-xl border p-4 outline-none focus-visible:ring-2 focus-visible:ring-brand",
         tone === "success" && "border-green-200 bg-green-50/60",
         tone === "warning" && "border-amber-200 bg-amber-50/60",
         tone === "danger" && "border-red-200 bg-red-50/60",
       )}
     >
-      <p
-        className={cn(
-          "flex items-center gap-2 text-sm font-semibold",
-          tone === "success" && "text-success",
-          tone === "warning" && "text-warning",
-          tone === "danger" && "text-danger",
-        )}
-      >
-        <Icon className="size-5" aria-hidden />
-        {title}
-      </p>
+      <ScoreVerdict id={titleId} score={score} />
       {rationale && (
         <div className="flex gap-2 text-sm leading-relaxed text-foreground">
           <Lightbulb className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
