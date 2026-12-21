@@ -7,5 +7,7 @@ export async function GET(
   { params }: { params: Promise<{ sessionId: string }> },
 ) {
   const { sessionId } = await params;
-  return withAuth(async (ctx) => NextResponse.json(await nextItem(ctx, sessionId)));
+  return withAuth(async (ctx) =>
+    NextResponse.json(await nextItem(ctx, sessionId), { headers: { "Cache-Control": "no-store" } }),
+  );
 }

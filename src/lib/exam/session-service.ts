@@ -4,6 +4,8 @@ import { NextResponse } from "next/server";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { getAccess } from "@/lib/billing/access";
+import { computeReadiness } from "@/lib/exam/readiness";
 import type { Database } from "@/types/database";
 import type {
   CaseScenario,
@@ -13,6 +15,7 @@ import type {
   ExamSessionMode,
   ExamSessionRow,
   QuestionAnswer,
+  ScoreResult,
 } from "@/types/exam";
 import {
   buildDiagnosticBlueprint,
@@ -37,11 +40,16 @@ import { parseResponse, toDeliverable } from "./schemas";
 // Exam-session service behind the /api/exam/sessions route handlers.
 //
 // Session state lives in exam_sessions.result (jsonb) with this shape (SessionState):
-//   { v: 1, categoryId, planned, minItems, maxItems, currentItemId, ability, answered, final? }
-//   - planned:  fixed item ids (diagnostic / practice / daily); null for simulation (CAT)
-//   - answered: one entry per scored item, in order ({ q: questionId, c: categoryId, s: partialScore })
-//   - ability:  running AbilityState ({ theta, se, n }); mirrored to exam_sessions.ability_estimate
-//   - final:    the finish payload, written once by finishSession (makes finish idempotent)
+//   { v: 1, categoryId, planned, minItems, maxItems, currentItemId, pendingItemId?, ability,
+//     answered, stop?, final? }
+//   - planned:       fixed item ids (diagnostic / practice / daily); null for simulation (CAT)
+//   - currentItemId: item served by /next and not yet answered
+//   - pendingItemId: item claimed by an in-flight /answer (claim → recordAttempt → apply);
+//                    reconcile() repairs it if the request died part-way
+//   - answered:      one entry per scored item, in order ({ q: questionId, c: categoryId, s: partialScore })
+//   - ability:       running AbilityState ({ theta, se, n }); mirrored to exam_sessions.ability_estimate
+//   - stop:          CAT stop verdict ({ passed, ability }) persisted when /next ends a simulation
+//   - final:         the finish payload, written once by finishSession (makes finish idempotent)
 // Answer keys never leave this module before the item is answered: /next sends toDeliverable().
 
 type Client = SupabaseClient<Database>;
@@ -54,6 +62,7 @@ type PoolItem = {
   caseStudyId: string | null;
   casePosition: number | null;
 };
+type ItemParams = { id: string; categoryId: string; difficulty: number; discrimination: number };
 
 export const SESSION_MODES = ["diagnostic", "simulation", "practice", "daily"] as const;
 
@@ -71,6 +80,8 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** Extra fields merged into the `{ error }` JSON body. */
+    readonly extra: Record<string, unknown> = {},
   ) {
     super(message);
   }
@@ -78,24 +89,31 @@ export class ApiError extends Error {
 
 export type AuthedContext = { supabase: Client; user: User };
 
-/** Runs a handler with an authenticated client; maps ApiError / unexpected errors to `{ error }` JSON. */
+/**
+ * Runs a handler with an authenticated client; maps ApiError / unexpected errors to `{ error }` JSON.
+ * Every response is marked `Cache-Control: no-store` (per-user, never cacheable).
+ */
 export async function withAuth(
   fn: (ctx: AuthedContext) => Promise<NextResponse>,
 ): Promise<NextResponse> {
+  let res: NextResponse;
   try {
     const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) throw new ApiError(401, "Not signed in");
-    return await fn({ supabase, user });
+    res = await fn({ supabase, user });
   } catch (err) {
     if (err instanceof ApiError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      res = NextResponse.json({ error: err.message, ...err.extra }, { status: err.status });
+    } else {
+      console.error("[exam] session API error", err);
+      res = NextResponse.json({ error: "Internal server error" }, { status: 500 });
     }
-    console.error("[exam] session API error", err);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
+  res.headers.set("Cache-Control", "no-store");
+  return res;
 }
 
 /** Parses a JSON request body with a zod schema; 400 on malformed JSON or validation failure. */
@@ -122,12 +140,14 @@ export async function readBody<T>(request: Request, schema: z.ZodType<T>): Promi
 export const createSessionSchema = z.object({
   mode: z.enum(SESSION_MODES),
   categoryId: z.guid().optional(),
+  /** Item count for practice / daily (default 10 / 20). */
+  count: z.number().int().min(5).max(60).optional(),
 });
 
 export const answerSchema = z.object({
   questionId: z.guid(),
   response: z.unknown(),
-  timeMs: z.number().finite().nonnegative().max(24 * 60 * 60 * 1000).nullable().optional(),
+  timeMs: z.number().int().nonnegative().max(DAY_MS).nullable().optional(),
 });
 
 // ============================================================================
@@ -143,8 +163,10 @@ const stateSchema = z.object({
   minItems: z.number(),
   maxItems: z.number(),
   currentItemId: z.string().nullable(),
+  pendingItemId: z.string().nullable().optional(),
   ability: abilitySchema,
   answered: z.array(z.object({ q: z.string(), c: z.string(), s: z.number() })),
+  stop: z.object({ passed: z.boolean(), ability: abilitySchema }).optional(),
   final: z.record(z.string(), z.unknown()).optional(),
 });
 
@@ -217,6 +239,24 @@ async function loadPool(supabase: Client, examId: string): Promise<PoolItem[]> {
   }));
 }
 
+/** IRT parameters of one question (any status the user can read), or null. */
+async function getItemParams(supabase: Client, questionId: string): Promise<ItemParams | null> {
+  const { data, error } = await supabase
+    .from("questions")
+    .select("id, category_id, difficulty, discrimination")
+    .eq("id", questionId)
+    .maybeSingle();
+  if (error) throw new Error(`getItemParams: ${error.message}`);
+  return data
+    ? {
+        id: data.id,
+        categoryId: data.category_id,
+        difficulty: Number(data.difficulty),
+        discrimination: Number(data.discrimination),
+      }
+    : null;
+}
+
 async function loadAttemptedIds(ctx: AuthedContext): Promise<Set<string>> {
   const { data, error } = await ctx.supabase
     .from("attempts")
@@ -228,12 +268,25 @@ async function loadAttemptedIds(ctx: AuthedContext): Promise<Set<string>> {
   return new Set((data ?? []).map((r) => r.question_id));
 }
 
+async function findSessionAttempt(ctx: AuthedContext, sessionId: string, questionId: string) {
+  const { data, error } = await ctx.supabase
+    .from("attempts")
+    .select("correct, partial_score")
+    .eq("user_id", ctx.user.id)
+    .eq("session_id", sessionId)
+    .eq("question_id", questionId)
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(`findSessionAttempt: ${error.message}`);
+  return data ? { correct: data.correct, partialScore: Number(data.partial_score) } : null;
+}
+
 function categoryWeights(categories: ExamCategoryRow[]): Record<string, number> {
   return Object.fromEntries(categories.map((c) => [c.id, Number(c.weight)]));
 }
 
 // ============================================================================
-// Case-study handling
+// Case-study handling + plan building
 // ============================================================================
 
 /** Case items in case_position order, keyed by case study id. */
@@ -284,10 +337,32 @@ function shuffle<T>(items: T[]): T[] {
   return a;
 }
 
-/** Prefer items the learner has not attempted before, falling back to the full pool. */
-function preferUnseen(pool: PoolItem[], seen: Set<string>, needed: number): PoolItem[] {
-  const unseen = pool.filter((p) => !seen.has(p.id));
-  return unseen.length >= needed ? unseen : pool;
+/**
+ * Randomised, weighted plan of `total` items from `pool`: draws from items the learner has
+ * not attempted first, then pads with previously seen items if unseen ones run out.
+ */
+function samplePlan(
+  pool: PoolItem[],
+  seen: Set<string>,
+  weights: Record<string, number>,
+  total: number,
+): string[] {
+  const groups = caseGroups(pool);
+  const selectable = selectablePool(pool, groups);
+  const unseen = selectable.filter((p) => !seen.has(p.id));
+  const ids = buildDiagnosticBlueprint({ pool: unseen, categoryWeights: weights, total, rng: Math.random });
+  if (ids.length < total) {
+    const seenItems = selectable.filter((p) => seen.has(p.id));
+    ids.push(
+      ...buildDiagnosticBlueprint({
+        pool: seenItems,
+        categoryWeights: weights,
+        total: total - ids.length,
+        rng: Math.random,
+      }),
+    );
+  }
+  return expandCases(ids, pool, groups, total);
 }
 
 // ============================================================================
@@ -298,25 +373,28 @@ export async function createSession(
   ctx: AuthedContext,
   input: z.infer<typeof createSessionSchema>,
 ): Promise<{ sessionId: string }> {
+  if (input.categoryId && input.mode !== "practice") {
+    throw new ApiError(400, "categoryId is only supported for practice sessions");
+  }
+  if (input.count !== undefined && input.mode !== "practice" && input.mode !== "daily") {
+    throw new ApiError(400, "count is only supported for practice and daily sessions");
+  }
+
   const exam = await getExamBySlug(ctx.supabase);
   if (!exam) throw new ApiError(500, "Exam is not configured");
   const [categories, pool] = await Promise.all([
     getExamCategories(ctx.supabase, exam.id),
     loadPool(ctx.supabase, exam.id),
   ]);
-
-  if (input.categoryId && input.mode !== "practice") {
-    throw new ApiError(400, "categoryId is only supported for practice sessions");
-  }
   if (input.categoryId && !categories.some((c) => c.id === input.categoryId)) {
     throw new ApiError(400, "Unknown categoryId");
   }
 
-  const groups = caseGroups(pool);
   const weights = categoryWeights(categories);
   let planned: string[] | null = null;
 
   if (input.mode === "diagnostic") {
+    const groups = caseGroups(pool);
     const ids = buildDiagnosticBlueprint({
       pool: shuffle(selectablePool(pool, groups)),
       categoryWeights: weights,
@@ -324,14 +402,18 @@ export async function createSession(
     });
     planned = expandCases(ids, pool, groups, DIAGNOSTIC_ITEMS);
   } else if (input.mode === "practice") {
+    const total = input.count ?? PRACTICE_ITEMS;
     const seen = await loadAttemptedIds(ctx);
-    const scoped = input.categoryId ? pool.filter((p) => p.categoryId === input.categoryId) : pool;
-    const candidates = shuffle(preferUnseen(selectablePool(scoped, caseGroups(scoped)), seen, PRACTICE_ITEMS));
-    const ids = input.categoryId
-      ? candidates.slice(0, PRACTICE_ITEMS).map((p) => p.id)
-      : buildDiagnosticBlueprint({ pool: candidates, categoryWeights: weights, total: PRACTICE_ITEMS });
-    planned = expandCases(ids, pool, groups, PRACTICE_ITEMS);
+    planned = input.categoryId
+      ? samplePlan(
+          pool.filter((p) => p.categoryId === input.categoryId),
+          seen,
+          { [input.categoryId]: 1 },
+          total,
+        )
+      : samplePlan(pool, seen, weights, total);
   } else if (input.mode === "daily") {
+    const total = input.count ?? DAILY_ITEMS;
     const [seen, mastery] = await Promise.all([
       loadAttemptedIds(ctx),
       getCategoryMastery(ctx.supabase, ctx.user.id),
@@ -350,13 +432,7 @@ export async function createSession(
     );
     const sum = Object.values(dailyWeights).reduce((a, b) => a + b, 0) || 1;
     for (const k of Object.keys(dailyWeights)) dailyWeights[k] /= sum;
-    const candidates = shuffle(preferUnseen(selectablePool(pool, groups), seen, DAILY_ITEMS));
-    const ids = buildDiagnosticBlueprint({
-      pool: candidates,
-      categoryWeights: dailyWeights,
-      total: DAILY_ITEMS,
-    });
-    planned = expandCases(ids, pool, groups, DAILY_ITEMS);
+    planned = samplePlan(pool, seen, dailyWeights, total);
   }
 
   if (planned ? planned.length === 0 : pool.length === 0) {
@@ -370,6 +446,7 @@ export async function createSession(
     minItems: exam.min_items,
     maxItems: planned ? planned.length : exam.max_items,
     currentItemId: null,
+    pendingItemId: null,
     ability: initialAbility(),
     answered: [],
   };
@@ -390,6 +467,97 @@ export async function createSession(
 }
 
 // ============================================================================
+// Shared answer side effects + reconciliation
+// ============================================================================
+
+/**
+ * Applies a recorded attempt to the session (ability, answered list, pointers cleared), then
+ * updates the category's mastery and, when incorrect, schedules a review for tomorrow.
+ * The session state is saved first so a failure afterwards is never double-counted.
+ */
+async function applyAttempt(
+  ctx: AuthedContext,
+  sessionId: string,
+  state: SessionState,
+  item: ItemParams,
+  score: ScoreResult,
+): Promise<void> {
+  state.ability = updateAbility(state.ability, item, score.partialScore);
+  state.answered.push({ q: item.id, c: item.categoryId, s: score.partialScore });
+  state.currentItemId = null;
+  state.pendingItemId = null;
+  await saveState(ctx, sessionId, state, { ability_estimate: state.ability.theta });
+
+  const mastery = (await getCategoryMastery(ctx.supabase, ctx.user.id)).find(
+    (m) => m.category_id === item.categoryId,
+  );
+  const prior: Ability = mastery
+    ? { theta: Number(mastery.ability), se: Number(mastery.uncertainty), n: mastery.attempts_count }
+    : initialAbility();
+  const updated = updateAbility(prior, item, score.partialScore);
+  await upsertCategoryMastery(ctx.supabase, {
+    userId: ctx.user.id,
+    categoryId: item.categoryId,
+    ability: updated.theta,
+    uncertainty: Math.max(0, updated.se),
+    attemptsCount: (mastery?.attempts_count ?? 0) + 1,
+  });
+
+  if (!score.correct) {
+    // Only due_at is written so an existing card keeps its FSRS stats; new cards get column defaults.
+    const { error } = await ctx.supabase
+      .from("review_queue")
+      .upsert(
+        {
+          user_id: ctx.user.id,
+          question_id: item.id,
+          due_at: new Date(Date.now() + DAY_MS).toISOString(),
+        },
+        { onConflict: "user_id,question_id" },
+      );
+    if (error) throw new Error(`applyAttempt review_queue: ${error.message}`);
+  }
+}
+
+/**
+ * Repairs state left behind by an interrupted /answer. If the current (or claimed) item already
+ * has an attempt in this session, the answered entry is rebuilt from that row; if a claim has no
+ * attempt, the item is handed back as the current item. Mutates and persists `state`.
+ */
+async function reconcile(ctx: AuthedContext, sessionId: string, state: SessionState): Promise<void> {
+  const candidate = state.pendingItemId ?? state.currentItemId;
+  if (!candidate) return;
+
+  if (state.answered.some((a) => a.q === candidate)) {
+    state.currentItemId = null;
+    state.pendingItemId = null;
+    await saveState(ctx, sessionId, state);
+    return;
+  }
+
+  const attempt = await findSessionAttempt(ctx, sessionId, candidate);
+  if (attempt) {
+    const item = await getItemParams(ctx.supabase, candidate);
+    if (item) {
+      await applyAttempt(ctx, sessionId, state, item, attempt);
+    } else {
+      // Question no longer readable (retired): count the score without an ability update.
+      state.answered.push({ q: candidate, c: "", s: attempt.partialScore });
+      state.currentItemId = null;
+      state.pendingItemId = null;
+      await saveState(ctx, sessionId, state);
+    }
+    return;
+  }
+
+  if (state.pendingItemId) {
+    state.currentItemId = state.pendingItemId;
+    state.pendingItemId = null;
+    await saveState(ctx, sessionId, state);
+  }
+}
+
+// ============================================================================
 // Next item
 // ============================================================================
 
@@ -404,6 +572,19 @@ export type NextResult =
     }
   | { done: true };
 
+/** CAT stop verdict; `passed` falls back to theta vs. the passing standard if the engine omits it. */
+function stopVerdict(ability: Ability, exam: ExamRow, answeredCount: number) {
+  const passing = Number(exam.passing_ability);
+  const verdict =
+    answeredCount > 0
+      ? shouldStop({ ability, passingAbility: passing, minItems: exam.min_items, maxItems: exam.max_items })
+      : { stop: false };
+  const stop = verdict.stop || answeredCount >= exam.max_items;
+  const passed = typeof verdict.passed === "boolean" ? verdict.passed : ability.theta >= passing;
+  return { stop, passed };
+}
+
+/** Picks the next item id, or null when the session is over (persists a CAT stop verdict in state). */
 async function chooseNextId(
   ctx: AuthedContext,
   row: ExamSessionRow,
@@ -415,17 +596,9 @@ async function chooseNextId(
 
   // Simulation (CAT).
   const exam = await getExamById(ctx.supabase, row.exam_id);
-  const answeredCount = state.answered.length;
-  if (answeredCount >= state.maxItems) return null;
-  if (
-    answeredCount > 0 &&
-    shouldStop({
-      ability: state.ability,
-      passingAbility: Number(exam.passing_ability),
-      minItems: exam.min_items,
-      maxItems: exam.max_items,
-    }).stop
-  ) {
+  const verdict = stopVerdict(state.ability, exam, state.answered.length);
+  if (verdict.stop) {
+    state.stop = { passed: verdict.passed, ability: state.ability };
     return null;
   }
 
@@ -462,13 +635,12 @@ async function chooseNextId(
 
 export async function nextItem(ctx: AuthedContext, sessionId: string): Promise<NextResult> {
   const { row, state } = await loadSession(ctx, sessionId);
-  if (row.finished_at) return { done: true };
+  if (row.finished_at || state.stop) return { done: true };
+
+  await reconcile(ctx, sessionId, state);
 
   const skip = new Set<string>();
-  let questionId: string | null =
-    state.currentItemId && !state.answered.some((a) => a.q === state.currentItemId)
-      ? state.currentItemId
-      : null;
+  let questionId: string | null = state.currentItemId;
 
   // Retired / invalid items are skipped (bounded so a broken plan cannot loop forever).
   for (let attempt = 0; attempt < 25; attempt++) {
@@ -493,10 +665,8 @@ export async function nextItem(ctx: AuthedContext, sessionId: string): Promise<N
     questionId = null;
   }
 
-  if (state.currentItemId) {
-    state.currentItemId = null;
-    await saveState(ctx, sessionId, state);
-  }
+  state.currentItemId = null;
+  await saveState(ctx, sessionId, state);
   return { done: true };
 }
 
@@ -505,11 +675,15 @@ export async function nextItem(ctx: AuthedContext, sessionId: string): Promise<N
 // ============================================================================
 
 export type AnswerResult = {
-  correct: boolean;
-  partialScore: number;
+  /** null in simulation / diagnostic (no feedback during the exam). */
+  correct: boolean | null;
+  partialScore: number | null;
   reveal: { answer: QuestionAnswer; rationale: string } | null;
   progress: { answered: number; max: number };
 };
+
+const isDuplicateError = (err: unknown) =>
+  err instanceof Error && /duplicate key|attempts_session_question_uniq/i.test(err.message);
 
 export async function answerItem(
   ctx: AuthedContext,
@@ -521,6 +695,8 @@ export async function answerItem(
 
   const { row, state } = await loadSession(ctx, sessionId);
   if (row.finished_at) throw new ApiError(409, "Session is already finished");
+
+  await reconcile(ctx, sessionId, state);
   if (state.answered.some((a) => a.q === input.questionId)) {
     throw new ApiError(409, "Question already answered");
   }
@@ -528,69 +704,67 @@ export async function answerItem(
     throw new ApiError(409, "Question is not the session's current item");
   }
 
-  const { data: existing, error: existingError } = await ctx.supabase
-    .from("attempts")
-    .select("id")
-    .eq("user_id", ctx.user.id)
-    .eq("session_id", sessionId)
-    .eq("question_id", input.questionId)
-    .limit(1);
-  if (existingError) throw new Error(`answerItem: ${existingError.message}`);
-  if (existing && existing.length > 0) throw new ApiError(409, "Question already answered");
+  const access = await getAccess(ctx.supabase, ctx.user.id);
+  if (!access.canAnswer) {
+    throw new ApiError(402, "free_limit_reached", {
+      questionsUsed: access.questionsUsedThisMonth,
+      freeLimit: access.freeLimit,
+    });
+  }
 
   const question = await getLiveQuestion(ctx.supabase, input.questionId);
   if (!question) throw new ApiError(404, "Question not found");
 
-  const { score } = await recordAttempt(ctx.supabase, {
-    userId: ctx.user.id,
-    question,
-    response,
-    sessionId,
-    timeMs: input.timeMs ?? null,
-  });
+  // Claim the item atomically: only one request can move it from current → pending.
+  const claimed: SessionState = { ...state, currentItemId: null, pendingItemId: input.questionId };
+  const { data: claimRows, error: claimError } = await ctx.supabase
+    .from("exam_sessions")
+    .update({ result: claimed })
+    .eq("id", sessionId)
+    .eq("user_id", ctx.user.id)
+    .is("finished_at", null)
+    .eq("result->>currentItemId", input.questionId)
+    .select("id");
+  if (claimError) throw new Error(`answerItem claim: ${claimError.message}`);
+  if (!claimRows || claimRows.length === 0) throw new ApiError(409, "Question already answered");
 
-  const item = { difficulty: Number(question.difficulty), discrimination: Number(question.discrimination) };
-  state.ability = updateAbility(state.ability, item, score.partialScore);
-  state.answered.push({ q: question.id, c: question.category_id, s: score.partialScore });
-  state.currentItemId = null;
-  await saveState(ctx, sessionId, state, { ability_estimate: state.ability.theta });
-
-  const mastery = (await getCategoryMastery(ctx.supabase, ctx.user.id)).find(
-    (m) => m.category_id === question.category_id,
-  );
-  const prior: Ability = mastery
-    ? { theta: Number(mastery.ability), se: Number(mastery.uncertainty), n: mastery.attempts_count }
-    : initialAbility();
-  const updated = updateAbility(prior, item, score.partialScore);
-  await upsertCategoryMastery(ctx.supabase, {
-    userId: ctx.user.id,
-    categoryId: question.category_id,
-    ability: updated.theta,
-    uncertainty: Math.max(0, updated.se),
-    attemptsCount: (mastery?.attempts_count ?? 0) + 1,
-  });
-
-  if (!score.correct) {
-    // Only due_at is written so an existing card keeps its FSRS stats; new cards get column defaults.
-    const { error } = await ctx.supabase
-      .from("review_queue")
-      .upsert(
-        {
-          user_id: ctx.user.id,
-          question_id: question.id,
-          due_at: new Date(Date.now() + DAY_MS).toISOString(),
-        },
-        { onConflict: "user_id,question_id" },
-      );
-    if (error) throw new Error(`answerItem review_queue: ${error.message}`);
+  let score: ScoreResult;
+  try {
+    ({ score } = await recordAttempt(ctx.supabase, {
+      userId: ctx.user.id,
+      question,
+      response,
+      sessionId,
+      timeMs: input.timeMs ?? null,
+    }));
+  } catch (err) {
+    if (isDuplicateError(err)) throw new ApiError(409, "Question already answered");
+    // Hand the item back so the learner can retry (best effort).
+    await saveState(ctx, sessionId, { ...claimed, currentItemId: input.questionId, pendingItemId: null }).catch(
+      () => undefined,
+    );
+    throw err;
   }
+
+  await applyAttempt(
+    ctx,
+    sessionId,
+    claimed,
+    {
+      id: question.id,
+      categoryId: question.category_id,
+      difficulty: Number(question.difficulty),
+      discrimination: Number(question.discrimination),
+    },
+    score,
+  );
 
   const showFeedback = row.mode === "practice" || row.mode === "daily";
   return {
-    correct: score.correct,
-    partialScore: score.partialScore,
+    correct: showFeedback ? score.correct : null,
+    partialScore: showFeedback ? score.partialScore : null,
     reveal: showFeedback ? { answer: question.answer, rationale: question.rationale } : null,
-    progress: progressOf(state),
+    progress: progressOf(claimed),
   };
 }
 
@@ -610,7 +784,7 @@ export type FinishResult = {
 
 const finishSchema = z.object({
   sessionId: z.string(),
-  mode: z.enum(["diagnostic", "simulation", "practice", "daily"]),
+  mode: z.enum(SESSION_MODES),
   score: z.number(),
   abilityEstimate: z.number(),
   passProbability: z.number(),
@@ -625,7 +799,8 @@ const clamp01 = (x: number) => Math.min(1, Math.max(0, Number.isFinite(x) ? x : 
 async function computeFinish(
   ctx: AuthedContext,
   row: ExamSessionRow,
-): Promise<{ final: FinishResult; ability: Ability; passing: number; count: number }> {
+  state: SessionState,
+): Promise<{ final: FinishResult; exam: ExamRow; categories: ExamCategoryRow[] }> {
   const exam = await getExamById(ctx.supabase, row.exam_id);
   const passing = Number(exam.passing_ability);
   const { data: attempts, error } = await ctx.supabase
@@ -666,14 +841,14 @@ async function computeFinish(
 
   const ability = responses.length > 0 ? estimateAbility(responses) : initialAbility();
   let passed: boolean | null = null;
-  if (row.mode === "simulation" && responses.length > 0) {
-    const verdict = shouldStop({
-      ability,
-      passingAbility: passing,
-      minItems: exam.min_items,
-      maxItems: exam.max_items,
-    });
-    if (verdict.stop && typeof verdict.passed === "boolean") passed = verdict.passed;
+  if (row.mode === "simulation") {
+    if (state.stop) {
+      // The verdict /next stopped the exam on is authoritative.
+      passed = state.stop.passed;
+    } else if (responses.length > 0) {
+      const verdict = stopVerdict(ability, exam, responses.length);
+      if (verdict.stop) passed = verdict.passed;
+    }
   }
 
   const final: FinishResult = {
@@ -689,18 +864,21 @@ async function computeFinish(
       ...(tally.get(c.id) ?? { correct: 0, total: 0 }),
     })),
   };
-  return { final, ability, passing, count: responses.length };
+  return { final, exam, categories };
 }
 
 export async function finishSession(ctx: AuthedContext, sessionId: string): Promise<FinishResult> {
   const { row, state } = await loadSession(ctx, sessionId);
   if (row.finished_at) {
     const stored = finishSchema.safeParse(state.final);
-    return stored.success ? stored.data : (await computeFinish(ctx, row)).final;
+    return stored.success ? stored.data : (await computeFinish(ctx, row, state)).final;
   }
 
-  const { final, ability, passing, count } = await computeFinish(ctx, row);
-  const next: SessionState = { ...state, currentItemId: null, final };
+  // Land any attempt left half-applied so mastery and the summary agree.
+  await reconcile(ctx, sessionId, state);
+
+  const { final, exam, categories } = await computeFinish(ctx, row, state);
+  const next: SessionState = { ...state, currentItemId: null, pendingItemId: null, final };
   // Conditional on finished_at IS NULL so concurrent finishes write (and snapshot) once.
   const { data: updated, error } = await ctx.supabase
     .from("exam_sessions")
@@ -721,21 +899,27 @@ export async function finishSession(ctx: AuthedContext, sessionId: string): Prom
     return stored.success ? stored.data : final;
   }
 
-  // No snapshot for a session with zero answers: it would carry no evidence.
-  if (count > 0) {
-    const se = Math.max(0, ability.se);
-    const p = final.passProbability;
-    const lowRaw = clamp01(passProbability({ ...ability, theta: ability.theta - 1.96 * se }, passing));
-    const highRaw = clamp01(passProbability({ ...ability, theta: ability.theta + 1.96 * se }, passing));
-    const { error: snapError } = await ctx.supabase.from("readiness_snapshots").insert({
-      user_id: ctx.user.id,
-      exam_id: row.exam_id,
-      probability: p,
-      low: Math.min(p, lowRaw, highRaw),
-      high: Math.max(p, lowRaw, highRaw),
-    });
-    if (snapError) throw new Error(`finishSession readiness_snapshots: ${snapError.message}`);
-  }
+  // Readiness is the learner's overall standing across categories, not just this session.
+  const mastery = await getCategoryMastery(ctx.supabase, ctx.user.id);
+  const readiness = computeReadiness({
+    mastery: mastery.map((m) => ({
+      categoryId: m.category_id,
+      ability: Number(m.ability),
+      uncertainty: Number(m.uncertainty),
+      attemptsCount: m.attempts_count,
+    })),
+    weights: categoryWeights(categories),
+    passingAbility: Number(exam.passing_ability),
+  });
+  const p = clamp01(readiness.probability);
+  const { error: snapError } = await ctx.supabase.from("readiness_snapshots").insert({
+    user_id: ctx.user.id,
+    exam_id: row.exam_id,
+    probability: p,
+    low: Math.min(p, clamp01(readiness.low)),
+    high: Math.max(p, clamp01(readiness.high)),
+  });
+  if (snapError) throw new Error(`finishSession readiness_snapshots: ${snapError.message}`);
 
   return final;
 }

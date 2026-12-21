@@ -142,7 +142,7 @@ Index: `(user_id, due_at)` → "due now" query: `.eq('user_id', uid).lte('due_at
 Index: `(user_id, exam_id, created_at desc)`.
 
 ### exam_profiles — `ExamProfileRow` (own, full CRUD; one row per user)
-PK `user_id`. `exam_id → exams`, `exam_date date null`, `minutes_per_day int null` (0..1440), `country_code text null`, `created_at`, `updated_at`.
+PK `user_id`. `exam_id → exams`, `exam_date date null`, `minutes_per_day int null` (0..1440), `country_code text null`, `time_zone text null` (IANA name such as `'Asia/Manila'`; null = unknown, treat as UTC; added in `0004_exam_hardening.sql`), `created_at`, `updated_at`.
 A missing row means the user has not onboarded.
 
 ### exam_results — `ExamResultRow` (own, full CRUD)
