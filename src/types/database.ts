@@ -2,10 +2,73 @@
 // If the schema changes, update this file to match (or regenerate with the
 // Supabase CLI: `supabase gen types typescript`).
 
+import type {
+  AttemptRow,
+  CaseStudyRow,
+  CategoryMasteryRow,
+  EntitlementRow,
+  ExamCategoryRow,
+  ExamProfileRow,
+  ExamResultRow,
+  ExamRow,
+  ExamSessionRow,
+  OrganizationRow,
+  OrgMemberRow,
+  QuestionReportRow,
+  QuestionReviewRow,
+  QuestionRow,
+  ReadinessSnapshotRow,
+  ReviewQueueRow,
+  StaffRoleRow,
+  WaitlistRow,
+} from "./exam";
+
 export type MaterialType = "pdf" | "text";
 export type MaterialStatus = "pending" | "processing" | "ready" | "error";
 export type Difficulty = "easy" | "medium" | "hard";
 export type ChatRole = "user" | "assistant";
+
+/** Generic table definition: Insert requires `R` keys, everything else optional. */
+type TableDef<Row, R extends keyof Row> = {
+  Row: Row;
+  Insert: Partial<Row> & Pick<Row, R>;
+  Update: Partial<Row>;
+  Relationships: [];
+};
+
+/** Tables from supabase/migrations/0003_exam_prep.sql (see docs/exam-prep-contract.md). */
+type ExamPrepTables = {
+  exams: TableDef<ExamRow, "slug" | "name" | "min_items" | "max_items">;
+  exam_categories: TableDef<ExamCategoryRow, "exam_id" | "slug" | "name" | "weight">;
+  case_studies: TableDef<CaseStudyRow, "exam_id" | "title">;
+  questions: TableDef<
+    QuestionRow,
+    "exam_id" | "category_id" | "type" | "stem" | "options" | "answer"
+  >;
+  question_reviews: TableDef<
+    QuestionReviewRow,
+    "question_id" | "reviewer_id" | "question_version" | "decision"
+  >;
+  question_reports: TableDef<QuestionReportRow, "user_id" | "question_id" | "reason">;
+  exam_sessions: TableDef<ExamSessionRow, "user_id" | "exam_id" | "mode">;
+  attempts: TableDef<
+    AttemptRow,
+    "user_id" | "question_id" | "response" | "correct" | "partial_score"
+  >;
+  category_mastery: TableDef<CategoryMasteryRow, "user_id" | "category_id">;
+  review_queue: TableDef<ReviewQueueRow, "user_id" | "question_id">;
+  readiness_snapshots: TableDef<
+    ReadinessSnapshotRow,
+    "user_id" | "exam_id" | "probability" | "low" | "high"
+  >;
+  exam_profiles: TableDef<ExamProfileRow, "user_id" | "exam_id">;
+  exam_results: TableDef<ExamResultRow, "user_id" | "exam_date" | "passed">;
+  entitlements: TableDef<EntitlementRow, "user_id" | "plan">;
+  organizations: TableDef<OrganizationRow, "name" | "slug">;
+  org_members: TableDef<OrgMemberRow, "org_id" | "user_id">;
+  staff_roles: TableDef<StaffRoleRow, "user_id" | "role">;
+  waitlist: TableDef<WaitlistRow, "email">;
+};
 
 export interface Database {
   public: {
@@ -294,7 +357,7 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["topic_mastery"]["Row"]>;
           Relationships: [];
       };
-    };
+    } & ExamPrepTables;
     Views: Record<string, never>;
     Functions: {
       search_material_chunks: {
@@ -322,6 +385,9 @@ export interface Database {
         Args: { p_topic_id: string; p_limit?: number };
         Returns: { id: string; material_id: string; content: string }[];
       };
+      is_content_staff: { Args: Record<string, never>; Returns: boolean };
+      is_org_member: { Args: { p_org_id: string }; Returns: boolean };
+      is_org_admin: { Args: { p_org_id: string }; Returns: boolean };
     };
   };
 }
