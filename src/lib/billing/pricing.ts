@@ -18,6 +18,17 @@ export type Plan = {
 /** Answered questions per calendar month (UTC) on the free tier. */
 export const FREE_MONTHLY_QUESTION_LIMIT = 50;
 
+/** Every paid pass includes all of these; passes differ only in length and price. */
+const PAID_FEATURES = [
+  "Unlimited practice questions",
+  "All NGN question types with rationales",
+  "Adaptive study plan",
+  "Readiness score",
+  "Full-length exam simulations",
+  "Spaced-repetition review queue",
+  "One-time payment, no subscription",
+];
+
 export const PLANS: Plan[] = [
   {
     id: "free",
@@ -25,11 +36,7 @@ export const PLANS: Plan[] = [
     days: null,
     standardUsd: 0,
     regionalUsd: 0,
-    features: [
-      `${FREE_MONTHLY_QUESTION_LIMIT} practice questions per month`,
-      "All NGN question types",
-      "Rationales for every answer",
-    ],
+    features: [`${FREE_MONTHLY_QUESTION_LIMIT} answered questions per month`],
   },
   {
     id: "pass_30",
@@ -37,12 +44,7 @@ export const PLANS: Plan[] = [
     days: 30,
     standardUsd: 39,
     regionalUsd: 19,
-    features: [
-      "Unlimited practice questions",
-      "Adaptive study plan",
-      "Readiness score",
-      "One-time payment, no subscription",
-    ],
+    features: ["30 days of full access", ...PAID_FEATURES],
   },
   {
     id: "pass_90",
@@ -51,12 +53,7 @@ export const PLANS: Plan[] = [
     standardUsd: 79,
     regionalUsd: 39,
     highlight: true,
-    features: [
-      "Everything in the 30-day pass",
-      "Full-length exam simulations",
-      "Spaced-repetition review queue",
-      "One-time payment, no subscription",
-    ],
+    features: ["90 days of full access", ...PAID_FEATURES],
   },
   {
     id: "pass_180",
@@ -64,11 +61,7 @@ export const PLANS: Plan[] = [
     days: 180,
     standardUsd: 119,
     regionalUsd: 59,
-    features: [
-      "Everything in the 90-day pass",
-      "Best value for longer study timelines",
-      "One-time payment, no subscription",
-    ],
+    features: ["180 days of full access", ...PAID_FEATURES],
   },
 ];
 
@@ -118,7 +111,14 @@ export function priceFor(
   return { amountUsd: regional ? p.regionalUsd : p.standardUsd, regional };
 }
 
-/** Visitor country from edge geo headers (Vercel, then Cloudflare). */
+/**
+ * Visitor country from edge geo headers. `x-vercel-ip-country` is always trusted (Vercel
+ * overwrites it). `cf-ipcountry` is only trusted when TRUST_CF_IPCOUNTRY === "true", i.e. the
+ * app is behind Cloudflare; otherwise a client could send it to get regional pricing.
+ */
 export function countryFromHeaders(h: Headers): string | null {
-  return normalizeCountry(h.get("x-vercel-ip-country")) ?? normalizeCountry(h.get("cf-ipcountry"));
+  const vercel = normalizeCountry(h.get("x-vercel-ip-country"));
+  if (vercel) return vercel;
+  if (process.env.TRUST_CF_IPCOUNTRY === "true") return normalizeCountry(h.get("cf-ipcountry"));
+  return null;
 }

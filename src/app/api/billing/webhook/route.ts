@@ -9,7 +9,14 @@ import { paddleFetch, planForPriceId, verifyPaddleSignature } from "@/lib/billin
 //   - plan comes from the configured price id (not from client-supplied custom_data)
 //   - idempotent on (source='consumer', external_ref=<transaction id>)
 //   - starts at the later of now or the end of the user's current paid access
-//   - regional prices are only honoured when the billing country is a regional country
+//   - a regional price paid from a non-regional billing country is still granted, but
+//     logged as a structured warning (tag billing.regional_country_mismatch) for review
+// On adjustment.created / adjustment.updated (refund or chargeback, status approved) it ends
+// the entitlement for that transaction now. Idempotent.
+//
+// Known rare race: two different purchases by the same user processed concurrently both read
+// the same current end date, so the passes overlap instead of queueing (the user loses up to
+// one pass length). Accepted for now; see docs/billing.md.
 // Status codes: 2xx = handled/ignored (Paddle stops retrying), 401 = bad signature,
 // 5xx = transient failure (Paddle retries).
 
@@ -23,10 +30,17 @@ type PaddleTransactionData = {
   items?: { price?: { id?: string } | null; price_id?: string; quantity?: number }[];
 };
 
+type PaddleAdjustmentData = {
+  id: string;
+  action?: string;
+  status?: string;
+  transaction_id?: string;
+};
+
 type PaddleEvent = {
   event_id?: string;
   event_type?: string;
-  data?: PaddleTransactionData;
+  data?: unknown;
 };
 
 function json(body: Record<string, unknown>, status = 200) {
@@ -38,6 +52,57 @@ async function billingCountry(transactionId: string): Promise<string | null> {
     `/transactions/${encodeURIComponent(transactionId)}?include=address`,
   );
   return normalizeCountry(res.data.address?.country_code);
+}
+
+/**
+ * Approved refund or chargeback → end the transaction's entitlement now.
+ * Active pass: ends_at = now. Queued pass (starts in the future): moved to an already-ended
+ * window [now - 1s, now] so it never activates (ends_at > starts_at CHECK stays satisfied).
+ * Rows that already ended are untouched, so redelivery is a no-op.
+ */
+async function handleAdjustment(adj: PaddleAdjustmentData | undefined) {
+  if (!adj?.transaction_id) return json({ ok: true, ignored: "missing_transaction" });
+  if (adj.action !== "refund" && adj.action !== "chargeback") {
+    return json({ ok: true, ignored: `adjustment_${adj.action ?? "unknown"}` });
+  }
+  if (adj.status !== "approved") return json({ ok: true, ignored: `adjustment_${adj.status ?? "unknown"}` });
+
+  const admin = createAdminClient();
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const ref = adj.transaction_id;
+
+  const active = await admin
+    .from("entitlements")
+    .update({ ends_at: nowIso })
+    .eq("source", "consumer")
+    .eq("external_ref", ref)
+    .lte("starts_at", nowIso)
+    .or(`ends_at.is.null,ends_at.gt.${nowIso}`)
+    .select("id");
+  const queued = await admin
+    .from("entitlements")
+    .update({ starts_at: new Date(now.getTime() - 1000).toISOString(), ends_at: nowIso })
+    .eq("source", "consumer")
+    .eq("external_ref", ref)
+    .gt("starts_at", nowIso)
+    .select("id");
+  const error = active.error ?? queued.error;
+  if (error) {
+    console.error("[billing/webhook] revoke failed", error.message);
+    return json({ error: "db_error" }, 500);
+  }
+  const revoked = (active.data?.length ?? 0) + (queued.data?.length ?? 0);
+  console.warn(
+    JSON.stringify({
+      tag: "billing.entitlement_revoked",
+      adjustmentId: adj.id,
+      action: adj.action,
+      transactionId: adj.transaction_id,
+      revoked,
+    }),
+  );
+  return json({ ok: true, revoked });
 }
 
 export async function POST(request: Request) {
@@ -59,11 +124,14 @@ export async function POST(request: Request) {
     return json({ error: "invalid_json" }, 400);
   }
 
+  if (event.event_type === "adjustment.created" || event.event_type === "adjustment.updated") {
+    return handleAdjustment(event.data as PaddleAdjustmentData | undefined);
+  }
   if (event.event_type !== "transaction.completed") {
     return json({ ok: true, ignored: event.event_type ?? "unknown" });
   }
 
-  const txn = event.data;
+  const txn = event.data as PaddleTransactionData | undefined;
   if (!txn?.id) return json({ ok: true, ignored: "missing_transaction" });
   const log = (msg: string) => console.warn(`[billing/webhook] ${txn.id}: ${msg}`);
 
@@ -97,10 +165,16 @@ export async function POST(request: Request) {
       return json({ error: "address_lookup_failed" }, 502);
     }
     if (!isRegionalCountry(country)) {
-      // Paid the regional price from a non-regional billing country: do not grant.
-      // Resolve by refunding in Paddle or granting manually (see docs/billing.md).
-      log(`regional price with billing country ${country ?? "unknown"}; NOT granted`);
-      return json({ ok: true, granted: false, reason: "regional_country_mismatch" });
+      // Never take money without granting access: grant anyway, flag for review.
+      console.warn(
+        JSON.stringify({
+          tag: "billing.regional_country_mismatch",
+          transactionId: txn.id,
+          userId,
+          plan,
+          billingCountry: country,
+        }),
+      );
     }
   }
 
