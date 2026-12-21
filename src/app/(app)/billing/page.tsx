@@ -49,8 +49,8 @@ export default async function BillingPage() {
           title="Current plan"
           description={
             access.isPaid
-              ? "Full access to the question bank, simulations and readiness score."
-              : "Free plan - limited monthly practice questions."
+              ? "Unlimited practice questions until your pass ends."
+              : "Every feature included, with a monthly cap on answered questions."
           }
           action={
             <AccessBadge plan={access.plan} isPaid={access.isPaid} endsAt={access.endsAt} />
@@ -164,8 +164,8 @@ export default async function BillingPage() {
           <p>
             A receipt is emailed to you by our payment provider after every
             purchase. Can&apos;t find it? Check your spam folder or contact
-            support and we&apos;ll resend it. Refunds are available within 7
-            days of purchase if you&apos;ve answered fewer than 100 questions.
+            support and we&apos;ll resend it. One-time payment, no auto-renew.
+            Refunds are handled under our refund policy.
           </p>
         </div>
       </Card>

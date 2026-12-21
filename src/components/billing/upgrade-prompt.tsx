@@ -38,9 +38,8 @@ export function UpgradePrompt({
             You&apos;ve used all {freeLimit} free questions this month
           </h3>
           <p className="mt-1 text-sm text-muted">
-            Unlock the full NCLEX-RN question bank, adaptive practice,
-            simulations and your readiness score with a one-time pass. No
-            subscription, no auto-renew.
+            Get unlimited questions with a one-time pass - every feature
+            you already use stays the same. No subscription, no auto-renew.
           </p>
         </div>
       </div>

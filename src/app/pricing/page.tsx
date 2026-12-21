@@ -1,27 +1,33 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { Check, Globe, Minus, RotateCcw, ShieldCheck, Wallet } from "lucide-react";
+import { Check, Globe, Layers, RotateCcw, Wallet } from "lucide-react";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { PlanCard } from "@/components/billing/plan-card";
+import { PaddleCheckout } from "@/components/billing/paddle-checkout";
 import { createClient } from "@/lib/supabase/server";
 import { PLANS, countryFromHeaders, isRegionalCountry, priceFor } from "@/lib/billing/pricing";
 
 export const metadata: Metadata = {
   title: "Pricing - NCLEX-RN passes | StudyOS",
   description:
-    "One-time NCLEX-RN prep passes for 30, 90 or 180 days. No subscription, no auto-renew, with a pass promise and a 7-day refund.",
+    "One-time NCLEX-RN prep passes for 30, 90 or 180 days. One-time payment, no subscription, no auto-renew.",
 };
 
+const FREE_LIMIT = 50;
+
+/**
+ * Free and paid have the same features - the only difference is the monthly
+ * cap on answered questions.
+ */
 const COMPARISON: { label: string; free: string | boolean; paid: string | boolean }[] = [
-  { label: "Practice questions", free: "50 per month", paid: "Unlimited, full bank" },
+  { label: "Answered questions", free: `${FREE_LIMIT} per month`, paid: "Unlimited" },
   { label: "All NGN item types (SATA, bowtie, matrix, case studies)", free: true, paid: true },
-  { label: "Detailed rationales", free: true, paid: true },
-  { label: "Adaptive daily practice", free: false, paid: true },
-  { label: "Full-length CAT simulations", free: false, paid: true },
-  { label: "Readiness score & pass prediction", free: false, paid: true },
-  { label: "Spaced-repetition review of missed concepts", free: false, paid: true },
-  { label: "Pass promise", free: false, paid: true },
+  { label: "Rationales for every answer", free: true, paid: true },
+  { label: "Personalized daily study plan", free: true, paid: true },
+  { label: "Full-length exam simulations", free: true, paid: true },
+  { label: "Readiness score", free: true, paid: true },
+  { label: "Mistake review (spaced repetition)", free: true, paid: true },
 ];
 
 const FAQ: { q: string; a: string }[] = [
@@ -43,42 +49,39 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Why is my price lower than the standard price?",
-    a: "We offer regional pricing so nurses everywhere can afford quality prep. Your price is based on the country you're browsing from and is applied automatically at checkout.",
-  },
-  {
-    q: "How does the pass promise work?",
-    a: "If you complete at least 80% of the question bank, reach a \"likely to pass\" readiness score, and still don't pass the NCLEX-RN, we'll extend your access for 90 days free. Just contact support with your results.",
+    a: "We offer regional pricing so nurses everywhere can afford quality prep. The price shown here is an estimate based on where you're browsing from; your final price depends on your billing country at checkout.",
   },
   {
     q: "What is your refund policy?",
-    a: "If you change your mind within 7 days of purchase and have answered fewer than 100 questions, we'll refund you in full - no questions asked.",
+    a: "Refunds are handled under our refund policy.",
+  },
+  {
+    q: "What's the difference between free and a pass?",
+    a: `Only the question cap. Free accounts can answer ${FREE_LIMIT} questions per month; every pass includes unlimited questions. All features - daily plan, simulations, readiness score and mistake review - are included either way.`,
   },
 ];
 
 const POLICIES = [
   {
-    icon: ShieldCheck,
-    title: "Pass promise",
-    body: "Complete 80% of the question bank and reach a \"likely\" readiness score. If you still don't pass, we extend your access for 90 days, free.",
+    icon: Wallet,
+    title: "One-time payment",
+    body: "Pay once for a fixed period of access. No subscription and no auto-renew.",
+  },
+  {
+    icon: Layers,
+    title: "Every feature, every pass",
+    body: "Daily plan, simulations, readiness score and mistake review are included in every plan. Passes simply remove the monthly question cap.",
   },
   {
     icon: RotateCcw,
-    title: "7-day refund",
-    body: "Full refund within 7 days of purchase if you've answered fewer than 100 questions.",
-  },
-  {
-    icon: Wallet,
-    title: "One-time payment",
-    body: "Pay once for a fixed period of access. No subscription and no auto-renew - ever.",
+    title: "Refunds",
+    body: "One-time payment, no auto-renew. Refunds are handled under our refund policy.",
   },
 ];
 
 function Cell({ value }: { value: string | boolean }) {
   if (value === true) {
     return <Check className="mx-auto h-4 w-4 text-success" aria-label="Included" />;
-  }
-  if (value === false) {
-    return <Minus className="mx-auto h-4 w-4 text-slate-300" aria-label="Not included" />;
   }
   return <span>{value}</span>;
 }
@@ -94,6 +97,7 @@ export default async function PricingPage() {
   return (
     <div className="flex flex-1 flex-col">
       <SiteHeader />
+      <PaddleCheckout />
       <main className="flex-1">
         {/* Hero */}
         <section className="mx-auto max-w-6xl px-4 pt-16 text-center md:px-8 md:pt-24">
@@ -103,15 +107,15 @@ export default async function PricingPage() {
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-lg text-muted">
             Pick a pass that matches your exam date. No subscription, no
-            auto-renew - and if you put in the work and still don&apos;t pass,
-            we&apos;ve got you covered.
+            auto-renew. Every feature is included on every plan - a pass just
+            removes the monthly question cap.
           </p>
 
           {regional && (
             <div className="mx-auto mt-6 inline-flex items-center gap-2 rounded-full bg-brand-soft px-4 py-2 text-sm text-brand">
               <Globe className="h-4 w-4" aria-hidden />
-              Regional pricing applied for your country - prices below are
-              already discounted.
+              Regional pricing shown for your location - your final price
+              depends on your billing country at checkout.
             </div>
           )}
         </section>
@@ -196,7 +200,7 @@ export default async function PricingPage() {
                 key={q}
                 className="group rounded-2xl border border-border bg-surface px-5 py-4 shadow-sm"
               >
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-foreground">
+                <summary className="flex cursor-pointer list-none [&::-webkit-details-marker]:hidden items-center justify-between gap-4 font-medium text-foreground">
                   {q}
                   <span className="text-muted transition-transform group-open:rotate-45" aria-hidden>
                     +

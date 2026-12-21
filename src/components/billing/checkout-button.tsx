@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -38,6 +38,18 @@ export function CheckoutButton({
 }) {
   const router = useRouter();
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+
+  // If the user presses Back from the checkout page, the browser may restore
+  // this page from the back/forward cache with the spinner still showing.
+  useEffect(() => {
+    function onPageShow(event: PageTransitionEvent) {
+      if (event.persisted) {
+        setStatus((s) => (s.kind === "loading" ? { kind: "idle" } : s));
+      }
+    }
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
 
   async function startCheckout() {
     setStatus({ kind: "loading" });
