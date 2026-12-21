@@ -474,6 +474,12 @@ export async function createSession(
  * Applies a recorded attempt to the session (ability, answered list, pointers cleared), then
  * updates the category's mastery and, when incorrect, schedules a review for tomorrow.
  * The session state is saved first so a failure afterwards is never double-counted.
+ *
+ * The save is conditional on the stored state still pointing at the item (`guard` names the
+ * pointer field that held it: `pendingItemId` after an /answer claim, or whichever pointer the
+ * repair step found it in). Only the request whose update matches a row applies the mastery and
+ * review_queue writes; a concurrent /answer, /next or /finish that loses the race skips them, so
+ * one attempt never moves category_mastery twice.
  */
 async function applyAttempt(
   ctx: AuthedContext,
@@ -481,12 +487,22 @@ async function applyAttempt(
   state: SessionState,
   item: ItemParams,
   score: ScoreResult,
+  guard: "pendingItemId" | "currentItemId",
 ): Promise<void> {
   state.ability = updateAbility(state.ability, item, score.partialScore);
   state.answered.push({ q: item.id, c: item.categoryId, s: score.partialScore });
   state.currentItemId = null;
   state.pendingItemId = null;
-  await saveState(ctx, sessionId, state, { ability_estimate: state.ability.theta });
+  const { data: savedRows, error: saveError } = await ctx.supabase
+    .from("exam_sessions")
+    .update({ result: state, ability_estimate: state.ability.theta })
+    .eq("id", sessionId)
+    .eq("user_id", ctx.user.id)
+    .eq(`result->>${guard}`, item.id)
+    .select("id");
+  if (saveError) throw new Error(`applyAttempt saveState: ${saveError.message}`);
+  // Another request already applied this attempt (and owns the mastery/review writes).
+  if (!savedRows || savedRows.length === 0) return;
 
   const mastery = (await getCategoryMastery(ctx.supabase, ctx.user.id)).find(
     (m) => m.category_id === item.categoryId,
@@ -539,7 +555,8 @@ async function reconcile(ctx: AuthedContext, sessionId: string, state: SessionSt
   if (attempt) {
     const item = await getItemParams(ctx.supabase, candidate);
     if (item) {
-      await applyAttempt(ctx, sessionId, state, item, attempt);
+      const guard = state.pendingItemId ? "pendingItemId" : "currentItemId";
+      await applyAttempt(ctx, sessionId, state, item, attempt, guard);
     } else {
       // Question no longer readable (retired): count the score without an ability update.
       state.answered.push({ q: candidate, c: "", s: attempt.partialScore });
@@ -757,6 +774,7 @@ export async function answerItem(
       discrimination: Number(question.discrimination),
     },
     score,
+    "pendingItemId",
   );
 
   const showFeedback = row.mode === "practice" || row.mode === "daily";
@@ -919,7 +937,9 @@ export async function finishSession(ctx: AuthedContext, sessionId: string): Prom
     low: Math.min(p, clamp01(readiness.low)),
     high: Math.max(p, clamp01(readiness.high)),
   });
-  if (snapError) throw new Error(`finishSession readiness_snapshots: ${snapError.message}`);
+  // The finish update has committed, so a retry would return the stored result and never get
+  // here again: log instead of failing a request whose outcome is already final.
+  if (snapError) console.error(`finishSession readiness_snapshots: ${snapError.message}`);
 
   return final;
 }

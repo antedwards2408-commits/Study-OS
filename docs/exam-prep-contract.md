@@ -124,9 +124,10 @@ Indexes: `(exam_id, status)`, `(category_id, status)`, `(case_study_id, case_pos
 `id`, `user_id`, `exam_id`, `mode exam_session_mode`, `started_at [now()]`, `finished_at null`, `score numeric null` (fraction 0..1 = sum of partial scores / items), `ability_estimate numeric null` (theta), `result jsonb ['{}']` (free-form per mode — e.g. `{ passPrediction, perCategory: {slug: theta}, itemCount }`; document what you write in your team's code).
 Index: `(user_id, started_at desc)`.
 
-### attempts — `AttemptRow` (own: select/insert/delete; no update)
+### attempts — `AttemptRow` (own: select/insert; no update; learners can no longer delete attempts (0004))
 `id`, `user_id`, `question_id`, `session_id null → exam_sessions` (must be the user's own session), `response jsonb` (`QuestionResponse`), `correct bool`, `partial_score numeric 0..1`, `time_ms int null`, `created_at`.
 Indexes: `(user_id, created_at desc)`, `(user_id, question_id)`, `(session_id)`.
+Constraint: unique `(session_id, question_id)` where `session_id is not null` (migration 0004) — one attempt per item per session; a duplicate insert fails and `/answer` returns 409.
 Write via `recordAttempt` so scoring is server-side and consistent.
 
 ### category_mastery — `CategoryMasteryRow` (own, full CRUD)
