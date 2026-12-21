@@ -2,26 +2,13 @@
 
 import { useId } from "react";
 import { Check, X } from "lucide-react";
-import type {
-  BowtieAnswer,
-  BowtieResponse,
-  Choice,
-  DeliverableQuestion,
-} from "@/types/exam";
+import type { BowtieResponse, Choice, DeliverableQuestion } from "@/types/exam";
 import { cn } from "@/lib/utils";
+import type { ItemProps } from "./types";
+import { RevealPanel, scoreRevealed } from "./item-shell";
 
-/**
- * Local mirror of `ItemProps<Q, R>` from `./types` (kept inline so this file
- * has no dependency on it). Shapes are identical.
- */
 type BowtieDeliverable = Extract<DeliverableQuestion, { type: "bowtie" }>;
-export type BowtieItemProps = {
-  question: BowtieDeliverable;
-  value: BowtieResponse | null;
-  onChange: (r: BowtieResponse) => void;
-  disabled?: boolean;
-  reveal?: { answer: BowtieAnswer; rationale: string } | null;
-};
+export type BowtieItemProps = ItemProps<BowtieDeliverable, BowtieResponse>;
 
 type Group = "actions" | "condition" | "parameters";
 
@@ -80,17 +67,10 @@ export function BowtieItem({ question, value, onChange, disabled, reveal }: Bowt
     el?.querySelector<HTMLButtonElement>("button:not([disabled])")?.focus();
   };
 
-  // ---- reveal scoring (mirrors scoring.ts: 0/1 per slot, first N counted) ----
+  // ---- reveal --------------------------------------------------------------
   const keyActions = reveal ? new Set(reveal.answer.actions) : null;
   const keyParams = reveal ? new Set(reveal.answer.parameters) : null;
-  const pickedActions = v.actions.slice(0, actionCount);
-  const pickedParams = v.parameters.slice(0, parameterCount);
-  const earned = reveal
-    ? (v.condition === reveal.answer.condition ? 1 : 0) +
-      new Set(pickedActions.filter((a) => keyActions!.has(a))).size +
-      new Set(pickedParams.filter((p) => keyParams!.has(p))).size
-    : 0;
-  const possible = 1 + actionCount + parameterCount;
+  const score = reveal ? scoreRevealed(question, reveal, v) : null;
 
   const slotMark = (group: Group, id: string | null): Mark => {
     if (!reveal) return null;
@@ -186,9 +166,7 @@ export function BowtieItem({ question, value, onChange, disabled, reveal }: Bowt
         />
       </div>
 
-      {reveal && (
-        <RevealPanel earned={earned} possible={possible} rationale={reveal.rationale} />
-      )}
+      {reveal && score && <RevealPanel score={score} rationale={reveal.rationale} />}
     </div>
   );
 }
@@ -308,13 +286,17 @@ function OptionGroup({
         </h4>
         <span className="text-xs text-muted">{hint}</span>
       </div>
-      <ul role="list" aria-labelledby={headingId} className="space-y-2">
+      <ul
+        role={single ? "radiogroup" : "list"}
+        aria-labelledby={headingId}
+        className="space-y-2"
+      >
         {choices.map((c) => {
           const selected = isSelected(c.id);
           const mark = markOf(c.id, selected);
           const blocked = !selected && isFull && !single;
           return (
-            <li key={c.id}>
+            <li key={c.id} role={single ? "none" : undefined}>
               <button
                 type="button"
                 role={single ? "radio" : "checkbox"}
@@ -359,33 +341,5 @@ function OptionGroup({
         })}
       </ul>
     </section>
-  );
-}
-
-function RevealPanel({
-  earned,
-  possible,
-  rationale,
-}: {
-  earned: number;
-  possible: number;
-  rationale: string;
-}) {
-  const full = earned === possible;
-  return (
-    <div
-      role="status"
-      className={cn(
-        "rounded-2xl border p-4 transition-[opacity,transform] duration-300 starting:translate-y-1 starting:opacity-0",
-        full ? "border-green-200 bg-green-50" : "border-amber-200 bg-amber-50",
-      )}
-    >
-      <p className={cn("text-sm font-semibold", full ? "text-success" : "text-warning")}>
-        {full ? "Correct" : earned === 0 ? "Incorrect" : "Partially correct"} — {earned} / {possible} points
-      </p>
-      {rationale && (
-        <p className="mt-2 text-sm leading-relaxed text-foreground whitespace-pre-wrap">{rationale}</p>
-      )}
-    </div>
   );
 }

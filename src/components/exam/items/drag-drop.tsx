@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useEffect,
   useId,
   useRef,
   useState,
@@ -10,27 +11,13 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Check, GripVertical, Undo2, X } from "lucide-react";
-import type {
-  Choice,
-  DeliverableQuestion,
-  DragDropAnswer,
-  DragDropResponse,
-  DragDropTarget,
-} from "@/types/exam";
+import type { Choice, DeliverableQuestion, DragDropResponse, DragDropTarget } from "@/types/exam";
 import { cn } from "@/lib/utils";
+import type { ItemProps } from "./types";
+import { RevealPanel, scoreRevealed } from "./item-shell";
 
-/**
- * Local mirror of `ItemProps<Q, R>` from `./types` (kept inline so this file
- * has no dependency on it). Shapes are identical.
- */
 type DragDropDeliverable = Extract<DeliverableQuestion, { type: "drag_drop" }>;
-export type DragDropItemProps = {
-  question: DragDropDeliverable;
-  value: DragDropResponse | null;
-  onChange: (r: DragDropResponse) => void;
-  disabled?: boolean;
-  reveal?: { answer: DragDropAnswer; rationale: string } | null;
-};
+export type DragDropItemProps = ItemProps<DragDropDeliverable, DragDropResponse>;
 
 /** Where a token currently lives: a target id, or the option bank. */
 type Origin = string; // targetId | BANK
@@ -102,12 +89,14 @@ export function DragDropItem({ question, value, onChange, disabled, reveal }: Dr
   };
 
   // ---- tap / keyboard -----------------------------------------------------
-  const onTokenActivate = (tokenId: string, from: Origin) => {
+  const onTokenActivate = (tokenId: string, from: Origin, viaKeyboard: boolean) => {
     if (locked) return;
-    if (suppressClick.current) {
+    // Swallow the click that follows a pointer drag (keyboard clicks have detail 0).
+    if (suppressClick.current && !viaKeyboard) {
       suppressClick.current = false;
       return;
     }
+    suppressClick.current = false;
     if (held?.tokenId === tokenId) {
       setHeld(null);
       setAnnouncement(`${tokenName(tokenId)} put down.`);
@@ -144,10 +133,9 @@ export function DragDropItem({ question, value, onChange, disabled, reveal }: Dr
   };
 
   const onRootKeyDown = (e: ReactKeyboardEvent) => {
-    if (e.key === "Escape" && (held || drag)) {
+    if (e.key === "Escape" && held) {
       e.stopPropagation();
       setHeld(null);
-      endDrag();
       setAnnouncement("Cancelled.");
     }
   };
@@ -194,6 +182,9 @@ export function DragDropItem({ question, value, onChange, disabled, reveal }: Dr
   const onPointerDown = (e: ReactPointerEvent<HTMLElement>, tokenId: string, from: Origin) => {
     suppressClick.current = false;
     if (locked || e.button !== 0) return;
+    // On touch, only the grip starts a drag so the rest of the chip scrolls the page.
+    // Tap-to-place still works on the whole chip via onClick.
+    if (e.pointerType === "touch" && !(e.target as Element).closest("[data-dd-grip]")) return;
     const rect = e.currentTarget.getBoundingClientRect();
     dragRef.current = {
       tokenId,
@@ -242,10 +233,26 @@ export function DragDropItem({ question, value, onChange, disabled, reveal }: Dr
 
   const onPointerCancel = () => endDrag();
 
+  const dragging = !!drag?.active;
+  useEffect(() => {
+    if (!dragging) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      dragRef.current = null;
+      suppressClick.current = true; // ignore the click from the eventual pointerup
+      setDrag(null);
+      setHover(null);
+      setAnnouncement("Drag cancelled.");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [dragging]);
+
   // ---- reveal -------------------------------------------------------------
   const isRight = (targetId: string) =>
     reveal ? placements[targetId] === reveal.answer.placements[targetId] : undefined;
-  const earned = reveal ? targets.filter((t) => isRight(t.id)).length : 0;
+  const score = reveal ? scoreRevealed(question, reveal, { type: "drag_drop", placements }) : null;
 
   // ---- render helpers -----------------------------------------------------
   const tokenChip = (tok: Choice, from: Origin, extra?: { mark?: boolean | undefined }) => {
@@ -262,17 +269,18 @@ export function DragDropItem({ question, value, onChange, disabled, reveal }: Dr
           extra?.mark === true ? " (correct)" : extra?.mark === false ? " (incorrect)" : ""
         }`}
         aria-keyshortcuts={mode === "order" && from !== BANK && !locked ? "Alt+ArrowUp Alt+ArrowDown" : undefined}
-        onClick={() => onTokenActivate(tok.id, from)}
+        onClick={(e) => onTokenActivate(tok.id, from, e.detail === 0)}
         onKeyDown={from !== BANK ? (e) => onPlacedKeyDown(e, from) : undefined}
         onPointerDown={(e) => onPointerDown(e, tok.id, from)}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerCancel}
+        onLostPointerCapture={endDrag}
         className={cn(
           "group flex w-full select-none items-center gap-2 rounded-xl border bg-surface px-3 py-2 text-left text-sm text-foreground shadow-sm",
           "transition-[transform,opacity] duration-150",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1",
-          !locked && "cursor-grab touch-none active:cursor-grabbing enabled:active:scale-[0.98]",
+          !locked && "cursor-grab active:cursor-grabbing enabled:active:scale-[0.98]",
           locked && "cursor-default shadow-none",
           isHeld ? "border-brand ring-2 ring-brand/30 -translate-y-0.5" : "border-border",
           isDragging && "opacity-30",
@@ -280,7 +288,15 @@ export function DragDropItem({ question, value, onChange, disabled, reveal }: Dr
           extra?.mark === false && "border-danger bg-red-50",
         )}
       >
-        {!locked && <GripVertical aria-hidden className="size-4 shrink-0 text-slate-400" />}
+        {!locked && (
+          <span
+            data-dd-grip
+            aria-hidden
+            className="-my-2 -ml-2 flex shrink-0 touch-none items-center self-stretch px-2 text-slate-400"
+          >
+            <GripVertical className="size-4" />
+          </span>
+        )}
         <span className="flex-1">{tok.text}</span>
         {extra?.mark === true && <Check aria-hidden className="size-4 shrink-0 text-success" />}
         {extra?.mark === false && <X aria-hidden className="size-4 shrink-0 text-danger" />}
@@ -430,7 +446,7 @@ export function DragDropItem({ question, value, onChange, disabled, reveal }: Dr
         {announcement}
       </p>
 
-      {reveal && <RevealPanel earned={earned} possible={targets.length} rationale={reveal.rationale} />}
+      {reveal && score && <RevealPanel score={score} rationale={reveal.rationale} />}
 
       {dragTok &&
         drag &&
@@ -480,32 +496,4 @@ function renderTemplate(
 
 function cssEscape(s: string) {
   return typeof CSS !== "undefined" && CSS.escape ? CSS.escape(s) : s.replace(/"/g, '\\"');
-}
-
-function RevealPanel({
-  earned,
-  possible,
-  rationale,
-}: {
-  earned: number;
-  possible: number;
-  rationale: string;
-}) {
-  const full = earned === possible;
-  return (
-    <div
-      role="status"
-      className={cn(
-        "rounded-2xl border p-4 transition-[opacity,transform] duration-300 starting:translate-y-1 starting:opacity-0",
-        full ? "border-green-200 bg-green-50" : "border-amber-200 bg-amber-50",
-      )}
-    >
-      <p className={cn("text-sm font-semibold", full ? "text-success" : "text-warning")}>
-        {full ? "Correct" : earned === 0 ? "Incorrect" : "Partially correct"} — {earned} / {possible} points
-      </p>
-      {rationale && (
-        <p className="mt-2 text-sm leading-relaxed text-foreground whitespace-pre-wrap">{rationale}</p>
-      )}
-    </div>
-  );
 }
