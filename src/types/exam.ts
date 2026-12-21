@@ -251,6 +251,8 @@ export type ExamProfileRow = {
   exam_date: string | null;
   minutes_per_day: number | null;
   country_code: string | null;
+  /** IANA time zone name, e.g. "Asia/Manila"; null = unknown (treat as UTC). Added in 0004. */
+  time_zone: string | null;
   created_at: string;
   updated_at: string;
 };
