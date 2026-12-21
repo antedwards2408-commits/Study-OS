@@ -2,13 +2,10 @@
 
 import { useId } from "react";
 import { Check, X } from "lucide-react";
-import type { BowtieResponse, Choice, DeliverableQuestion } from "@/types/exam";
+import type { BowtieResponse, Choice } from "@/types/exam";
 import { cn } from "@/lib/utils";
-import type { ItemProps } from "./types";
+import type { BowtieItemProps } from "./types";
 import { RevealPanel, scoreRevealed } from "./item-shell";
-
-type BowtieDeliverable = Extract<DeliverableQuestion, { type: "bowtie" }>;
-export type BowtieItemProps = ItemProps<BowtieDeliverable, BowtieResponse>;
 
 type Group = "actions" | "condition" | "parameters";
 

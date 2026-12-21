@@ -11,13 +11,10 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Check, GripVertical, Undo2, X } from "lucide-react";
-import type { Choice, DeliverableQuestion, DragDropResponse, DragDropTarget } from "@/types/exam";
+import type { Choice, DragDropTarget } from "@/types/exam";
 import { cn } from "@/lib/utils";
-import type { ItemProps } from "./types";
+import type { DragDropItemProps } from "./types";
 import { RevealPanel, scoreRevealed } from "./item-shell";
-
-type DragDropDeliverable = Extract<DeliverableQuestion, { type: "drag_drop" }>;
-export type DragDropItemProps = ItemProps<DragDropDeliverable, DragDropResponse>;
 
 /** Where a token currently lives: a target id, or the option bank. */
 type Origin = string; // targetId | BANK
