@@ -568,9 +568,22 @@ async function reconcile(ctx: AuthedContext, sessionId: string, state: SessionSt
   }
 
   if (state.pendingItemId) {
-    state.currentItemId = state.pendingItemId;
+    // Hand the claimed item back only if it is still pending in the stored row. If an in-flight
+    // /answer applied it after we read the state, our copy is stale: writing it would put the
+    // item back as current and a later repair would apply it twice.
+    const pending = state.pendingItemId;
+    state.currentItemId = pending;
     state.pendingItemId = null;
-    await saveState(ctx, sessionId, state);
+    const { data, error } = await ctx.supabase
+      .from("exam_sessions")
+      .update({ result: state })
+      .eq("id", sessionId)
+      .eq("user_id", ctx.user.id)
+      .eq("result->>pendingItemId", pending)
+      .select("id");
+    if (error) throw new Error(`reconcile hand-back: ${error.message}`);
+    // 503 makes the runner retry with fresh state.
+    if (!data || data.length === 0) throw new ApiError(503, "Session was updated by another request; retry");
   }
 }
 
