@@ -186,15 +186,18 @@ export default async function ExamSessionResultsPage({
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+      {/* The stored session state does not record why a simulation without a verdict stopped
+          (ended early vs. item pool exhausted), so one neutral message covers both. */}
       {isSimulation && passed === null && (
         <Card className="flex items-center gap-4 border-l-4 border-l-slate-300">
           <MinusCircle className="h-10 w-10 shrink-0 text-muted" aria-hidden />
           <div>
             <p className="text-xs font-medium uppercase tracking-wide text-muted">Simulation result</p>
-            <p className="text-2xl font-semibold text-foreground">No verdict — exam ended early</p>
+            <p className="text-2xl font-semibold text-foreground">No pass/fail verdict yet</p>
             <p className="mt-0.5 text-sm text-muted">
-              Not enough questions were answered to make a pass/fail call. Start a new simulation
-              and complete it to get a verdict.
+              The simulation stopped before it could make a confident pass/fail call — either it
+              was ended early or the question bank ran out of new questions. Your score and
+              category breakdown below still reflect every answer.
             </p>
           </div>
         </Card>
