@@ -9,8 +9,8 @@ import {
   clamp01,
   pct,
   probabilityTone,
-  type ReadinessLabel,
 } from "./format";
+import type { ReadinessLabel } from "@/lib/exam/readiness";
 
 export interface ReadinessView {
   probability: number;

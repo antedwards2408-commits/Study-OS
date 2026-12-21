@@ -2,7 +2,7 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { abilityToPercent } from "./format";
-import { StartSessionButton } from "./start-session-button";
+import { StartSessionButton } from "@/components/exam/start-session-button";
 
 export interface CategoryMasteryView {
   categoryId: string;
@@ -54,14 +54,11 @@ export function CategoryMastery({
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">
                   <Badge tone={s.tone}>{s.label}</Badge>
-                  <StartSessionButton
-                    mode="practice"
-                    categoryId={row.categoryId}
-                    variant="ghost"
-                    className="hidden sm:flex"
-                  >
-                    Practice
-                  </StartSessionButton>
+                  <div className="hidden sm:block">
+                    <StartSessionButton mode="practice" categoryId={row.categoryId} variant="ghost" size="sm">
+                      Practice
+                    </StartSessionButton>
+                  </div>
                 </div>
               </div>
               <div

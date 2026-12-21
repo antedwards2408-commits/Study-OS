@@ -1,6 +1,8 @@
 // Small presentation helpers shared by the exam home components.
 
-export type ReadinessLabel = "not_enough_data" | "unlikely" | "borderline" | "likely" | "very_likely";
+import type { ReadinessLabel } from "@/lib/exam/readiness";
+
+export type { ReadinessLabel };
 export type Tone = "neutral" | "brand" | "success" | "warning" | "danger";
 
 export const READINESS_LABELS: Record<ReadinessLabel, { text: string; tone: Tone }> = {
@@ -35,14 +37,6 @@ export function probabilityTone(probability: number): "danger" | "warning" | "su
  */
 export function abilityToPercent(ability: number, passingAbility: number): number {
   return 100 / (1 + Math.exp(-(ability - passingAbility)));
-}
-
-/** Whole days from `today` (local midnight) until an ISO "YYYY-MM-DD" date. */
-export function daysUntil(isoDate: string, today: Date): number {
-  const [y, m, d] = isoDate.split("-").map(Number);
-  const target = Date.UTC(y, m - 1, d);
-  const start = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
-  return Math.round((target - start) / 86_400_000);
 }
 
 export function formatExamDate(isoDate: string): string {

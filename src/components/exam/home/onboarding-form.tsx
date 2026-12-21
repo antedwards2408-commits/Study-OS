@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useSyncExternalStore } from "react";
 import { saveExamProfile, type SaveExamProfileState } from "@/app/(app)/exam/actions";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -29,6 +29,16 @@ const COUNTRIES: { code: string; name: string }[] = [
 
 const MINUTE_PRESETS = [30, 45, 60, 90, 120];
 
+const noopSubscribe = () => () => {};
+/** Browser IANA zone (e.g. "Asia/Manila"); empty during SSR. */
+function useBrowserTimeZone(): string {
+  return useSyncExternalStore(
+    noopSubscribe,
+    () => Intl.DateTimeFormat().resolvedOptions().timeZone ?? "",
+    () => "",
+  );
+}
+
 const inputClass =
   "w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-brand";
 
@@ -55,12 +65,24 @@ export function OnboardingForm({
   compact?: boolean;
 }) {
   const [state, formAction, pending] = useActionState(saveExamProfile, initialState);
+  const timeZone = useBrowserTimeZone();
   const errors = state.fieldErrors ?? {};
-  const defaultMinutes = defaults?.minutesPerDay ?? 60;
-  const knownCountry = COUNTRIES.some((c) => c.code === defaults?.countryCode);
+  // After a submission, re-show what the user typed (React resets forms after an action).
+  const values = state.values ?? {
+    examDate: defaults?.examDate ?? "",
+    minutesPerDay: String(defaults?.minutesPerDay ?? 60),
+    countryCode: defaults?.countryCode ?? "",
+  };
+  const knownCountry = COUNTRIES.some((c) => c.code === values.countryCode);
 
   return (
-    <form action={formAction} className={cn("flex flex-col", compact ? "gap-4" : "gap-5")} noValidate>
+    <form
+      key={state.submission ?? 0}
+      action={formAction}
+      className={cn("flex flex-col", compact ? "gap-4" : "gap-5")}
+      noValidate
+    >
+      <input type="hidden" name="timeZone" value={timeZone} />
       <div className={cn("grid gap-4", compact && "sm:grid-cols-3")}>
         <div>
           <label htmlFor="examDate" className="block text-sm font-medium text-foreground mb-1">
@@ -70,7 +92,7 @@ export function OnboardingForm({
             id="examDate"
             name="examDate"
             type="date"
-            defaultValue={defaults?.examDate ?? ""}
+            defaultValue={values.examDate}
             aria-invalid={!!errors.examDate}
             aria-describedby={errors.examDate ? "examDate-error" : "examDate-hint"}
             className={cn(inputClass, errors.examDate && "border-danger")}
@@ -97,7 +119,7 @@ export function OnboardingForm({
             max={600}
             step={5}
             list="minute-presets"
-            defaultValue={defaultMinutes}
+            defaultValue={values.minutesPerDay}
             aria-invalid={!!errors.minutesPerDay}
             aria-describedby={errors.minutesPerDay ? "minutesPerDay-error" : undefined}
             className={cn(inputClass, errors.minutesPerDay && "border-danger")}
@@ -117,14 +139,14 @@ export function OnboardingForm({
           <select
             id="countryCode"
             name="countryCode"
-            defaultValue={defaults?.countryCode ?? ""}
+            defaultValue={values.countryCode}
             aria-invalid={!!errors.countryCode}
             aria-describedby={errors.countryCode ? "countryCode-error" : undefined}
             className={cn(inputClass, errors.countryCode && "border-danger")}
           >
             <option value="">Prefer not to say</option>
-            {!knownCountry && defaults?.countryCode && (
-              <option value={defaults.countryCode}>{defaults.countryCode}</option>
+            {!knownCountry && values.countryCode && (
+              <option value={values.countryCode}>{values.countryCode}</option>
             )}
             {COUNTRIES.map((c) => (
               <option key={c.code} value={c.code}>

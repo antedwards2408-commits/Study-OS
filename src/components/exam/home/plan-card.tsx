@@ -1,7 +1,18 @@
 import { Clock, Repeat, Shuffle, Target } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/button";
-import { StartSessionButton } from "./start-session-button";
+import { StartSessionButton } from "@/components/exam/start-session-button";
+
+// The session API serves a fixed number of items per mode (the shared start
+// button doesn't send a count), so show what the learner will actually get.
+const SESSION_ITEM_COUNT = { practice: 10, daily: 20 } as const;
+
+function displayCount(block: PlanBlockView): number {
+  if (block.kind === "review") return block.questionCount;
+  return block.kind === "weak_area" && block.categoryId
+    ? SESSION_ITEM_COUNT.practice
+    : SESSION_ITEM_COUNT.daily;
+}
 
 export interface PlanBlockView {
   kind: "weak_area" | "review" | "mixed";
@@ -27,13 +38,13 @@ function BlockAction({ block }: { block: PlanBlockView }) {
   }
   if (block.kind === "weak_area" && block.categoryId) {
     return (
-      <StartSessionButton mode="practice" categoryId={block.categoryId} variant="secondary">
+      <StartSessionButton mode="practice" categoryId={block.categoryId} variant="secondary" size="sm">
         Start
       </StartSessionButton>
     );
   }
   return (
-    <StartSessionButton mode="daily" variant="secondary">
+    <StartSessionButton mode="daily" variant="secondary" size="sm">
       Start
     </StartSessionButton>
   );
@@ -67,6 +78,7 @@ export function PlanCard({
           {blocks.map((block, i) => {
             const meta = KIND_META[block.kind];
             const Icon = meta.icon;
+            const count = displayCount(block);
             return (
               <li
                 key={`${block.kind}-${block.categoryId ?? i}`}
@@ -80,7 +92,7 @@ export function PlanCard({
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-foreground truncate">{block.label}</p>
                     <p className="text-xs text-muted">
-                      {meta.title} · {block.questionCount} question{block.questionCount === 1 ? "" : "s"} ·{" "}
+                      {meta.title} · {count} question{count === 1 ? "" : "s"} ·{" "}
                       {block.minutes} min
                     </p>
                   </div>

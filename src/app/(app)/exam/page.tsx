@@ -18,7 +18,7 @@ import { PlanCard } from "@/components/exam/home/plan-card";
 import { CategoryMastery } from "@/components/exam/home/category-mastery";
 import { TrendSparkline } from "@/components/exam/home/trend-sparkline";
 import { OnboardingForm } from "@/components/exam/home/onboarding-form";
-import { daysUntil } from "@/components/exam/home/format";
+import { ContinueSessionCard } from "@/components/exam/home/continue-session-card";
 
 const DEFAULT_MINUTES_PER_DAY = 60;
 
@@ -62,7 +62,7 @@ export default async function ExamHomePage() {
   const examId = profile.exam_id || NCLEX_RN_EXAM_ID;
   const nowIso = new Date().toISOString();
 
-  const [exam, categoriesFromDb, masteryRows, dueCountRes, snapshotsRes] = await Promise.all([
+  const [exam, categoriesFromDb, masteryRows, dueCountRes, snapshotsRes, openSessionsRes] = await Promise.all([
     getExamBySlug(supabase),
     getExamCategories(supabase, examId),
     getCategoryMastery(supabase, user.id),
@@ -78,6 +78,13 @@ export default async function ExamHomePage() {
       .eq("exam_id", examId)
       .order("created_at", { ascending: false })
       .limit(30),
+    supabase
+      .from("exam_sessions")
+      .select("id, mode, started_at")
+      .eq("user_id", user.id)
+      .is("finished_at", null)
+      .order("started_at", { ascending: false })
+      .limit(3),
   ]);
 
   const passingAbility = exam?.passing_ability ?? 0;
@@ -106,6 +113,9 @@ export default async function ExamHomePage() {
   const dueReviewCount = dueCountRes.count ?? 0;
   const minutesPerDay = profile.minutes_per_day ?? DEFAULT_MINUTES_PER_DAY;
   const today = new Date();
+  // exam_profiles.time_zone arrives with migration 0004; read it defensively
+  // until the generated row type includes it.
+  const timeZone = (profile as typeof profile & { time_zone?: string | null }).time_zone ?? undefined;
   const plan = buildDailyPlan({
     examDate: profile.exam_date,
     minutesPerDay,
@@ -114,9 +124,8 @@ export default async function ExamHomePage() {
     categoryNames,
     dueReviewCount,
     today,
+    timeZone,
   });
-  const daysLeft =
-    plan.daysLeft ?? (profile.exam_date ? daysUntil(profile.exam_date, today) : null);
 
   const snapshots = (snapshotsRes.data ?? []).map((s) => ({
     probability: s.probability,
@@ -160,11 +169,19 @@ export default async function ExamHomePage() {
         </div>
         <CountdownCard
           examDate={profile.exam_date}
-          daysLeft={daysLeft}
+          daysLeft={plan.daysLeft}
           phase={plan.phase}
           minutesPerDay={minutesPerDay}
         />
       </div>
+
+      <ContinueSessionCard
+        sessions={(openSessionsRes.data ?? []).map((s) => ({
+          id: s.id,
+          mode: s.mode,
+          startedAt: s.started_at,
+        }))}
+      />
 
       <PlanCard blocks={plan.blocks} totalMinutes={plan.totalMinutes} />
 

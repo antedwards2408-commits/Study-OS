@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import type { Database } from "@/types/database";
 import { setExamProfile } from "@/lib/exam/queries";
 import { NCLEX_RN_EXAM_ID } from "@/lib/exam/constants";
 import { scheduleReview, type ReviewCard } from "@/lib/exam/fsrs";
@@ -11,11 +12,33 @@ import { scheduleReview, type ReviewCard } from "@/lib/exam/fsrs";
 // saveExamProfile — onboarding + "edit plan settings"
 // ============================================================================
 
+export type ExamProfileFormValues = {
+  examDate: string;
+  minutesPerDay: string;
+  countryCode: string;
+};
+
 export type SaveExamProfileState = {
   status: "idle" | "success" | "error";
   message?: string;
   fieldErrors?: Partial<Record<"examDate" | "minutesPerDay" | "countryCode", string>>;
+  /** What the user submitted, so the form can re-render it after an error. */
+  values?: ExamProfileFormValues;
+  /** Increments per submission; the form is keyed on it so defaultValues re-apply. */
+  submission?: number;
 };
+
+/** Valid IANA zone name (e.g. "Asia/Manila") or null. */
+function parseTimeZone(raw: FormDataEntryValue | null): string | null {
+  const tz = typeof raw === "string" ? raw.trim() : "";
+  if (!tz || tz.length > 64) return null;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz });
+    return tz;
+  } catch {
+    return null;
+  }
+}
 
 function todayIso(offsetDays = 0): string {
   const d = new Date();
@@ -41,20 +64,24 @@ const profileSchema = z.object({
 });
 
 export async function saveExamProfile(
-  _prev: SaveExamProfileState,
+  prev: SaveExamProfileState,
   formData: FormData,
 ): Promise<SaveExamProfileState> {
+  const submission = (prev.submission ?? 0) + 1;
+  const values: ExamProfileFormValues = {
+    examDate: String(formData.get("examDate") ?? "").trim(),
+    minutesPerDay: String(formData.get("minutesPerDay") ?? "").trim(),
+    countryCode: String(formData.get("countryCode") ?? "").trim(),
+  };
+  const timeZone = parseTimeZone(formData.get("timeZone"));
+
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { status: "error", message: "You must be signed in." };
+  if (!user) return { status: "error", message: "You must be signed in.", values, submission };
 
-  const parsed = profileSchema.safeParse({
-    examDate: String(formData.get("examDate") ?? "").trim(),
-    minutesPerDay: String(formData.get("minutesPerDay") ?? "").trim(),
-    countryCode: String(formData.get("countryCode") ?? "").trim(),
-  });
+  const parsed = profileSchema.safeParse(values);
 
   if (!parsed.success) {
     const fieldErrors: SaveExamProfileState["fieldErrors"] = {};
@@ -64,7 +91,13 @@ export async function saveExamProfile(
         fieldErrors[key] = issue.message;
       }
     }
-    return { status: "error", message: "Please fix the highlighted fields.", fieldErrors };
+    return {
+      status: "error",
+      message: "Please fix the highlighted fields.",
+      fieldErrors,
+      values,
+      submission,
+    };
   }
 
   try {
@@ -77,11 +110,32 @@ export async function saveExamProfile(
     });
   } catch (err) {
     console.error(err);
-    return { status: "error", message: "Couldn't save your settings. Please try again." };
+    return {
+      status: "error",
+      message: "Couldn't save your settings. Please try again.",
+      values,
+      submission,
+    };
+  }
+
+  // exam_profiles.time_zone (migration 0004) drives the planner's "today" and
+  // days-left maths. Written directly because setExamProfile predates the column.
+  // Non-fatal: the plan falls back to UTC if this fails.
+  if (timeZone) {
+    // Cast until src/types picks up the 0004 column; harmless afterwards.
+    const tzPatch = {
+      time_zone: timeZone,
+      updated_at: new Date().toISOString(),
+    } as Database["public"]["Tables"]["exam_profiles"]["Update"];
+    const { error: tzError } = await supabase
+      .from("exam_profiles")
+      .update(tzPatch)
+      .eq("user_id", user.id);
+    if (tzError) console.error("saveExamProfile time_zone:", tzError.message);
   }
 
   revalidatePath("/exam");
-  return { status: "success" };
+  return { status: "success", values, submission };
 }
 
 // ============================================================================
