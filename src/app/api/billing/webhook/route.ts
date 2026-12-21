@@ -161,8 +161,10 @@ export async function POST(request: Request) {
     try {
       country = await billingCountry(txn.id);
     } catch (err) {
+      // The country is only used for the mismatch log below, so a failed
+      // lookup must never block access the customer has paid for.
       console.error("[billing/webhook] address lookup failed", err instanceof Error ? err.message : err);
-      return json({ error: "address_lookup_failed" }, 502);
+      country = null;
     }
     if (!isRegionalCountry(country)) {
       // Never take money without granting access: grant anyway, flag for review.

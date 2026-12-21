@@ -9,14 +9,17 @@ import {
   LineChart,
   Settings,
   GraduationCap,
+  CreditCard,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
+  { href: "/exam", label: "Exam prep", icon: GraduationCap },
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/courses", label: "Courses", icon: BookOpen },
   { href: "/library", label: "Library", icon: Library },
   { href: "/progress", label: "Progress", icon: LineChart },
+  { href: "/billing", label: "Billing", icon: CreditCard },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 

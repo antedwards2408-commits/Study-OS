@@ -456,11 +456,6 @@ export function SessionRunner({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [goNext, phase, submit, toggleFlag]);
 
-  // Move focus to the primary action after reveal so Enter/Space continue.
-  useEffect(() => {
-    if (phase === "revealed") document.getElementById(PRIMARY_ACTION_ID)?.focus();
-  }, [phase]);
-
   // ---- render ------------------------------------------------------------------
   const question = item?.question ?? null;
   const isFlagged = question ? flagged.includes(question.id) : false;
