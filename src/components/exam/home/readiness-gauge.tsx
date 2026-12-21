@@ -25,6 +25,9 @@ const CX = 100;
 const CY = 100;
 const R = 80;
 
+/** A low–high band at least this wide tells the learner nothing useful. */
+const MAX_USEFUL_RANGE_WIDTH = 0.4;
+
 function pointAt(fraction: number): [number, number] {
   const theta = Math.PI * (1 - clamp01(fraction));
   return [CX + R * Math.cos(theta), CY - R * Math.sin(theta)];
@@ -44,7 +47,8 @@ const strokeByTone = {
 
 /**
  * Pass-probability gauge. The solid arc is the point estimate; the wide pale
- * arc behind it is the low-high uncertainty band. The needle sweeps in on
+ * arc behind it is the low-high uncertainty band, drawn only once it is
+ * narrow enough (< 40 points) to mean something. The needle sweeps in on
  * mount via @starting-style (transform only) and is static under
  * prefers-reduced-motion.
  */
@@ -52,6 +56,7 @@ export function ReadinessGauge({ readiness }: { readiness: ReadinessView }) {
   const enoughData = readiness.label !== "not_enough_data";
   const tone = probabilityTone(readiness.probability);
   const label = READINESS_LABELS[readiness.label];
+  const showRange = enoughData && readiness.high - readiness.low < MAX_USEFUL_RANGE_WIDTH;
   const needleDeg = -90 + 180 * clamp01(readiness.probability);
 
   return (
@@ -81,19 +86,22 @@ export function ReadinessGauge({ readiness }: { readiness: ReadinessView }) {
           role="img"
           aria-label={
             enoughData
-              ? `Estimated pass probability ${pct(readiness.probability)}, range ${pct(readiness.low)} to ${pct(readiness.high)}`
+              ? `Estimated pass probability ${pct(readiness.probability)}` +
+                (showRange ? `, range ${pct(readiness.low)} to ${pct(readiness.high)}` : "")
               : "Not enough data to estimate pass probability yet"
           }
         >
           <path d={arc(0, 1)} className="stroke-slate-100" strokeWidth={14} fill="none" strokeLinecap="round" />
           {enoughData && (
             <>
-              <path
-                d={arc(readiness.low, readiness.high)}
-                className={cn(strokeByTone[tone], "opacity-25")}
-                strokeWidth={22}
-                fill="none"
-              />
+              {showRange && (
+                <path
+                  d={arc(readiness.low, readiness.high)}
+                  className={cn(strokeByTone[tone], "opacity-25")}
+                  strokeWidth={22}
+                  fill="none"
+                />
+              )}
               <path
                 d={arc(0, readiness.probability)}
                 className={strokeByTone[tone]}
@@ -125,9 +133,11 @@ export function ReadinessGauge({ readiness }: { readiness: ReadinessView }) {
             {enoughData ? pct(readiness.probability) : "--"}
           </div>
           <div className="text-xs text-muted mt-0.5">
-            {enoughData
-              ? `Likely range ${pct(readiness.low)}–${pct(readiness.high)}`
-              : "Answer more questions to unlock your estimate"}
+            {!enoughData
+              ? "Answer more questions to unlock your estimate"
+              : showRange
+                ? `Likely range ${pct(readiness.low)}–${pct(readiness.high)}`
+                : `${label.text} · Your range narrows as you practise`}
           </div>
         </div>
       </div>

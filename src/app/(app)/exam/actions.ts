@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import type { Database } from "@/types/database";
 import { setExamProfile } from "@/lib/exam/queries";
 import { NCLEX_RN_EXAM_ID } from "@/lib/exam/constants";
 import { scheduleReview, type ReviewCard } from "@/lib/exam/fsrs";
@@ -29,7 +28,7 @@ export type SaveExamProfileState = {
 };
 
 /** Valid IANA zone name (e.g. "Asia/Manila") or null. */
-function parseTimeZone(raw: FormDataEntryValue | null): string | null {
+function parseTimeZone(raw: unknown): string | null {
   const tz = typeof raw === "string" ? raw.trim() : "";
   if (!tz || tz.length > 64) return null;
   try {
@@ -122,20 +121,51 @@ export async function saveExamProfile(
   // days-left maths. Written directly because setExamProfile predates the column.
   // Non-fatal: the plan falls back to UTC if this fails.
   if (timeZone) {
-    // Cast until src/types picks up the 0004 column; harmless afterwards.
-    const tzPatch = {
-      time_zone: timeZone,
-      updated_at: new Date().toISOString(),
-    } as Database["public"]["Tables"]["exam_profiles"]["Update"];
     const { error: tzError } = await supabase
       .from("exam_profiles")
-      .update(tzPatch)
+      .update({ time_zone: timeZone, updated_at: new Date().toISOString() })
       .eq("user_id", user.id);
     if (tzError) console.error("saveExamProfile time_zone:", tzError.message);
   }
 
   revalidatePath("/exam");
   return { status: "success", values, submission };
+}
+
+// ============================================================================
+// saveTimeZone — background sync of the browser's IANA zone (exam home)
+// ============================================================================
+
+export type SaveTimeZoneResult = { ok: true } | { ok: false; error: string };
+
+/**
+ * Stores the signed-in user's browser time zone on their exam profile so the
+ * planner's "today" and days-left maths match their calendar. Only touches the
+ * caller's own row; no-op (ok: false) if they have no profile yet.
+ */
+export async function saveTimeZone(timeZone: string): Promise<SaveTimeZoneResult> {
+  const tz = parseTimeZone(timeZone);
+  if (!tz) return { ok: false, error: "Invalid time zone." };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "You must be signed in." };
+
+  const { data, error } = await supabase
+    .from("exam_profiles")
+    .update({ time_zone: tz, updated_at: new Date().toISOString() })
+    .eq("user_id", user.id)
+    .select("user_id");
+  if (error) {
+    console.error("saveTimeZone:", error.message);
+    return { ok: false, error: "Couldn't save your time zone." };
+  }
+  if (!data || data.length === 0) return { ok: false, error: "No exam profile to update." };
+
+  revalidatePath("/exam");
+  return { ok: true };
 }
 
 // ============================================================================
