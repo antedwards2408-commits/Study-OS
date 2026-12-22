@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SignUp } from "@/components/auth/sign-up-form";
 import { safeNext } from "@/lib/safe-next";
+import { isGoogleEnabled } from "@/lib/supabase/auth-settings";
 
 export const metadata: Metadata = {
   title: "Sign up - StudyOS",
@@ -12,5 +13,6 @@ export default async function SignUpPage({
 }: {
   searchParams: Promise<{ next?: string | string[] }>;
 }) {
-  return <SignUp next={safeNext((await searchParams).next)} />;
+  const [params, google] = await Promise.all([searchParams, isGoogleEnabled()]);
+  return <SignUp next={safeNext(params.next)} google={google} />;
 }
