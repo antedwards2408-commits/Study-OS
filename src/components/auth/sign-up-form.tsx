@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { AuthLink, AuthShell } from "@/components/auth/auth-shell";
 import { FormError, FormField, authErrorMessage } from "@/components/auth/form-field";
+import { GoogleButton } from "@/components/auth/google-button";
 import { ResendEmail } from "@/components/auth/resend-email";
 import { Button } from "@/components/ui/button";
 
 /** The sign-up page: the form, then "check your email" when confirmation is required. */
-export function SignUp({ next = "/exam" }: { next?: string }) {
+export function SignUp({ next, google }: { next: string; google: boolean }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -102,6 +103,7 @@ export function SignUp({ next = "/exam" }: { next?: string }) {
         </>
       }
     >
+      {google && <GoogleButton next={next} />}
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         {error && <FormError>{error}</FormError>}
 

@@ -113,7 +113,7 @@ Rules:
 | Inputs | 48px high, 16px text (stops iOS zoom), visible label, error text below |
 | Answer choice | Full-width row, 56px minimum, `--border-control`. Selected = accent border and tint. Result = icon, word and colour |
 | Focus ring | 2px `--brand-text`, 2px offset, on `:focus-visible` everywhere |
-| Icons | lucide, 1.5 stroke, 20px. Not inside coloured tiles |
+| Icons | lucide, 1.5 stroke, 20px. Not inside coloured tiles. Exception: Google's logo on its sign-in button keeps its own colours |
 | Sheet / dialog | Sheet from the bottom under 768px, centred dialog above. Native `<dialog>`, so focus is trapped and Esc closes it |
 
 ## 5. Motion
