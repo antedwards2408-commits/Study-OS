@@ -6,6 +6,7 @@ import {
   getExamBySlug,
   getExamCategories,
   getExamProfile,
+  getWithheldQuestionIds,
 } from "@/lib/exam/queries";
 import { NCLEX_RN_CATEGORIES, NCLEX_RN_EXAM_ID } from "@/lib/exam/constants";
 import { computeReadiness, type MasteryInput } from "@/lib/exam/readiness";
@@ -23,6 +24,8 @@ import { ContinueSessionCard } from "@/components/exam/home/continue-session-car
 import { TimeZoneSync } from "@/components/exam/home/time-zone-sync";
 
 const DEFAULT_MINUTES_PER_DAY = 60;
+/** Keeps the "not in" list valid when it would be empty. */
+const NO_ID = "00000000-0000-0000-0000-000000000000";
 
 // Student's NCLEX-RN home. Dynamic, per-user Server Component: every number
 // here is read fresh on each request (RLS scopes every query to the user).
@@ -65,11 +68,14 @@ export default async function ExamHomePage() {
     getExamBySlug(supabase),
     getExamCategories(supabase, examId),
     getCategoryMastery(supabase, user.id),
-    supabase
-      .from("review_queue")
-      .select("question_id", { count: "exact", head: true })
-      .eq("user_id", user.id)
-      .lte("due_at", nowIso),
+    getWithheldQuestionIds(supabase, user.id).then((withheld) =>
+      supabase
+        .from("review_queue")
+        .select("question_id", { count: "exact", head: true })
+        .eq("user_id", user.id)
+        .lte("due_at", nowIso)
+        .not("question_id", "in", `(${[NO_ID, ...withheld].join(",")})`),
+    ),
     supabase
       .from("readiness_snapshots")
       .select("probability, low, high, created_at")

@@ -1,85 +1,94 @@
 import type { Metadata } from "next";
-import { Ban, Clock, ListOrdered, Lock } from "lucide-react";
-import { Card, CardHeader } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/button";
+import { SessionIntro } from "@/components/exam/session-intro";
 import { StartSessionButton } from "@/components/exam/start-session-button";
+import { getAccess } from "@/lib/billing/access";
+import { getExamBySlug } from "@/lib/exam/queries";
+import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "NCLEX simulation" };
+export const metadata: Metadata = { title: "Exam simulation" };
 
-const RULES = [
-  {
-    icon: ListOrdered,
-    title: "85 to 150 questions",
-    body: "Computerized adaptive testing: the exam ends as soon as we are confident you are above or below the passing standard.",
-  },
-  {
-    icon: Clock,
-    title: "Up to 5 hours",
-    body: "A countdown is shown at the top. When time runs out, the exam is scored with the answers you gave.",
-  },
-  {
-    icon: Lock,
-    title: "No going back",
-    body: "Each answer is final once submitted, just like test day.",
-  },
-  {
-    icon: Ban,
-    title: "No feedback until the end",
-    body: "Correct answers and rationales are available in review after you finish.",
-  },
-];
+export default async function SimulationIntroPage() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const [access, exam] = await Promise.all([
+    user ? getAccess(supabase, user.id) : null,
+    getExamBySlug(supabase),
+  ]);
+  const minItems = exam?.min_items ?? 85;
+  const maxItems = exam?.max_items ?? 150;
 
-export default function SimulationIntroPage() {
+  const { count: bankSize } = exam
+    ? await supabase
+        .from("questions")
+        .select("id", { count: "exact", head: true })
+        .eq("exam_id", exam.id)
+        .eq("status", "live")
+    : { count: null };
+
+  const left =
+    access && !access.isPaid ? Math.max(0, access.freeLimit - access.questionsUsedThisMonth) : null;
+  const bankTooSmall = bankSize !== null && bankSize < minItems;
+  // Don't sell a pass for a simulation the question bank can't complete yet.
+  const needsPass = left !== null && left < minItems && !bankTooSmall;
+  const outOfQuestions = left === 0;
+
+  const facts = [
+    {
+      term: `${minItems} to ${maxItems} questions`,
+      detail:
+        "Each question depends on how you answered the ones before. The exam stops once it is clear whether you are above or below the passing standard.",
+    },
+    {
+      term: "Up to 5 hours",
+      detail: "The clock keeps running if you leave. If it runs out before the result is clear, there is no pass or fail.",
+    },
+    { term: "No going back", detail: "Answers are final, as on exam day. You can flag questions to review later." },
+    {
+      term: "Results at the end",
+      detail: "Pass or fail for this simulation, a breakdown by category, and every missed question explained.",
+    },
+  ];
+
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <div>
-        <p className="text-sm font-medium text-brand-text">NCLEX-RN</p>
-        <h1 className="mt-1 text-2xl font-semibold text-foreground">Full NCLEX simulation</h1>
-        <p className="mt-2 text-sm text-muted">
-          A test-day rehearsal with the same length rules, time limit and question types as the
-          NCLEX-RN, including Next Generation case studies. At the end you get a pass/fail call
-          and a breakdown by client-need category.
-        </p>
-      </div>
-
-      <Card>
-        <CardHeader title="Exam rules" />
-        <ul className="grid gap-4 sm:grid-cols-2">
-          {RULES.map(({ icon: Icon, title, body }) => (
-            <li key={title} className="flex gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-text">
-                <Icon className="h-4 w-4" aria-hidden />
-              </span>
-              <div>
-                <p className="text-sm font-medium text-foreground">{title}</p>
-                <p className="mt-0.5 text-sm text-muted">{body}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </Card>
-
-      <Card>
-        <CardHeader title="Before you start" />
-        <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted">
-          <li>Find a quiet place and set aside enough uninterrupted time.</li>
-          <li>Use a laptop or desktop if you can; case studies are easier to read side by side.</li>
-          <li>
-            Keyboard: <kbd className="rounded border border-border px-1">Enter</kbd> submits,{" "}
-            <kbd className="rounded border border-border px-1">F</kbd> flags a question to study later.
-          </li>
-          <li>If you have to leave, the clock keeps running and you can resume from the exam page.</li>
-        </ul>
-      </Card>
-
-      <div className="flex flex-wrap items-start gap-3">
-        <StartSessionButton mode="simulation">
-          Start simulation
-        </StartSessionButton>
-        <LinkButton href="/exam" variant="ghost">
-          Not now
-        </LinkButton>
-      </div>
-    </div>
+    <SessionIntro
+      title="Exam simulation"
+      lead="A rehearsal with the length, time limit and question types of the NCLEX-RN. Use a laptop if you can: case studies are easier to read side by side."
+      facts={facts}
+      notice={
+        needsPass || bankTooSmall || outOfQuestions ? (
+          <>
+            {outOfQuestions && <p>You&apos;ve used your free questions for this month.</p>}
+            {needsPass && !outOfQuestions && (
+              <p>
+                You have {left} free {left === 1 ? "question" : "questions"} left this month. A
+                simulation needs at least {minItems}, so you need a pass to finish it.
+              </p>
+            )}
+            {bankTooSmall && (
+              <p>
+                The question bank has {bankSize} questions right now. A simulation will end early,
+                without a pass or fail result.
+              </p>
+            )}
+          </>
+        ) : undefined
+      }
+      actions={
+        <>
+          {(needsPass || outOfQuestions) && <LinkButton href="/pricing">See passes</LinkButton>}
+          {!outOfQuestions && (
+            <StartSessionButton mode="simulation" variant={needsPass ? "secondary" : "primary"}>
+              {needsPass ? "Start anyway" : "Start simulation"}
+            </StartSessionButton>
+          )}
+          <LinkButton href="/exam" variant="ghost">
+            Not now
+          </LinkButton>
+        </>
+      }
+    />
   );
 }

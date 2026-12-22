@@ -83,6 +83,12 @@ export function DragDropItem({ question, value, onChange, disabled, reveal }: Dr
         ? `${tokenName(tokenId)} returned to the options list.`
         : `${tokenName(tokenId)} placed in ${targetName(to)}.`,
     );
+    // The control that had focus may unmount: keep focus on the moved token.
+    requestAnimationFrame(() => {
+      document
+        .querySelector<HTMLElement>(`[data-dd-root="${rootId}"] [data-token="${cssEscape(tokenId)}"]`)
+        ?.focus({ preventScroll: true });
+    });
   };
 
   // ---- tap / keyboard -----------------------------------------------------
@@ -149,12 +155,6 @@ export function DragDropItem({ question, value, onChange, disabled, reveal }: Dr
     const dest = targets[j].id;
     move(tokenId, targetId, dest);
     setHeld(null);
-    // keep focus on the moved token after re-render
-    requestAnimationFrame(() => {
-      document
-        .querySelector<HTMLElement>(`[data-dd-root="${rootId}"] [data-token-in="${cssEscape(dest)}"]`)
-        ?.focus();
-    });
   };
 
   // ---- pointer drag -------------------------------------------------------
@@ -260,7 +260,7 @@ export function DragDropItem({ question, value, onChange, disabled, reveal }: Dr
         key={tok.id}
         type="button"
         disabled={locked}
-        data-token-in={from === BANK ? undefined : from}
+        data-token={tok.id}
         aria-pressed={isHeld}
         aria-label={`${tok.text}${from === BANK ? "" : `, in ${targetName(from)}`}${
           extra?.mark === true ? " (correct)" : extra?.mark === false ? " (incorrect)" : ""

@@ -58,7 +58,8 @@ export const EXAM_DAY_SD = 0.3;
 export const MIN_COVERAGE_FOR_LABEL = 0.5;
 export const MIN_TOTAL_ATTEMPTS_FOR_LABEL = 40;
 
-const Z_80 = 1.2815515655446004;
+/** z for the ends of a two-sided 80% interval. */
+export const Z_80 = 1.2815515655446004;
 
 /** Standard normal CDF (Abramowitz–Stegun 7.1.26 erf approximation, |err| < 1.5e-7). */
 export function normalCdf(z: number): number {

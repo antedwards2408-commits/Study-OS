@@ -15,10 +15,14 @@ export interface ReadinessView {
 }
 
 /** A low-high band at least this wide needs a plain-language caveat. */
-const WIDE_RANGE = 0.4;
+export const WIDE_RANGE = 0.4;
 
 /** 0-100% scale: the tinted band is the likely range, the mark is the estimate. */
-function RangeScale({ readiness }: { readiness: ReadinessView }) {
+export function RangeScale({
+  readiness,
+}: {
+  readiness: Pick<ReadinessView, "probability" | "low" | "high">;
+}) {
   const low = clamp01(readiness.low) * 100;
   const high = clamp01(readiness.high) * 100;
   return (

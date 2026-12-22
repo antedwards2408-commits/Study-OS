@@ -13,6 +13,7 @@ import { Button, LinkButton } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { ItemRenderer } from "@/components/exam/items";
 import { CaseStudyPanel } from "@/components/exam/case-study-panel";
+import { Key, exitClass } from "@/components/exam/session-chrome";
 import { UpgradePrompt } from "@/components/billing/upgrade-prompt";
 import { cn } from "@/lib/utils";
 import type {
@@ -65,9 +66,6 @@ const SIMULATION_TIME_LIMIT_MS = 5 * 60 * 60 * 1000;
 
 /** From here on the countdown is shown in the warning colour. */
 const LOW_TIME_MS = 15 * 60 * 1000;
-
-const exitClass =
-  "press -ml-3 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground hover:bg-fill";
 
 const PRIMARY_ACTION_ID = "exam-primary-action";
 
@@ -753,13 +751,5 @@ function Waiting({ children }: { children: ReactNode }) {
       <Loader2 className="h-5 w-5 animate-spin" strokeWidth={1.5} aria-hidden />
       {children}
     </div>
-  );
-}
-
-function Key({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <kbd className={cn("rounded-lg border border-border bg-surface px-1.5 py-0.5 font-mono text-caption", className)}>
-      {children}
-    </kbd>
   );
 }

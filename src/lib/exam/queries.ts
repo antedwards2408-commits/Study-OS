@@ -186,6 +186,28 @@ export async function recordAttempt(
   return { attempt: data, score };
 }
 
+/**
+ * Questions answered in a diagnostic or simulation that is still open. Their answers stay
+ * hidden until the session is finished, so mistake review has to leave them out.
+ */
+export async function getWithheldQuestionIds(supabase: Client, userId: string): Promise<string[]> {
+  const { data: open, error } = await supabase
+    .from("exam_sessions")
+    .select("id")
+    .eq("user_id", userId)
+    .in("mode", ["diagnostic", "simulation"])
+    .is("finished_at", null);
+  if (error) fail("getWithheldQuestionIds", error);
+  if (!open || open.length === 0) return [];
+  const { data, error: attemptsError } = await supabase
+    .from("attempts")
+    .select("question_id")
+    .eq("user_id", userId)
+    .in("session_id", open.map((s) => s.id));
+  if (attemptsError) fail("getWithheldQuestionIds", attemptsError);
+  return [...new Set((data ?? []).map((a) => a.question_id))];
+}
+
 export async function getCategoryMastery(
   supabase: Client,
   userId: string,

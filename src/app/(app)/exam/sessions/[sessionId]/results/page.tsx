@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { CheckCircle2, Flag, MinusCircle, XCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { Card, CardHeader } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { RangeScale, WIDE_RANGE } from "@/components/exam/home/readiness-gauge";
+import { pct } from "@/components/exam/home/format";
+import { Card } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { NCLEX_RN_CATEGORIES } from "@/lib/exam/constants";
-import { cn } from "@/lib/utils";
+import { EXAM_DAY_SD, Z_80, normalCdf } from "@/lib/exam/readiness";
 import type { ExamSessionMode } from "@/types/exam";
 
 export const metadata: Metadata = { title: "Session results" };
@@ -15,11 +15,17 @@ export const metadata: Metadata = { title: "Session results" };
 type CategoryResult = { categoryId: string; name: string; correct: number; total: number };
 
 const MODE_TITLE: Record<ExamSessionMode, string> = {
-  diagnostic: "Diagnostic results",
-  simulation: "NCLEX simulation results",
-  practice: "Practice results",
-  daily: "Daily review results",
+  diagnostic: "Diagnostic",
+  simulation: "Exam simulation",
+  practice: "Practice",
+  daily: "Daily practice",
 };
+
+/** Ability this close to the passing standard counts as near it. */
+const NEAR_STANDARD = 0.2;
+
+/** Same limit as the countdown in the session runner. */
+const SIMULATION_TIME_LIMIT_MS = 5 * 60 * 60 * 1000;
 
 const CATEGORY_ORDER = new Map<string, number>(NCLEX_RN_CATEGORIES.map((c, i) => [c.id, i]));
 const CATEGORY_NAME = new Map<string, string>(NCLEX_RN_CATEGORIES.map((c) => [c.id, c.name]));
@@ -49,21 +55,69 @@ function storedByCategory(result: Record<string, unknown>): CategoryResult[] | n
   return rows;
 }
 
-/** Standard normal CDF (Abramowitz–Stegun 7.1.26), for a fallback pass probability. */
-function normalCdf(x: number): number {
-  const t = 1 / (1 + 0.3275911 * Math.abs(x) / Math.SQRT2);
-  const y =
-    1 -
-    ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) *
-      t *
-      Math.exp(-(x * x) / 2);
-  return x >= 0 ? (1 + y) / 2 : (1 - y) / 2;
+/** Posterior SD of the session's ability estimate, if the stored state has it. */
+function abilitySe(result: Record<string, unknown>): number | null {
+  const state = result.ability;
+  const se = state && typeof state === "object" ? num((state as Record<string, unknown>).se) : null;
+  return se !== null && se > 0 ? se : null;
 }
 
-function toneFor(fraction: number): "success" | "warning" | "danger" {
-  if (fraction >= 0.75) return "success";
-  if (fraction >= 0.55) return "warning";
-  return "danger";
+/**
+ * This session's pass estimate with its range, on the same formula as the readiness model
+ * (exam-day noise included). The stored passProbability leaves that noise out and reads too
+ * high, so it isn't shown. Display only.
+ */
+function sessionEstimate(gap: number, se: number) {
+  return {
+    probability: normalCdf(gap / Math.hypot(se, EXAM_DAY_SD)),
+    low: normalCdf((gap - Z_80 * se) / EXAM_DAY_SD),
+    high: normalCdf((gap + Z_80 * se) / EXAM_DAY_SD),
+  };
+}
+
+/** The outcome in one sentence, plus one line of context. */
+function outcome(args: {
+  mode: ExamSessionMode;
+  itemCount: number;
+  correctCount: number;
+  passed: boolean | null;
+  gap: number | null;
+  se: number | null;
+  timedOut: boolean;
+}): { title: string; detail: string } {
+  const { mode, itemCount, correctCount, passed, gap, se, timedOut } = args;
+  if (itemCount === 0) {
+    return { title: "No questions answered", detail: "This session ended before you submitted an answer." };
+  }
+  if (mode === "simulation") {
+    if (passed === null) {
+      return {
+        title: "No pass or fail result",
+        detail: timedOut
+          ? "Time ran out before the result was clear. Your answers still count below."
+          : "We ran out of new questions before the result was clear. Your answers still count below.",
+      };
+    }
+    return passed
+      ? { title: "You passed this simulation", detail: "You were above the passing standard. The real exam can still go differently." }
+      : { title: "You didn't pass this simulation", detail: "You were below the passing standard. Start with the categories at the top of the list." };
+  }
+  if (mode === "diagnostic" && gap !== null) {
+    // "Above" or "below" only when the likely range clears the standard; otherwise hedge.
+    const sure = se !== null && Math.abs(gap) > Z_80 * se;
+    const title =
+      Math.abs(gap) < NEAR_STANDARD
+        ? "You're near the passing standard"
+        : `You're ${sure ? "" : "probably "}${gap > 0 ? "above" : "below"} the passing standard`;
+    return { title, detail: "A first estimate. It gets more reliable as you practice." };
+  }
+  return {
+    title: `${correctCount} of ${itemCount} fully correct`,
+    detail:
+      correctCount === itemCount
+        ? "Nothing to correct in this session."
+        : "Questions you missed come back in mistake review tomorrow.",
+  };
 }
 
 function formatMinutes(ms: number): string {
@@ -138,24 +192,26 @@ export default async function ExamSessionResultsPage({
     }
     byCategory = [...tally.values()];
   }
+  // Lowest score first, then test-plan order.
   byCategory = byCategory
     .filter((c) => c.total > 0)
-    .sort((a, b) => (CATEGORY_ORDER.get(a.categoryId) ?? 99) - (CATEGORY_ORDER.get(b.categoryId) ?? 99));
+    .sort(
+      (a, b) =>
+        a.correct / a.total - b.correct / b.total ||
+        (CATEGORY_ORDER.get(a.categoryId) ?? 99) - (CATEGORY_ORDER.get(b.categoryId) ?? 99),
+    );
 
   // ---- headline numbers ---------------------------------------------------------
   const itemCount = attemptList.length;
   const correctCount = attemptList.filter((a) => a.correct).length;
   const passingAbility = exam?.passing_ability ?? 0;
-  const isSimulation = session.mode === "simulation";
   let score: number | null;
   let ability: number | null;
-  let passProbability: number | null;
   // Pass/fail is only ever what the server decided; it is never inferred here.
   let passed: boolean | null = null;
   if (final) {
     score = num(final.score);
     ability = num(final.abilityEstimate);
-    passProbability = num(final.passProbability);
     passed = typeof final.passed === "boolean" ? final.passed : null;
   } else {
     score =
@@ -164,178 +220,136 @@ export default async function ExamSessionResultsPage({
         ? attemptList.reduce((sum, a) => sum + (a.partial_score ?? 0), 0) / attemptList.length
         : null);
     ability = num(session.ability_estimate);
-    passProbability = ability !== null ? normalCdf((ability - passingAbility) / 0.5) : null;
   }
 
-  const durationMs =
-    new Date(session.finished_at).getTime() - new Date(session.started_at).getTime();
   const timed = attemptList.filter((a) => typeof a.time_ms === "number");
-  const avgSeconds =
-    timed.length > 0
-      ? Math.round(timed.reduce((s, a) => s + (a.time_ms ?? 0), 0) / timed.length / 1000)
-      : null;
+  const answeringMs = timed.reduce((sum, a) => sum + (a.time_ms ?? 0), 0);
 
-  const flaggedRaw = typeof query.flagged === "string" ? query.flagged : "";
-  const flaggedCount = flaggedRaw ? flaggedRaw.split(",").filter(Boolean).length : 0;
+  // Ten practice questions say little about passing, so only the two assessments show it.
+  const isAssessment = session.mode === "diagnostic" || session.mode === "simulation";
+  const gap = ability !== null ? ability - passingAbility : null;
+  const se = abilitySe(result);
+  const range =
+    isAssessment && itemCount > 0 && gap !== null && se !== null ? sessionEstimate(gap, se) : null;
 
-  const weakest = [...byCategory]
-    .filter((c) => c.total >= 2)
-    .sort((a, b) => a.correct / a.total - b.correct / b.total)
-    .slice(0, 2)
-    .filter((c) => c.correct / c.total < 0.7);
+  const { title, detail } = outcome({
+    mode: session.mode,
+    itemCount,
+    correctCount,
+    passed,
+    gap,
+    se,
+    timedOut:
+      new Date(session.finished_at).getTime() - new Date(session.started_at).getTime() >=
+      SIMULATION_TIME_LIMIT_MS,
+  });
+
+  // Flags live in the browser and arrive in the URL: count only this session's questions.
+  const answeredIds = new Set(attemptList.map((a) => a.question_id));
+  const flagged = (typeof query.flagged === "string" ? query.flagged : "")
+    .split(",")
+    .filter((id) => answeredIds.has(id));
+  const missedCount = itemCount - correctCount;
+  const reviewHref = `/exam/review?session=${session.id}${
+    flagged.length > 0 ? `&flagged=${encodeURIComponent(flagged.join(","))}` : ""
+  }`;
+  const reviewLabel =
+    missedCount === 0
+      ? `Review ${flagged.length} flagged`
+      : flagged.length > 0
+        ? "Review missed and flagged"
+        : `Review ${missedCount} ${missedCount === 1 ? "mistake" : "mistakes"}`;
+  const canReview = missedCount > 0 || flagged.length > 0;
+
+  const facts = [
+    { term: "Score, with partial credit", value: score !== null ? pct(score) : "None" },
+    { term: "Fully correct", value: `${correctCount} of ${itemCount}` },
+    ...(flagged.length > 0 ? [{ term: "Flagged", value: String(flagged.length) }] : []),
+    ...(timed.length > 0
+      ? [
+          { term: "Time answering", value: formatMinutes(answeringMs) },
+          { term: "Average per question", value: `${Math.round(answeringMs / timed.length / 1000)} s` },
+        ]
+      : []),
+  ];
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
-      {/* The stored session state does not record why a simulation without a verdict stopped
-          (ended early vs. item pool exhausted), so one neutral message covers both. */}
-      {isSimulation && passed === null && (
-        <Card className="flex items-center gap-4 border-l-4 border-l-slate-300">
-          <MinusCircle className="h-10 w-10 shrink-0 text-muted" aria-hidden />
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-muted">Simulation result</p>
-            <p className="text-2xl font-semibold text-foreground">No pass/fail verdict yet</p>
-            <p className="mt-0.5 text-sm text-muted">
-              The simulation stopped before it could make a confident pass/fail call — either it
-              was ended early or the question bank ran out of new questions. Your score and
-              category breakdown below still reflect every answer.
-            </p>
-          </div>
-        </Card>
-      )}
+    <div className="flex flex-col gap-12">
+      <div>
+        <p className="text-small text-muted">
+          {MODE_TITLE[session.mode]},{" "}
+          {new Date(session.finished_at).toLocaleDateString("en-US", { dateStyle: "medium" })}
+        </p>
+        <h1 className="mt-2 text-title-1 text-foreground">{title}</h1>
+        <p className="mt-2 max-w-prose text-body text-muted">{detail}</p>
+        <div className="mt-6 flex flex-wrap gap-3">
+          {canReview && <LinkButton href={reviewHref}>{reviewLabel}</LinkButton>}
+          <LinkButton href="/exam" variant={canReview ? "secondary" : "primary"}>
+            Back to Exam prep
+          </LinkButton>
+        </div>
+      </div>
 
-      {isSimulation && passed !== null && (
-        <Card
-          className={cn(
-            "flex items-center gap-4 border-l-4",
-            passed ? "border-l-success" : "border-l-danger",
-          )}
-        >
-          {passed ? (
-            <CheckCircle2 className="h-10 w-10 shrink-0 text-success" aria-hidden />
-          ) : (
-            <XCircle className="h-10 w-10 shrink-0 text-danger" aria-hidden />
-          )}
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-muted">Simulation result</p>
-            <p className={cn("text-2xl font-semibold", passed ? "text-success" : "text-danger")}>
-              {passed ? "Pass" : "Did not pass"}
-            </p>
-            <p className="mt-0.5 text-sm text-muted">
-              {passed
-                ? "Your performance was above the NCLEX-RN passing standard."
-                : "Your performance was below the NCLEX-RN passing standard. Review the categories below and try again."}
-            </p>
-          </div>
-        </Card>
-      )}
-
-      <Card>
-        <CardHeader
-          title={MODE_TITLE[session.mode]}
-          description={`${exam?.name ?? "NCLEX-RN"} · ${new Date(session.finished_at).toLocaleDateString("en-US", { dateStyle: "medium" })}`}
-        />
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-muted">Score</p>
-            <p className="mt-1 text-3xl font-semibold text-foreground">
-              {score !== null ? `${Math.round(score * 100)}%` : "—"}
-            </p>
-            <p className="text-sm text-muted">
-              {correctCount}/{itemCount} fully correct
-            </p>
-          </div>
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-muted">Pass probability</p>
-            <p className="mt-1 text-3xl font-semibold text-foreground">
-              {passProbability !== null ? `${Math.round(passProbability * 100)}%` : "—"}
-            </p>
-            {passProbability !== null && (
-              <ProgressBar value={passProbability * 100} tone={toneFor(passProbability)} className="mt-2" />
+      {itemCount > 0 && (
+        <div className="grid items-start gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+          <div className="flex flex-col gap-8 lg:col-start-2 lg:row-start-1">
+            {range && (
+              <Card>
+                <h2 className="text-title-3 text-foreground">Chance of passing</h2>
+                <p className="mt-4 font-mono text-metric tabular-nums text-foreground">
+                  {pct(range.probability)}
+                </p>
+                <p className="mt-2 text-body text-foreground">
+                  Likely range{" "}
+                  <span className="font-mono text-small tabular-nums">
+                    {pct(range.low)} to {pct(range.high)}
+                  </span>
+                </p>
+                <RangeScale readiness={range} />
+                <p className="mt-2 text-small text-muted">
+                  Based on this session alone.
+                  {range.high - range.low >= WIDE_RANGE &&
+                    " This range is wide, so treat the number as a rough guide."}{" "}
+                  Pass readiness in Exam prep uses all your answers.
+                </p>
+              </Card>
             )}
+            <section aria-labelledby="numbers-title">
+              <h2 id="numbers-title" className="text-title-3 text-foreground">
+                This session
+              </h2>
+              <dl className="mt-2 border-b border-border">
+                {facts.map((f) => (
+                  <div key={f.term} className="flex justify-between gap-4 border-t border-border py-3 text-body">
+                    <dt className="text-muted">{f.term}</dt>
+                    <dd className="font-mono tabular-nums text-foreground">{f.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
           </div>
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-muted">Ability</p>
-            <p className="mt-1 text-lg font-semibold text-foreground">
-              {ability === null ? (
-                "—"
-              ) : ability - passingAbility >= 0.2 ? (
-                <Badge tone="success">Above passing standard</Badge>
-              ) : ability - passingAbility <= -0.2 ? (
-                <Badge tone="danger">Below passing standard</Badge>
-              ) : (
-                <Badge tone="warning">Near passing standard</Badge>
-              )}
-            </p>
-            <p className="mt-1 text-sm text-muted">
-              {formatMinutes(durationMs)}
-              {avgSeconds !== null && ` · ${avgSeconds}s per question`}
-            </p>
-          </div>
-        </div>
 
-        {weakest.length > 0 && (
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-            <span className="text-sm text-muted">Focus next on:</span>
-            {weakest.map((c) => (
-              <Badge key={c.categoryId} tone="warning">
-                {c.name}
-              </Badge>
-            ))}
-          </div>
-        )}
-
-        <div className="mt-5 flex flex-wrap gap-2">
-          <LinkButton href="/exam/review" size="sm">
-            Review questions
-          </LinkButton>
-          <LinkButton href="/exam" variant="secondary" size="sm">
-            Back to exam prep
-          </LinkButton>
-        </div>
-      </Card>
-
-      {flaggedCount > 0 && (
-        <Card className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-warning">
-              <Flag className="h-4 w-4" aria-hidden />
-            </span>
-            <p className="text-sm text-foreground">
-              You flagged {flaggedCount} question{flaggedCount === 1 ? "" : "s"} during this session.
-            </p>
-          </div>
-          <LinkButton href="/exam/review" variant="secondary" size="sm">
-            Review flagged
-          </LinkButton>
-        </Card>
-      )}
-
-      <Card>
-        <CardHeader
-          title="By client-need category"
-          description="Share of questions answered fully correctly in each NCLEX-RN category."
-        />
-        {byCategory.length === 0 ? (
-          <p className="text-sm text-muted">No answered questions in this session.</p>
-        ) : (
-          <ul className="flex flex-col gap-4">
-            {byCategory.map((c) => {
-              const fraction = c.total > 0 ? c.correct / c.total : 0;
-              return (
-                <li key={c.categoryId}>
-                  <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
-                    <span className="font-medium text-foreground">{c.name}</span>
-                    <span className="tabular-nums text-muted">
-                      {c.correct}/{c.total} · {Math.round(fraction * 100)}%
+          <section aria-labelledby="categories-title" className="lg:col-start-1 lg:row-start-1">
+            <h2 id="categories-title" className="text-title-2 text-foreground">
+              Categories
+            </h2>
+            <p className="mt-1 text-body text-muted">Fully correct answers, lowest share first.</p>
+            <ul className="mt-4 border-b border-border">
+              {byCategory.map((c) => (
+                <li key={c.categoryId} className="border-t border-border py-4">
+                  <div className="mb-3 flex items-baseline justify-between gap-4">
+                    <span className="text-body text-foreground">{c.name}</span>
+                    <span className="shrink-0 font-mono text-small tabular-nums text-muted">
+                      {c.correct} of {c.total}
                     </span>
                   </div>
-                  <ProgressBar value={fraction * 100} tone={toneFor(fraction)} />
+                  <ProgressBar value={(c.correct / c.total) * 100} label={`${c.name}, fully correct`} />
                 </li>
-              );
-            })}
-          </ul>
-        )}
-      </Card>
+              ))}
+            </ul>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
