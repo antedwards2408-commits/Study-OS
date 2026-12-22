@@ -1,11 +1,11 @@
-import { CheckCircle2, XCircle, TrendingUp } from "lucide-react";
-import { Card, CardHeader } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { MasteryMeter } from "@/components/course/topic-list";
 import { Button, LinkButton } from "@/components/ui/button";
-import { masteryLevel } from "@/lib/utils";
+import { MarkedQuestion } from "@/components/ui/choice-list";
+import { Section } from "@/components/ui/list";
 import type { ScoredPracticeQuestion } from "@/lib/actions/practice";
 
 export function ResultsSummary({
+  topicName,
   score,
   total,
   initialMastery,
@@ -14,6 +14,7 @@ export function ResultsSummary({
   courseId,
   onPracticeAgain,
 }: {
+  topicName: string;
   score: number;
   total: number;
   initialMastery: number | null;
@@ -22,79 +23,51 @@ export function ResultsSummary({
   courseId: string;
   onPracticeAgain: () => void;
 }) {
-  const missed = questions.filter((q) => !q.isCorrect);
-  const level = mastery !== null ? masteryLevel(mastery) : null;
-  const delta =
-    mastery !== null && initialMastery !== null ? mastery - initialMastery : null;
+  const before = initialMastery === null ? null : Math.round(initialMastery);
+  const after = mastery === null ? null : Math.round(mastery);
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card className="flex flex-col gap-4">
-        <CardHeader
-          title="Session complete"
-          description={`You got ${score} out of ${total} questions correct.`}
-        />
-
-        {mastery !== null && (
-          <div className="flex items-center gap-3 rounded-xl bg-brand-soft px-4 py-3">
-            <TrendingUp className="h-5 w-5 text-brand-text shrink-0" />
-            <div className="flex-1">
-              <p className="text-sm text-foreground">
-                Updated mastery:{" "}
-                <span className="font-semibold">{mastery}%</span>
-                {delta !== null && (
-                  <span className="text-muted">
-                    {" "}
-                    ({delta >= 0 ? "+" : ""}
-                    {delta} from {initialMastery}%)
-                  </span>
-                )}
-              </p>
-            </div>
-            {level && <Badge tone={level.color}>{level.label}</Badge>}
+    <div className="flex max-w-[720px] flex-col gap-12">
+      <div>
+        <h2 className="text-title-3 wrap-anywhere text-foreground">{topicName}</h2>
+        <p className="mt-4 font-mono text-metric tabular-nums text-foreground">
+          {score}/{total}
+        </p>
+        {after !== null && (
+          <div className="mt-6 max-w-sm">
+            <p className="mb-2 text-body text-muted">
+              {before === null
+                ? "Your first mastery score for this topic."
+                : before === after
+                  ? "Mastery is unchanged."
+                  : `Mastery went ${after > before ? "up" : "down"} from ${before}% to ${after}%.`}
+            </p>
+            <MasteryMeter value={after} name={topicName} />
           </div>
         )}
-
-        <div className="flex gap-2">
-          <Button onClick={onPracticeAgain} variant="secondary">
-            Practice again
-          </Button>
-          <LinkButton href={`/courses/${courseId}/practice`} variant="ghost">
-            Back to topics
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Button onClick={onPracticeAgain}>Practice again</Button>
+          <LinkButton href={`/courses/${courseId}/practice`} variant="secondary">
+            All topics
           </LinkButton>
         </div>
-      </Card>
+      </div>
 
-      {missed.length > 0 && (
-        <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold text-foreground">
-            Questions to review ({missed.length})
-          </h3>
-          {missed.map((q) => (
-            <Card key={q.id} className="flex flex-col gap-2">
-              <div className="flex items-start gap-2">
-                <XCircle className="h-4 w-4 text-danger mt-0.5 shrink-0" />
-                <p className="text-sm font-medium text-foreground">{q.question}</p>
-              </div>
-              <div className="pl-6 flex flex-col gap-1 text-sm">
-                <p className="text-danger">
-                  Your answer:{" "}
-                  {q.selectedIndex !== null ? q.choices[q.selectedIndex] : "(no answer)"}
-                </p>
-                <p className="text-success">Correct answer: {q.choices[q.correctIndex]}</p>
-                {q.explanation && <p className="text-muted mt-1">{q.explanation}</p>}
-              </div>
-            </Card>
+      <Section title="Questions">
+        <ol className="divide-y divide-border border-y border-border">
+          {questions.map((q, i) => (
+            <MarkedQuestion
+              key={q.id}
+              number={i + 1}
+              question={q.question}
+              choices={q.choices}
+              selected={q.selectedIndex}
+              correct={q.correctIndex}
+              explanation={q.explanation}
+            />
           ))}
-        </div>
-      )}
-
-      {missed.length === 0 && (
-        <Card className="flex items-center gap-2">
-          <CheckCircle2 className="h-5 w-5 text-success shrink-0" />
-          <p className="text-sm text-foreground">Perfect score - nice work!</p>
-        </Card>
-      )}
+        </ol>
+      </Section>
     </div>
   );
 }

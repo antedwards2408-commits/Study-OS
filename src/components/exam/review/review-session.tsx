@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { AlertTriangle, X } from "lucide-react";
 import { gradeReview } from "@/app/(app)/exam/actions";
 import { CaseStudyPanel } from "@/components/exam/case-study-panel";
 import { ItemRenderer } from "@/components/exam/items";
-import { Key, exitClass } from "@/components/exam/session-chrome";
+import { FocusMessage, Key, exitClass } from "@/components/exam/session-chrome";
 import { Button, LinkButton } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { cn } from "@/lib/utils";
@@ -169,7 +169,7 @@ export function ReviewSession({
     return (
       <>
         {header}
-        <Message
+        <FocusMessage
           title={browsing ? "Nothing to review" : "Nothing due right now"}
           action={
             <LinkButton href={exitHref}>{browsing ? "Back to results" : "Back to Exam prep"}</LinkButton>
@@ -180,7 +180,7 @@ export function ReviewSession({
             : browsing
               ? "You didn't miss or flag any questions in this session."
               : "Questions you miss come back here a day later, then less often as you remember them. Mistakes from an unfinished diagnostic or simulation appear once you finish it."}
-        </Message>
+        </FocusMessage>
       </>
     );
   }
@@ -189,13 +189,13 @@ export function ReviewSession({
     return (
       <>
         {header}
-        <Message
+        <FocusMessage
           ref={cardRef}
           title={`You remembered ${counts[3] + counts[4]} of ${total}`}
           action={<LinkButton href="/exam">Back to Exam prep</LinkButton>}
         >
           New ones come back once more today. The ones you found hard return sooner than the rest.
-        </Message>
+        </FocusMessage>
       </>
     );
   }
@@ -326,27 +326,5 @@ export function ReviewSession({
         </div>
       </div>
     </>
-  );
-}
-
-function Message({
-  ref,
-  title,
-  children,
-  action,
-}: {
-  ref?: React.Ref<HTMLDivElement>;
-  title: string;
-  children: ReactNode;
-  action: ReactNode;
-}) {
-  return (
-    <main className="page flex flex-1 flex-col items-center justify-center gap-6 py-24 text-center">
-      <div ref={ref} tabIndex={-1} className="outline-none">
-        <h2 className="text-title-1 text-foreground">{title}</h2>
-        <p className="mt-2 max-w-prose text-body text-muted">{children}</p>
-      </div>
-      {action}
-    </main>
   );
 }

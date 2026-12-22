@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { CourseTabs } from "@/components/course/course-tabs";
-import { Badge } from "@/components/ui/badge";
 
 export default async function CourseLayout({
   children,
@@ -19,15 +18,15 @@ export default async function CourseLayout({
   if (!course) notFound();
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-8">
       <div>
-        <div className="flex items-center gap-2 flex-wrap">
-          <h1 className="text-xl font-semibold text-foreground">{course.name}</h1>
-          {course.subject && <Badge tone="brand">{course.subject}</Badge>}
+        <h1 className="text-title-2 wrap-anywhere md:text-title-1 text-foreground">{course.name}</h1>
+        {course.subject && <p className="mt-1 text-body text-muted">{course.subject}</p>}
+        <div className="mt-4">
+          <CourseTabs courseId={course.id} />
         </div>
       </div>
-      <CourseTabs courseId={course.id} />
-      <div>{children}</div>
+      {children}
     </div>
   );
 }

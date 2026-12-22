@@ -20,7 +20,7 @@ const sizeClasses: Record<Size, string> = {
 };
 
 const base =
-  "press inline-flex items-center justify-center rounded-full font-medium disabled:opacity-50 disabled:pointer-events-none";
+  "press inline-flex items-center justify-center rounded-full font-medium disabled:opacity-50 disabled:pointer-events-none aria-disabled:opacity-50";
 
 interface CommonProps {
   variant?: Variant;

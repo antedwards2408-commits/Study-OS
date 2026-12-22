@@ -11,25 +11,37 @@ export interface CategoryMasteryView {
   attemptsCount: number;
 }
 
-function status(percent: number, attempts: number) {
+export function categoryStatus(percent: number, attempts: number) {
   if (attempts === 0) return { label: "Not started", text: "text-muted", fill: "bg-transparent" };
   if (percent < 45) return { label: "Below standard", text: "text-danger", fill: "bg-danger" };
   if (percent < 60) return { label: "Near standard", text: "text-warning", fill: "bg-warning" };
   return { label: "Above standard", text: "text-success", fill: "bg-success" };
 }
 
+/** Attempted categories from weakest to strongest, then the rest by test-plan weight. */
+export function weakestFirst(rows: CategoryMasteryView[]): CategoryMasteryView[] {
+  return [...rows].sort((a, b) => {
+    if (a.attemptsCount > 0 && b.attemptsCount > 0) return a.ability - b.ability;
+    if (a.attemptsCount > 0) return -1;
+    if (b.attemptsCount > 0) return 1;
+    return b.weight - a.weight;
+  });
+}
+
 /**
- * Per-category ability as a divided list, ordered by test-plan weight. The mark
+ * Per-category ability as a divided list, by test-plan weight or weakest first. The mark
  * at 50% is the NCLEX passing standard; bars are a logistic view of ability.
  */
 export function CategoryMastery({
   rows,
   passingAbility,
+  order = "weight",
 }: {
   rows: CategoryMasteryView[];
   passingAbility: number;
+  order?: "weight" | "weakest";
 }) {
-  const ordered = [...rows].sort((a, b) => b.weight - a.weight);
+  const ordered = order === "weakest" ? weakestFirst(rows) : [...rows].sort((a, b) => b.weight - a.weight);
 
   return (
     <section aria-labelledby="categories-title">
@@ -37,12 +49,12 @@ export function CategoryMastery({
         Categories
       </h2>
       <p className="mt-1 text-body text-muted">
-        Largest share of the exam first. The mark on each bar is the passing standard.
+        {order === "weakest" ? "Weakest first." : "Largest share of the exam first."} The mark on each bar is the passing standard.
       </p>
       <ul className="mt-4 border-b border-border">
         {ordered.map((row) => {
           const percent = row.attemptsCount > 0 ? abilityToPercent(row.ability, passingAbility) : 0;
-          const s = status(percent, row.attemptsCount);
+          const s = categoryStatus(percent, row.attemptsCount);
           return (
             <li
               key={row.categoryId}

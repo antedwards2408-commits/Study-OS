@@ -1,11 +1,9 @@
-import { Target, Upload } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { ProgressBar } from "@/components/ui/progress-bar";
 import { LinkButton } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { masteryLevel } from "@/lib/utils";
+import { Section } from "@/components/ui/list";
+import { MasteryList, answersLabel } from "@/components/course/topic-list";
 
 interface TopicWithMastery {
   id: string;
@@ -13,7 +11,6 @@ interface TopicWithMastery {
   description: string | null;
   mastery: number | null;
   attemptsCount: number;
-  lastAttemptAt: string | null;
 }
 
 export default async function PracticePage(props: PageProps<"/courses/[courseId]/practice">) {
@@ -28,7 +25,7 @@ export default async function PracticePage(props: PageProps<"/courses/[courseId]
       .order("name"),
     supabase
       .from("topic_mastery")
-      .select("topic_id, mastery, attempts_count, last_attempt_at")
+      .select("topic_id, mastery, attempts_count")
       .eq("course_id", courseId),
   ]);
 
@@ -42,7 +39,6 @@ export default async function PracticePage(props: PageProps<"/courses/[courseId]
       description: topic.description,
       mastery: row ? Number(row.mastery) : null,
       attemptsCount: row?.attempts_count ?? 0,
-      lastAttemptAt: row?.last_attempt_at ?? null,
     };
   });
 
@@ -59,72 +55,43 @@ export default async function PracticePage(props: PageProps<"/courses/[courseId]
   if (combined.length === 0) {
     return (
       <EmptyState
-        icon={<Upload className="h-8 w-8" />}
         title="No topics yet"
-        description="Practice is organized by topic, and topics are detected from your course material. Upload something first to get started."
-        action={
-          <LinkButton href={`/courses/${courseId}/materials`}>Upload material</LinkButton>
-        }
+        description="We find topics in the materials you add, and practice follows them."
+        action={<LinkButton href={`/courses/${courseId}/materials`}>Add material</LinkButton>}
       />
     );
   }
 
+  const first = combined[0];
+
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <h2 className="text-lg font-semibold text-foreground">Practice weak topics</h2>
-        <p className="text-sm text-muted mt-0.5">
-          Topics are sorted so the ones that need the most work show up first.
-        </p>
-      </div>
+    <div className="flex flex-col gap-12">
+      <Card className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
+        <div className="min-w-0">
+          <p className="text-small text-muted">Start here</p>
+          <h2 className="mt-1 text-title-2 wrap-anywhere text-foreground">{first.name}</h2>
+          <p className="mt-1 text-body text-muted">
+            {first.mastery === null
+              ? "You haven't practiced this one yet."
+              : `Your weakest topic, at ${Math.round(first.mastery)}%.`}
+          </p>
+        </div>
+        <LinkButton href={`/courses/${courseId}/practice/${first.id}`} className="shrink-0">
+          Practice
+        </LinkButton>
+      </Card>
 
-      <div className="flex flex-col gap-3">
-        {combined.map((topic) => {
-          const level = topic.mastery !== null ? masteryLevel(topic.mastery) : null;
-          return (
-            <Card key={topic.id} className="flex items-center justify-between gap-4">
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-sm font-semibold text-foreground truncate">{topic.name}</h3>
-                  {level ? (
-                    <Badge tone={level.color}>{level.label}</Badge>
-                  ) : (
-                    <Badge tone="neutral">Not yet attempted</Badge>
-                  )}
-                </div>
-                {topic.description && (
-                  <p className="text-sm text-muted mt-0.5 truncate">{topic.description}</p>
-                )}
-
-                <div className="mt-3 flex items-center gap-3 max-w-sm">
-                  <ProgressBar
-                    value={topic.mastery ?? 0}
-                    tone={level?.color ?? "brand"}
-                    className="flex-1"
-                  />
-                  <span className="text-sm font-medium text-foreground tabular-nums w-10 text-right">
-                    {topic.mastery !== null ? `${topic.mastery}%` : "—"}
-                  </span>
-                </div>
-                {topic.attemptsCount > 0 && (
-                  <p className="text-xs text-muted mt-1.5">
-                    {topic.attemptsCount} attempt{topic.attemptsCount === 1 ? "" : "s"} so far
-                  </p>
-                )}
-              </div>
-
-              <LinkButton
-                href={`/courses/${courseId}/practice/${topic.id}`}
-                size="sm"
-                className="shrink-0"
-              >
-                <Target className="h-4 w-4" />
-                Start practice
-              </LinkButton>
-            </Card>
-          );
-        })}
-      </div>
+      <Section title="All topics" description="New topics first, then weakest to strongest.">
+        <MasteryList
+          rows={combined.map((topic) => ({
+            id: topic.id,
+            href: `/courses/${courseId}/practice/${topic.id}`,
+            name: topic.name,
+            meta: [topic.attemptsCount > 0 && answersLabel(topic.attemptsCount), topic.description].filter(Boolean).join(". "),
+            mastery: topic.mastery,
+          }))}
+        />
+      </Section>
     </div>
   );
 }

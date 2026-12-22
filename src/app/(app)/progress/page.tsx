@@ -1,42 +1,31 @@
-import { Brain, ClipboardList, Layers, Sparkles, TrendingUp } from "lucide-react";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { ExamCategories } from "@/components/progress/exam-categories";
+import { MasteryList, answersLabel, type MasteryRow } from "@/components/course/topic-list";
+import { QuizScoreList, type QuizScoreRow } from "@/components/course/quiz-score-list";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LinkButton } from "@/components/ui/button";
-import { StatTile } from "@/components/progress/stat-tile";
-import { WeakAreasCallout, type WeakTopic } from "@/components/progress/weak-areas-callout";
-import {
-  TopicMasteryList,
-  type TopicMasteryRow,
-} from "@/components/progress/topic-mastery-list";
-import {
-  CourseProgressGrid,
-  type CourseProgressRow,
-} from "@/components/progress/course-progress-grid";
-import { QuizScoreList, type QuizScoreRow } from "@/components/progress/quiz-score-list";
-import { FlashcardSummary } from "@/components/progress/flashcard-summary";
-import {
-  RecentActivityFeed,
-  type ActivityItem,
-} from "@/components/progress/recent-activity-feed";
-import { sevenDaysAgoIso } from "@/components/progress/format";
+import { EmptyLine, FactList, RowList, Section } from "@/components/ui/list";
+import { sevenDaysAgoIso, timeAgo } from "@/lib/time";
 
-// This is the GLOBAL progress view, aggregated across every one of the
-// student's courses - distinct from the per-course Overview tab. Cache
-// Components / PPR is disabled project-wide, so this is a plain dynamic
-// Server Component that reads fresh, per-user data on every request.
+/** Coursework topics shown before "Show all". */
+const TOPICS_SHOWN = 5;
+
+interface ActivityItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  timestamp: string;
+}
+
+// The GLOBAL progress view: NCLEX categories first, then the learner's own
+// courses. A per-course view lives on each course's Overview tab.
 export default async function ProgressPage() {
   const supabase = await createClient();
   const { data: authData } = await supabase.auth.getUser();
   const user = authData.user;
 
-  if (!user) {
-    return (
-      <EmptyState
-        title="Sign in to see your progress"
-        description="Your study activity will show up here once you're signed in."
-      />
-    );
-  }
+  if (!user) redirect("/sign-in");
 
   const weekAgoIso = sevenDaysAgoIso();
 
@@ -147,17 +136,6 @@ export default async function ProgressPage() {
     (totalFlashcardReviews ?? 0) > 0 ||
     (totalMaterials ?? 0) > 0;
 
-  if (!hasAnyActivity) {
-    return (
-      <EmptyState
-        icon={<Sparkles className="h-8 w-8" />}
-        title="No progress yet"
-        description="Upload a course material to start the study loop - ask questions, make flashcards, take quizzes, and track mastery here as you go."
-        action={<LinkButton href="/courses">Go to courses</LinkButton>}
-      />
-    );
-  }
-
   // Lookup maps to join the flat tables above without relying on PostgREST
   // embedded-resource typing (the shared Database type declares no FK
   // Relationships, so manual joins keep this fully type-safe).
@@ -165,26 +143,15 @@ export default async function ProgressPage() {
   const topicNameById = new Map(topicsData.map((t) => [t.id, t.name]));
 
   // ---- Topic mastery (every assessed topic, weakest first) ----
-  const topicMasteryRows: TopicMasteryRow[] = masteryData.map((m) => ({
-    topicId: m.topic_id,
-    topicName: topicNameById.get(m.topic_id) ?? "Unknown topic",
-    courseId: m.course_id,
-    courseName: courseNameById.get(m.course_id) ?? "Unknown course",
-    mastery: Math.round(m.mastery),
-    attemptsCount: m.attempts_count,
-    lastAttemptAt: m.last_attempt_at,
+  const topicRows: MasteryRow[] = masteryData.map((m) => ({
+    id: m.id,
+    href: `/courses/${m.course_id}/practice/${m.topic_id}`,
+    name: topicNameById.get(m.topic_id) ?? "Topic",
+    meta: [courseNameById.get(m.course_id), answersLabel(m.attempts_count), m.last_attempt_at && `last ${timeAgo(m.last_attempt_at)}`]
+      .filter(Boolean)
+      .join(", "),
+    mastery: Number(m.mastery),
   }));
-
-  const weakTopics: WeakTopic[] = topicMasteryRows
-    .filter((t) => t.mastery < 75)
-    .slice(0, 5)
-    .map((t) => ({
-      topicId: t.topicId,
-      topicName: t.topicName,
-      courseId: t.courseId,
-      courseName: t.courseName,
-      mastery: t.mastery,
-    }));
 
   // ---- Per-course progress summary ----
   const topicCountByCourse = new Map<string, number>();
@@ -199,17 +166,19 @@ export default async function ProgressPage() {
     masteryValuesByCourse.set(m.course_id, arr);
   }
 
-  const courseProgress: CourseProgressRow[] = coursesData.map((c) => {
+  const courseRows: MasteryRow[] = coursesData.map((c) => {
     const masteries = masteryValuesByCourse.get(c.id) ?? [];
-    const averageMastery =
-      masteries.length > 0
-        ? Math.round(masteries.reduce((sum, v) => sum + v, 0) / masteries.length)
-        : null;
+    const topicCount = topicCountByCourse.get(c.id) ?? 0;
     return {
-      courseId: c.id,
-      courseName: c.name,
-      topicCount: topicCountByCourse.get(c.id) ?? 0,
-      averageMastery,
+      id: c.id,
+      href: `/courses/${c.id}`,
+      name: c.name,
+      meta:
+        topicCount === 0
+          ? "No topics yet"
+          : `${masteries.length} of ${topicCount} ${topicCount === 1 ? "topic" : "topics"} started`,
+      mastery:
+        masteries.length > 0 ? masteries.reduce((sum, v) => sum + Number(v), 0) / masteries.length : null,
     };
   });
 
@@ -223,35 +192,34 @@ export default async function ProgressPage() {
 
   const quizScoreRows: QuizScoreRow[] = quizAttemptsData.map((a) => ({
     id: a.id,
-    quizTitle: quizTitleById.get(a.quiz_id) ?? "Quiz",
-    courseName: courseNameById.get(a.course_id) ?? "Unknown course",
+    title: quizTitleById.get(a.quiz_id) ?? "Quiz",
+    courseId: a.course_id,
+    quizId: a.quiz_id,
+    courseName: courseNameById.get(a.course_id),
     score: a.score,
     total: a.total,
-    completedAt: a.completed_at as string,
+    completedAt: a.completed_at,
   }));
 
   // ---- Recent activity feed (merge + sort every source) ----
   const quizActivity: ActivityItem[] = quizScoreRows.map((q) => ({
     id: `quiz-${q.id}`,
-    kind: "quiz",
-    title: `Scored ${q.score}/${q.total} on "${q.quizTitle}"`,
-    subtitle: q.courseName,
-    timestamp: q.completedAt,
+    title: `Scored ${q.score}/${q.total} on ${q.title}`,
+    subtitle: q.courseName ?? "",
+    timestamp: q.completedAt as string,
   }));
 
   const practiceActivity: ActivityItem[] = practiceSessionsData.map((p) => ({
     id: `practice-${p.id}`,
-    kind: "practice",
-    title: `Practiced "${topicNameById.get(p.topic_id) ?? "a topic"}" - ${p.score}/${p.total}`,
-    subtitle: courseNameById.get(p.course_id) ?? "Unknown course",
+    title: `Practiced ${topicNameById.get(p.topic_id) ?? "a topic"}, ${p.score}/${p.total}`,
+    subtitle: courseNameById.get(p.course_id) ?? "",
     timestamp: p.completed_at as string,
   }));
 
   const materialActivity: ActivityItem[] = materialsData.map((m) => ({
     id: `material-${m.id}`,
-    kind: "material",
-    title: `Uploaded "${m.title}"`,
-    subtitle: courseNameById.get(m.course_id) ?? "Unknown course",
+    title: `Added ${m.title}`,
+    subtitle: courseNameById.get(m.course_id) ?? "",
     timestamp: m.created_at,
   }));
 
@@ -294,65 +262,110 @@ export default async function ProgressPage() {
   const flashcardActivity: ActivityItem[] = Array.from(flashcardGroups.entries()).map(
     ([key, g]) => ({
       id: `flashcards-${key}`,
-      kind: "flashcard",
-      title: `Reviewed ${g.count} flashcard${g.count === 1 ? "" : "s"} (${g.known} known)`,
-      subtitle: courseNameById.get(g.courseId) ?? "Unknown course",
+        title: `Reviewed ${g.count} flashcard${g.count === 1 ? "" : "s"} (knew ${g.known})`,
+      subtitle: courseNameById.get(g.courseId) ?? "",
       timestamp: g.latest,
     }),
   );
 
   const recentActivity = [...quizActivity, ...practiceActivity, ...flashcardActivity, ...materialActivity]
     .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
-    .slice(0, 15);
+    .slice(0, 8);
 
   const activityThisWeek =
     (quizAttemptsThisWeek ?? 0) + (practiceSessionsThisWeek ?? 0) + (flashcardReviewsThisWeek ?? 0);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-16">
+      <div className="flex flex-col gap-8">
+        <h1 className="text-title-1 text-foreground">Progress</h1>
+        <ExamCategories supabase={supabase} userId={user.id} />
+      </div>
+
       <div>
-        <h1 className="text-xl font-semibold text-foreground">Progress</h1>
-        <p className="text-sm text-muted mt-1">
-          Your academic progress across every course, in one place.
+        <h2 className="text-title-1 text-foreground">Coursework</h2>
+        <p className="mt-2 text-body text-muted">
+          From your own notes and PDFs. It doesn&apos;t count toward your exam readiness.
         </p>
+
+        {!hasAnyActivity ? (
+          <div className="mt-8">
+            <EmptyState
+              title="No coursework yet"
+              description="Add notes or a PDF to a course to make flashcards and quizzes from it."
+              action={
+                <LinkButton href="/courses" variant="secondary">
+                  Go to courses
+                </LinkButton>
+              }
+            />
+          </div>
+        ) : (
+          <div className="mt-8 grid items-start gap-12 lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
+            <div className="flex min-w-0 flex-col gap-12">
+              <Section title="Topics" description="Weakest first. Open one to practice it.">
+                {topicRows.length > 0 ? (
+                  <>
+                    <MasteryList rows={topicRows.slice(0, TOPICS_SHOWN)} />
+                    {topicRows.length > TOPICS_SHOWN && (
+                      <details className="group">
+                        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-body text-brand-text underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden">
+                          <span className="group-open:hidden">
+                            Show {topicRows.length - TOPICS_SHOWN} more
+                          </span>
+                          <span className="hidden group-open:inline">Show fewer</span>
+                        </summary>
+                        <MasteryList rows={topicRows.slice(TOPICS_SHOWN)} />
+                      </details>
+                    )}
+                  </>
+                ) : (
+                  <EmptyLine>Take a quiz or practice a topic to see how well you know it.</EmptyLine>
+                )}
+              </Section>
+              {courseRows.length > 0 && (
+                <Section title="Courses" description="Average across the topics you've started.">
+                  <MasteryList rows={courseRows} />
+                </Section>
+              )}
+              <Section title="Recent quizzes">
+                {quizScoreRows.length > 0 ? (
+                  <QuizScoreList attempts={quizScoreRows} />
+                ) : (
+                  <EmptyLine>No quizzes taken yet.</EmptyLine>
+                )}
+              </Section>
+            </div>
+
+            <div className="flex min-w-0 flex-col gap-12">
+              <Section title="Totals" description={`${activityThisWeek} ${activityThisWeek === 1 ? "activity" : "activities"} in the last 7 days.`}>
+                <FactList
+                  facts={[
+                                        { term: "Quizzes", value: totalQuizAttempts ?? 0 },
+                    { term: "Practice sessions", value: totalPracticeSessions ?? 0 },
+                    { term: "Flashcards reviewed", value: totalFlashcardReviews ?? 0 },
+                    { term: "Flashcards you knew", value: totalFlashcardsKnown ?? 0 },
+                  ]}
+                />
+              </Section>
+              {recentActivity.length > 0 && (
+                <Section title="Recent activity">
+                  <RowList>
+                    {recentActivity.map((item) => (
+                      <li key={item.id} className="py-3">
+                        <p className="text-body wrap-anywhere text-foreground">{item.title}</p>
+                        <p className="mt-1 text-small text-muted">
+                          {[item.subtitle, timeAgo(item.timestamp)].filter(Boolean).join(", ")}
+                        </p>
+                      </li>
+                    ))}
+                  </RowList>
+                </Section>
+              )}
+            </div>
+          </div>
+        )}
       </div>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatTile
-          icon={<ClipboardList className="h-4 w-4" />}
-          label="Quiz attempts"
-          value={totalQuizAttempts ?? 0}
-        />
-        <StatTile
-          icon={<Layers className="h-4 w-4" />}
-          label="Flashcards reviewed"
-          value={totalFlashcardReviews ?? 0}
-          hint={`${totalFlashcardsKnown ?? 0} known`}
-        />
-        <StatTile
-          icon={<Brain className="h-4 w-4" />}
-          label="Practice sessions"
-          value={totalPracticeSessions ?? 0}
-        />
-        <StatTile
-          icon={<TrendingUp className="h-4 w-4" />}
-          label="Activity this week"
-          value={activityThisWeek}
-        />
-      </div>
-
-      <WeakAreasCallout topics={weakTopics} />
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <QuizScoreList attempts={quizScoreRows} />
-        <FlashcardSummary total={totalFlashcardReviews ?? 0} known={totalFlashcardsKnown ?? 0} />
-      </div>
-
-      <CourseProgressGrid courses={courseProgress} />
-
-      <TopicMasteryList rows={topicMasteryRows} />
-
-      <RecentActivityFeed items={recentActivity} />
     </div>
   );
 }

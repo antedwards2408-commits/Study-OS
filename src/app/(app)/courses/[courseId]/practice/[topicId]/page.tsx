@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import { FileQuestion } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getTopicChunks } from "@/lib/ai/topic-chunks";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -39,11 +38,10 @@ export default async function PracticeTopicPage(
   if (chunks.length === 0) {
     return (
       <EmptyState
-        icon={<FileQuestion className="h-8 w-8" />}
-        title="Not enough material for this topic yet"
-        description={`We couldn't find material covering "${topic.name}" in this course. Upload notes or a PDF that covers it, then try again.`}
+        title="Not enough material on this topic"
+        description={`None of this course's materials cover ${topic.name} yet. Add notes or a PDF that does, then try again.`}
         action={
-          <LinkButton href={`/courses/${courseId}/materials`}>Go to materials</LinkButton>
+          <LinkButton href={`/courses/${courseId}/materials`}>Add material</LinkButton>
         }
       />
     );

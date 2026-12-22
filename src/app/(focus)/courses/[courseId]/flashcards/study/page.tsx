@@ -1,7 +1,5 @@
-import { Sparkles } from "lucide-react";
+import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { LinkButton } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
 import { FlashcardStudySession, type StudyCard } from "@/components/flashcards/flashcard-study-session";
 
 export default async function FlashcardsStudyPage({
@@ -13,6 +11,10 @@ export default async function FlashcardsStudyPage({
   const materialId = typeof sp.materialId === "string" ? sp.materialId : undefined;
 
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/sign-in");
 
   let query = supabase
     .from("flashcards")
@@ -24,10 +26,13 @@ export default async function FlashcardsStudyPage({
     query = query.eq("material_id", materialId);
   }
 
-  const [{ data: flashcards }, { data: topics }] = await Promise.all([
+  const [{ data: course }, { data: flashcards }, { data: topics }] = await Promise.all([
+    supabase.from("courses").select("id").eq("id", courseId).maybeSingle(),
     query,
     supabase.from("topics").select("id, name").eq("course_id", courseId),
   ]);
+
+  if (!course) notFound();
 
   const topicNameById = new Map((topics ?? []).map((t) => [t.id, t.name]));
 
@@ -38,21 +43,6 @@ export default async function FlashcardsStudyPage({
     difficulty: card.difficulty,
     topicName: card.topic_id ? topicNameById.get(card.topic_id) ?? null : null,
   }));
-
-  if (cards.length === 0) {
-    return (
-      <EmptyState
-        icon={<Sparkles className="h-6 w-6" />}
-        title="No flashcards to study"
-        description={
-          materialId
-            ? "This material doesn't have any flashcards generated yet."
-            : "Generate a deck from one of your materials first."
-        }
-        action={<LinkButton href={`/courses/${courseId}/flashcards`}>Back to flashcards</LinkButton>}
-      />
-    );
-  }
 
   return <FlashcardStudySession courseId={courseId} cards={cards} />;
 }

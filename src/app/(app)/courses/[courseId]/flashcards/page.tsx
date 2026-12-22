@@ -1,18 +1,10 @@
-import { FileText, Layers, Sparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { Card, CardHeader } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Section } from "@/components/ui/list";
 import { GenerateFlashcardsForm } from "@/components/flashcards/generate-flashcards-form";
-import type { MaterialStatus } from "@/types/database";
-
-function statusBadge(status: MaterialStatus) {
-  const tone =
-    status === "ready" ? "success" : status === "error" ? "danger" : status === "processing" ? "warning" : "neutral";
-  const label = status.charAt(0).toUpperCase() + status.slice(1);
-  return <Badge tone={tone}>{label}</Badge>;
-}
+import { MakeFromList } from "@/components/materials/make-from-list";
 
 export default async function FlashcardsPage({ params }: PageProps<"/courses/[courseId]/flashcards">) {
   const { courseId } = await params;
@@ -38,84 +30,62 @@ export default async function FlashcardsPage({ params }: PageProps<"/courses/[co
   if (materialList.length === 0) {
     return (
       <EmptyState
-        icon={<Layers className="h-6 w-6" />}
-        title="No materials yet"
-        description="Upload course material first, then come back here to turn it into flashcards."
-        action={<LinkButton href={`/courses/${courseId}/materials`}>Go to Materials</LinkButton>}
+        title="Add material first"
+        description="Flashcards are made from your own notes and PDFs."
+        action={<LinkButton href={`/courses/${courseId}/materials`}>Add material</LinkButton>}
       />
     );
   }
 
+  const studyHref = `/courses/${courseId}/flashcards/study`;
+
   return (
-    <div className="flex flex-col gap-6">
-      <Card>
-        <CardHeader
-          title="Generate flashcards"
-          description="Pick a ready material and turn it into a study deck."
-        />
-        <div className="flex flex-col divide-y divide-border">
-          {materialList.map((material) => {
+    <div className="flex flex-col gap-12">
+      {cardList.length > 0 && (
+        <Card className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
+          <div>
+            <h2 className="text-title-2 text-foreground">
+              {cardList.length} {cardList.length === 1 ? "card" : "cards"}
+            </h2>
+            <p className="mt-1 text-body text-muted">Everything in this course, one card at a time.</p>
+          </div>
+          <LinkButton href={studyHref} className="shrink-0">
+            Study all
+          </LinkButton>
+        </Card>
+      )}
+
+      <Section
+        title="From your materials"
+        description="AI writes the cards from your text. Check any that look wrong against it."
+      >
+        <MakeFromList
+          rows={materialList.map((material) => {
             const count = countsByMaterial.get(material.id) ?? 0;
-            return (
-              <div key={material.id} className="flex items-center justify-between gap-4 py-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <FileText className="h-4 w-4 text-muted shrink-0" />
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">{material.title}</p>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      {statusBadge(material.status)}
-                      {count > 0 && (
-                        <span className="text-xs text-muted">
-                          {count} card{count === 1 ? "" : "s"}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
+            return {
+              id: material.id,
+              title: material.title,
+              status: material.status,
+              meta: count > 0 ? `${count} ${count === 1 ? "card" : "cards"}` : "No cards yet",
+              actions: (
+                <>
                   {count > 0 && (
-                    <LinkButton
-                      href={`/courses/${courseId}/flashcards/study?materialId=${material.id}`}
-                      variant="ghost"
-                      size="sm"
-                    >
-                      Study
+                    <LinkButton href={`${studyHref}?materialId=${material.id}`} variant="secondary" size="sm">
+                      Study<span className="sr-only"> {material.title}</span>
                     </LinkButton>
                   )}
-                  {material.status === "ready" ? (
-                    <GenerateFlashcardsForm materialId={material.id} courseId={courseId} />
-                  ) : (
-                    <span className="text-xs text-muted">Not ready</span>
-                  )}
-                </div>
-              </div>
-            );
+                  <GenerateFlashcardsForm
+                    materialId={material.id}
+                    courseId={courseId}
+                    title={material.title}
+                    label={count > 0 ? "Make more" : "Make cards"}
+                  />
+                </>
+              ),
+            };
           })}
-        </div>
-      </Card>
-
-      {cardList.length > 0 ? (
-        <Card>
-          <CardHeader
-            title="Your flashcards"
-            description={`${cardList.length} card${cardList.length === 1 ? "" : "s"} across ${countsByMaterial.size} set${countsByMaterial.size === 1 ? "" : "s"}.`}
-            action={
-              <LinkButton href={`/courses/${courseId}/flashcards/study`} size="sm">
-                Study all
-              </LinkButton>
-            }
-          />
-          <p className="text-sm text-muted">
-            Study any individual set above, or study everything from this course at once.
-          </p>
-        </Card>
-      ) : (
-        <EmptyState
-          icon={<Sparkles className="h-6 w-6" />}
-          title="No flashcards yet"
-          description="Generate a deck from one of your ready materials above to get started."
         />
-      )}
+      </Section>
     </div>
   );
 }

@@ -1,8 +1,9 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { Card, CardHeader } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { LinkButton } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Section } from "@/components/ui/list";
+import { QuizScoreList } from "@/components/course/quiz-score-list";
 import { QuizRunner } from "@/components/quizzes/quiz-runner";
 
 export default async function QuizPage({ params }: PageProps<"/courses/[courseId]/quizzes/[quizId]">) {
@@ -26,52 +27,52 @@ export default async function QuizPage({ params }: PageProps<"/courses/[courseId
 
   if (!quiz) notFound();
 
+  // Without the learner's time zone a clock time would be the server's, so show the date only.
+  const { data: profile } = await supabase.from("exam_profiles").select("time_zone").maybeSingle();
+  const timeZone = profile?.time_zone ?? undefined;
+
   const questionList = questions ?? [];
 
   if (questionList.length === 0) {
     return (
-      <Card>
-        <CardHeader title={quiz.title} description="This quiz has no questions yet." />
-      </Card>
+      <EmptyState
+        title={quiz.title}
+        description="This quiz has no questions. Make a new one from the same material."
+        action={<LinkButton href={`/courses/${courseId}/quizzes`}>Back to quizzes</LinkButton>}
+      />
     );
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between flex-wrap gap-2">
-        <h2 className="text-lg font-semibold text-foreground">{quiz.title}</h2>
-        <Badge tone="brand">
-          {questionList.length} question{questionList.length === 1 ? "" : "s"}
-        </Badge>
+    <div className="flex max-w-[720px] flex-col gap-12">
+      <div>
+        <h2 className="mb-4 text-title-3 wrap-anywhere text-foreground">{quiz.title}</h2>
+        <QuizRunner
+          quizId={quiz.id}
+          courseId={courseId}
+          questions={questionList.map((q) => ({ id: q.id, question: q.question, choices: q.choices }))}
+        />
       </div>
 
       {attempts && attempts.length > 0 && (
-        <Card>
-          <CardHeader title="Past attempts" />
-          <div className="flex flex-col divide-y divide-border">
-            {attempts.map((attempt) => (
-              <Link
-                key={attempt.id}
-                href={`/courses/${courseId}/quizzes/${quizId}/results/${attempt.id}`}
-                className="flex items-center justify-between py-2.5 text-sm text-foreground hover:text-brand-text"
-              >
-                <span className="text-muted">
-                  {attempt.completed_at ? new Date(attempt.completed_at).toLocaleString() : "In progress"}
-                </span>
-                <span className="font-medium">
-                  {attempt.score}/{attempt.total}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </Card>
+        <Section title="Past attempts">
+          <QuizScoreList
+            attempts={attempts.map((attempt) => ({
+              id: attempt.id,
+              title: new Date(attempt.completed_at as string).toLocaleString("en-US", {
+                dateStyle: "medium",
+                timeStyle: timeZone ? "short" : undefined,
+                timeZone,
+              }),
+              courseId,
+              quizId,
+              score: attempt.score,
+              total: attempt.total,
+              completedAt: attempt.completed_at,
+            }))}
+          />
+        </Section>
       )}
-
-      <QuizRunner
-        quizId={quiz.id}
-        courseId={courseId}
-        questions={questionList.map((q) => ({ id: q.id, question: q.question, choices: q.choices }))}
-      />
     </div>
   );
 }

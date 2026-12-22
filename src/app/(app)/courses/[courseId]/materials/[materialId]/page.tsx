@@ -1,7 +1,6 @@
 import { notFound, redirect } from "next/navigation";
-import { ExternalLink } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { Card, CardHeader } from "@/components/ui/card";
+import { MaterialReader } from "@/components/materials/material-reader";
 import { MaterialStatusBadge } from "@/components/materials/status-badge";
 import { ChatPanel, type ChatPanelMessage } from "@/components/tutor/chat-panel";
 
@@ -45,52 +44,49 @@ export default async function MaterialDetailPage({
     content: m.content,
   }));
 
+  const pendingText = material.status === "processing" || material.status === "pending";
+
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <Card className="flex flex-col gap-4">
-        <CardHeader
-          title={material.title}
-          description={material.type === "pdf" ? "Uploaded PDF" : "Pasted notes"}
-          action={<MaterialStatusBadge status={material.status} />}
-        />
-
-        {material.status === "error" && material.error_message && (
-          <p className="rounded-xl border border-danger/30 bg-red-50 px-3.5 py-2.5 text-sm text-danger">
-            {material.error_message}
+    <MaterialReader
+      text={
+        <article className="max-w-[68ch]">
+          <h2 className="text-title-2 wrap-anywhere text-foreground">{material.title}</h2>
+          <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2 text-body text-muted">
+            {material.type === "pdf" ? "Text from your PDF" : "Your notes"}
+            {pdfUrl && (
+              <a
+                href={pdfUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="text-brand-text underline underline-offset-4"
+              >
+                Open the PDF<span className="sr-only"> in a new tab</span>
+              </a>
+            )}
+            {material.status !== "ready" && <MaterialStatusBadge status={material.status} />}
           </p>
-        )}
-
-        {pdfUrl && (
-          <a
-            href={pdfUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-brand-text hover:text-brand-light"
-          >
-            View original PDF <ExternalLink className="h-3.5 w-3.5" />
-          </a>
-        )}
-
-        <div className="max-h-[60vh] overflow-y-auto whitespace-pre-wrap rounded-xl border border-border bg-background p-4 text-sm text-foreground">
-          {material.raw_text ||
-            (material.status === "processing" || material.status === "pending"
-              ? "Processing - extracted text will appear here once ready."
-              : "No extracted text available.")}
-        </div>
-      </Card>
-
-      <Card className="flex h-[70vh] flex-col">
-        <CardHeader
-          title="Ask AI about this material"
-          description="Answers are grounded in this document's content."
-        />
+          {material.status === "error" && material.error_message && (
+            <p className="mt-4 rounded-2xl bg-danger-soft p-4 text-body text-danger">{material.error_message}</p>
+          )}
+          <div className="mt-8 text-reading whitespace-pre-wrap wrap-anywhere text-foreground">
+            {material.raw_text || (
+              <p className="text-body text-muted">
+                {pendingText
+                  ? "We're still reading this one. Reload the page in a moment."
+                  : "We couldn't find any text in this material."}
+              </p>
+            )}
+          </div>
+        </article>
+      }
+      chat={
         <ChatPanel
           scope={{ type: "material", courseId, materialId }}
           initialMessages={initialMessages}
-          placeholder={`Ask about ${material.title}...`}
-          emptyHint={`Ask a question about "${material.title}" - I'll answer from this document first.`}
+          title="Ask about this"
+          emptyHint="Ask for a summary, a simpler explanation or an example. Answers draw on this text first."
         />
-      </Card>
-    </div>
+      }
+    />
   );
 }

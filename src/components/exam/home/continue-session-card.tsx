@@ -1,6 +1,6 @@
 import { LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { timeAgo } from "@/components/dashboard/format";
+import { timeAgo } from "@/lib/time";
 import type { ExamSessionMode } from "@/types/exam";
 
 export interface OpenSessionView {
