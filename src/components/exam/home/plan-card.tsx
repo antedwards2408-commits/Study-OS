@@ -1,0 +1,111 @@
+import { Card } from "@/components/ui/card";
+import { LinkButton } from "@/components/ui/button";
+import { StartSessionButton } from "@/components/exam/start-session-button";
+
+// POST /api/exam/sessions accepts 5–60 items for practice/daily sessions.
+const MIN_SESSION_COUNT = 5;
+const MAX_SESSION_COUNT = 60;
+
+/**
+ * Questions the learner will actually get: practice/daily blocks request the
+ * planned count clamped to what the session API accepts; review blocks are
+ * served from the due queue as-is.
+ */
+function sessionCount(block: PlanBlockView): number {
+  if (block.kind === "review") return block.questionCount;
+  return Math.min(MAX_SESSION_COUNT, Math.max(MIN_SESSION_COUNT, Math.round(block.questionCount)));
+}
+
+export interface PlanBlockView {
+  kind: "weak_area" | "review" | "mixed";
+  categoryId?: string;
+  minutes: number;
+  questionCount: number;
+  label: string;
+}
+
+const KIND_LABEL: Record<PlanBlockView["kind"], string> = {
+  weak_area: "Weak area",
+  review: "Mistake review",
+  mixed: "Mixed practice",
+};
+
+function BlockAction({ block, primary }: { block: PlanBlockView; primary: boolean }) {
+  const variant = primary ? "primary" : "secondary";
+  const size = primary ? "md" : "sm";
+  if (block.kind === "review") {
+    return (
+      <LinkButton href="/exam/review" size={size} variant={variant}>
+        Review<span className="sr-only">: {block.label}</span>
+      </LinkButton>
+    );
+  }
+  const weakCategory = block.kind === "weak_area" ? block.categoryId : undefined;
+  return (
+    <StartSessionButton
+      mode={weakCategory ? "practice" : "daily"}
+      categoryId={weakCategory}
+      count={sessionCount(block)}
+      variant={variant}
+      size={size}
+    >
+      Start<span className="sr-only">: {block.label}</span>
+    </StartSessionButton>
+  );
+}
+
+/**
+ * Today's plan as a divided list. The first block carries the page's one filled
+ * button, unless an unfinished session above it already does.
+ */
+export function PlanCard({
+  blocks,
+  totalMinutes,
+  hasOpenSession = false,
+}: {
+  blocks: PlanBlockView[];
+  totalMinutes: number;
+  hasOpenSession?: boolean;
+}) {
+  return (
+    <Card>
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 className="text-title-2 text-foreground">Today&apos;s plan</h2>
+        <span className="shrink-0 font-mono text-small tabular-nums text-muted">
+          {totalMinutes} min
+        </span>
+      </div>
+
+      {blocks.length === 0 ? (
+        <p className="mt-2 text-body text-muted">
+          Nothing scheduled yet. Take the diagnostic so we can build your plan.
+        </p>
+      ) : (
+        <ol className="mt-4">
+          {blocks.map((block, i) => {
+            const count = sessionCount(block);
+            return (
+              <li
+                key={`${block.kind}-${block.categoryId ?? i}`}
+                className="flex items-center justify-between gap-4 border-t border-border py-4 last:pb-0"
+              >
+                <div className="min-w-0">
+                  <p className={i === 0 ? "text-title-3 text-foreground" : "text-body text-foreground"}>
+                    {block.label}
+                  </p>
+                  <p className="mt-1 text-small text-muted">
+                    {KIND_LABEL[block.kind]}, <span className="font-mono tabular-nums">{count}</span> question{count === 1 ? "" : "s"},{" "}
+                    <span className="whitespace-nowrap">
+                      <span className="font-mono tabular-nums">{block.minutes}</span> min
+                    </span>
+                  </p>
+                </div>
+                <BlockAction block={block} primary={i === 0 && !hasOpenSession} />
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </Card>
+  );
+}

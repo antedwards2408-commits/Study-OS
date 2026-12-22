@@ -1,39 +1,46 @@
 "use client";
 
+import { useRef } from "react";
+import { useFormStatus } from "react-dom";
 import { Trash2 } from "lucide-react";
 import { deleteCourse } from "@/lib/actions/courses";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Sheet } from "@/components/ui/sheet";
 
-export function DeleteCourseButton({
-  courseId,
-  courseName,
-  className,
-}: {
-  courseId: string;
-  courseName: string;
-  className?: string;
-}) {
+function ConfirmButton() {
+  const { pending } = useFormStatus();
   return (
-    <form
-      action={deleteCourse}
-      onSubmit={(event) => {
-        const confirmed = window.confirm(
-          `Delete "${courseName}"? This permanently removes its materials, flashcards, quizzes, and progress. This can't be undone.`,
-        );
-        if (!confirmed) {
-          event.preventDefault();
-        }
-      }}
-      className={cn("inline-flex", className)}
-    >
-      <input type="hidden" name="courseId" value={courseId} />
+    <Button type="submit" variant="danger" disabled={pending}>
+      {pending ? "Deleting…" : "Delete course"}
+    </Button>
+  );
+}
+
+export function DeleteCourseButton({ courseId, courseName }: { courseId: string; courseName: string }) {
+  const sheet = useRef<HTMLDialogElement>(null);
+  return (
+    <>
       <button
-        type="submit"
+        type="button"
         aria-label={`Delete ${courseName}`}
-        className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-muted shadow-sm hover:border-danger hover:text-danger transition-colors"
+        onClick={() => sheet.current?.showModal()}
+        className="press -mr-3 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-fill hover:text-danger"
       >
-        <Trash2 className="h-4 w-4" />
+        <Trash2 className="h-5 w-5" strokeWidth={1.5} aria-hidden />
       </button>
-    </form>
+      <Sheet
+        ref={sheet}
+        title={`Delete ${courseName}?`}
+        description="Its materials, flashcards, quizzes and progress leave your account. You can't undo it."
+      >
+        <form action={deleteCourse} className="flex flex-col gap-3 sm:flex-row">
+          <input type="hidden" name="courseId" value={courseId} />
+          <Button type="button" variant="secondary" onClick={() => sheet.current?.close()}>
+            Keep course
+          </Button>
+          <ConfirmButton />
+        </form>
+      </Sheet>
+    </>
   );
 }

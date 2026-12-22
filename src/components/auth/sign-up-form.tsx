@@ -1,20 +1,33 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { MailCheck, TriangleAlert } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { AuthLink, AuthShell } from "@/components/auth/auth-shell";
+import { FormError, FormField, authErrorMessage } from "@/components/auth/form-field";
 import { Button } from "@/components/ui/button";
-import { FormField } from "@/components/auth/form-field";
 
-export function SignUpForm() {
+/** The sign-up page: the form, then "check your email" when confirmation is required. */
+export function SignUp({ next = "/exam" }: { next?: string }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [checkEmail, setCheckEmail] = useState(false);
+  const [mismatch, setMismatch] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const confirmRef = useRef<HTMLInputElement>(null);
+  const sentRef = useRef<HTMLDivElement>(null);
+
+  const signInHref = `/sign-in?next=${encodeURIComponent(next)}`;
+
+  useEffect(() => {
+    if (!sentTo) return;
+    window.scrollTo(0, 0);
+    sentRef.current?.focus({ preventScroll: true });
+  }, [sentTo]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (loading) return;
     setError(null);
 
     const formData = new FormData(event.currentTarget);
@@ -24,104 +37,98 @@ export function SignUpForm() {
     const confirmPassword = String(formData.get("confirm_password") ?? "");
 
     if (password !== confirmPassword) {
-      setError("Passwords don't match.");
+      setMismatch(true);
+      confirmRef.current?.focus();
       return;
     }
 
     setLoading(true);
-    const supabase = createClient();
-
-    const { data, error: signUpError } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { full_name: fullName },
-      },
-    });
-
-    setLoading(false);
-
-    if (signUpError) {
-      setError(signUpError.message);
+    let hasSession = false;
+    try {
+      const { data, error: signUpError } = await createClient().auth.signUp({
+        email,
+        password,
+        options: {
+          data: { full_name: fullName },
+        },
+      });
+      if (signUpError) {
+        setLoading(false);
+        setError(authErrorMessage(signUpError));
+        return;
+      }
+      hasSession = data.session !== null;
+    } catch (thrown) {
+      setLoading(false);
+      setError(authErrorMessage(thrown));
       return;
     }
 
     // If email confirmation is required, Supabase returns a user but no
     // active session yet - send the person to check their inbox instead of
     // assuming they're logged in.
-    if (!data.session) {
-      setCheckEmail(true);
+    if (!hasSession) {
+      setLoading(false);
+      setSentTo(email);
       return;
     }
 
-    router.push("/dashboard");
+    router.push(next);
     router.refresh();
   }
 
-  if (checkEmail) {
+  if (sentTo) {
     return (
-      <div className="flex flex-col items-center gap-3 text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft text-brand">
-          <MailCheck className="h-6 w-6" />
-        </div>
-        <p className="text-sm text-foreground">
-          Check your email to confirm your account.
-        </p>
-        <p className="text-sm text-muted">
-          We sent a confirmation link to your inbox. Once confirmed, you can
-          sign in and start uploading your first course.
-        </p>
+      <div ref={sentRef} tabIndex={-1} className="outline-none">
+        <AuthShell
+          title="Check your email"
+          description={`We sent a link to ${sentTo}. Open it to confirm your account, then sign in. If it isn't there, look in your spam folder.`}
+          footer={<AuthLink href={signInHref}>Go to sign in</AuthLink>}
+        />
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      {error && (
-        <div className="flex items-start gap-2 rounded-xl bg-red-50 px-3.5 py-3 text-sm text-danger">
-          <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
+    <AuthShell
+      title="Create your account"
+      description="Free to start. No card needed."
+      footer={
+        <>
+          Have an account? <AuthLink href={signInHref}>Sign in</AuthLink>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        {error && <FormError>{error}</FormError>}
 
-      <FormField
-        label="Full name"
-        id="full_name"
-        type="text"
-        autoComplete="name"
-        placeholder="Ada Lovelace"
-        required
-      />
-      <FormField
-        label="Email"
-        id="email"
-        type="email"
-        autoComplete="email"
-        placeholder="you@school.edu"
-        required
-      />
-      <FormField
-        label="Password"
-        id="password"
-        type="password"
-        autoComplete="new-password"
-        placeholder="At least 6 characters"
-        minLength={6}
-        required
-      />
-      <FormField
-        label="Confirm password"
-        id="confirm_password"
-        type="password"
-        autoComplete="new-password"
-        placeholder="Re-enter your password"
-        minLength={6}
-        required
-      />
+        <FormField label="Full name" id="full_name" type="text" autoComplete="name" required />
+        <FormField label="Email" id="email" type="email" autoComplete="email" required />
+        <FormField
+          label="Password"
+          id="password"
+          type="password"
+          autoComplete="new-password"
+          hint="At least 6 characters."
+          minLength={6}
+          onChange={() => setMismatch(false)}
+          required
+        />
+        <FormField
+          ref={confirmRef}
+          label="Confirm password"
+          id="confirm_password"
+          type="password"
+          autoComplete="new-password"
+          error={mismatch ? "The passwords don't match." : null}
+          onChange={() => setMismatch(false)}
+          required
+        />
 
-      <Button type="submit" size="lg" disabled={loading} className="mt-2 w-full">
-        {loading ? "Creating account..." : "Create your account"}
-      </Button>
-    </form>
+        <Button type="submit" aria-disabled={loading} aria-busy={loading} className="mt-2 w-full">
+          {loading ? "Creating account…" : "Create account"}
+        </Button>
+      </form>
+    </AuthShell>
   );
 }

@@ -2,13 +2,17 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, Loader2, NotebookPen, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/card";
+import { inputBorder, inputClass } from "@/components/ui/field";
 import { createClient } from "@/lib/supabase/client";
 
 type Mode = "pdf" | "text";
+
+const MODES: { value: Mode; label: string }[] = [
+  { value: "pdf", label: "PDF" },
+  { value: "text", label: "Paste notes" },
+];
 
 const MAX_PDF_BYTES = 25 * 1_048_576;
 
@@ -28,7 +32,11 @@ async function readJson(res: Response): Promise<{ error?: string }> {
  * state (PDF extraction + topic inference can take a few seconds) and then
  * refresh the server-rendered list on success.
  */
-export function UploadForm({ courseId }: { courseId: string }) {
+export function UploadForm({ courseId, onUploaded, onBusyChange }: {
+  courseId: string;
+  onUploaded?: () => void;
+  onBusyChange?: (busy: boolean) => void;
+}) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -41,6 +49,7 @@ export function UploadForm({ courseId }: { courseId: string }) {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (busy) return;
     setError(null);
 
     if (!title.trim()) {
@@ -57,11 +66,12 @@ export function UploadForm({ courseId }: { courseId: string }) {
     }
 
     if (mode === "pdf" && file && file.size > MAX_PDF_BYTES) {
-      setError(`That PDF is ${(file.size / 1_048_576).toFixed(1)} MB - the limit is 25 MB.`);
+      setError(`That PDF is ${(file.size / 1_048_576).toFixed(1)} MB. The limit is 25 MB.`);
       return;
     }
 
     setBusy(true);
+    onBusyChange?.(true);
     try {
       let storagePath: string | undefined;
 
@@ -72,7 +82,7 @@ export function UploadForm({ courseId }: { courseId: string }) {
         const {
           data: { user },
         } = await supabase.auth.getUser();
-        if (!user) throw new Error("You're signed out - sign in again and retry.");
+        if (!user) throw new Error("You're signed out. Sign in again and retry.");
 
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]+/g, "_").slice(-120) || "material.pdf";
         storagePath = `${user.id}/${crypto.randomUUID()}/${safeName}`;
@@ -104,115 +114,106 @@ export function UploadForm({ courseId }: { courseId: string }) {
       setText("");
       setFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
-      router.refresh();
+      onBusyChange?.(false);
+      onUploaded?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed");
     } finally {
       setBusy(false);
+      onBusyChange?.(false);
+      // Also after a failure: the server may have kept the material, marked as failed.
+      router.refresh();
     }
   }
 
   return (
-    <Card>
-      <CardHeader
-        title="Upload material"
-        description="Add a PDF or paste notes - StudyOS extracts the text, finds topics, and makes it searchable for the AI tutor."
-      />
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+      <fieldset disabled={busy} className="grid grid-cols-2 gap-1 rounded-xl bg-fill p-1">
+        <legend className="sr-only">What are you adding?</legend>
+        {MODES.map(({ value, label }) => (
+          <label
+            key={value}
+            className={cn(
+              "flex min-h-11 cursor-pointer items-center justify-center rounded-lg text-body text-foreground transition-colors duration-(--dur-fast)",
+              "has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-brand-text",
+              mode === value && "bg-surface font-medium",
+            )}
+          >
+            <input
+              type="radio"
+              name="material-mode"
+              checked={mode === value}
+              onChange={() => {
+                setMode(value);
+                setFile(null); // the file input is remounted empty
+                setError(null);
+              }}
+              className="sr-only"
+            />
+            {label}
+          </label>
+        ))}
+      </fieldset>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <div className="flex gap-2">
-          <ModeButton active={mode === "pdf"} onClick={() => setMode("pdf")} icon={FileText} label="PDF file" />
-          <ModeButton active={mode === "text"} onClick={() => setMode("text")} icon={NotebookPen} label="Paste notes" />
-        </div>
+      <div className="flex flex-col gap-2">
+        <label htmlFor="material-title" className="text-small font-medium text-foreground">
+          Title
+        </label>
+        <input
+          id="material-title"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          disabled={busy}
+          autoComplete="off"
+          className={cn(inputClass, inputBorder(!!error && !title.trim()), "disabled:opacity-60")}
+        />
+      </div>
 
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="material-title" className="text-sm font-medium text-foreground">
-            Title
+      {mode === "pdf" ? (
+        <div className="flex flex-col gap-2">
+          <label htmlFor="material-file" className="text-small font-medium text-foreground">
+            PDF, up to 25 MB
           </label>
           <input
-            id="material-title"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. Chapter 4 - Cell Division"
+            id="material-file"
+            ref={fileInputRef}
+            type="file"
+            accept="application/pdf"
             disabled={busy}
-            className="rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand/30 disabled:opacity-60"
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            className="w-full rounded-xl border border-border-control bg-surface p-1.5 text-small text-foreground file:mr-3 file:h-9 file:cursor-pointer file:rounded-lg file:border-0 file:bg-fill file:px-4 file:font-medium file:text-foreground disabled:opacity-60"
           />
         </div>
-
-        {mode === "pdf" ? (
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="material-file" className="text-sm font-medium text-foreground">
-              PDF file
-            </label>
-            <input
-              id="material-file"
-              ref={fileInputRef}
-              type="file"
-              accept="application/pdf"
-              disabled={busy}
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              className="rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-foreground outline-none file:mr-3 file:rounded-lg file:border-0 file:bg-brand-soft file:px-3 file:py-1.5 file:text-brand file:text-sm file:font-medium disabled:opacity-60"
-            />
-          </div>
-        ) : (
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="material-text" className="text-sm font-medium text-foreground">
-              Notes
-            </label>
-            <textarea
-              id="material-text"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              rows={6}
-              disabled={busy}
-              placeholder="Paste your notes here..."
-              className="rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand/30 disabled:opacity-60"
-            />
-          </div>
-        )}
-
-        {error && <p className="text-sm text-danger">{error}</p>}
-
-        <Button type="submit" disabled={busy} className="self-start">
-          {busy ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" /> Processing...
-            </>
-          ) : (
-            <>
-              <Upload className="h-4 w-4" /> Upload
-            </>
-          )}
-        </Button>
-      </form>
-    </Card>
-  );
-}
-
-function ModeButton({
-  active,
-  onClick,
-  icon: Icon,
-  label,
-}: {
-  active: boolean;
-  onClick: () => void;
-  icon: typeof FileText;
-  label: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-sm font-medium transition-colors",
-        active
-          ? "border-brand bg-brand-soft text-brand"
-          : "border-border bg-surface text-muted hover:text-foreground",
+      ) : (
+        <div className="flex flex-col gap-2">
+          <label htmlFor="material-text" className="text-small font-medium text-foreground">
+            Notes
+          </label>
+          <textarea
+            id="material-text"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            rows={6}
+            disabled={busy}
+            className={cn(inputClass, inputBorder(!!error && !!title.trim() && !text.trim()), "h-auto py-3 disabled:opacity-60")}
+          />
+        </div>
       )}
-    >
-      <Icon className="h-4 w-4" />
-      {label}
-    </button>
+
+      {error && (
+        <p role="alert" className="text-small text-danger">
+          {error}
+        </p>
+      )}
+
+      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Button type="submit" aria-disabled={busy} aria-busy={busy}>
+          {busy ? "Adding…" : "Add material"}
+        </Button>
+        <p role="status" className="text-small text-muted">
+          {busy && "Reading the text and finding topics. Keep this page open."}
+        </p>
+      </div>
+    </form>
   );
 }

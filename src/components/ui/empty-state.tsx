@@ -12,11 +12,11 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center text-center py-12 px-6 rounded-2xl border border-dashed border-border">
+    <div className="flex flex-col items-start border-t border-border py-8">
       {icon && <div className="mb-3 text-muted">{icon}</div>}
-      <h3 className="text-base font-semibold text-foreground">{title}</h3>
+      <h3 className="text-title-3 text-foreground">{title}</h3>
       {description && (
-        <p className="text-sm text-muted mt-1 max-w-sm">{description}</p>
+        <p className="text-body text-muted mt-1 max-w-prose">{description}</p>
       )}
       {action && <div className="mt-4">{action}</div>}
     </div>

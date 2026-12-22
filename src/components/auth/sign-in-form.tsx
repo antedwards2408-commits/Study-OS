@@ -2,18 +2,18 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { TriangleAlert } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
-import { FormField } from "@/components/auth/form-field";
+import { FormError, FormField, authErrorMessage } from "@/components/auth/form-field";
 
-export function SignInForm() {
+export function SignInForm({ next = "/exam" }: { next?: string }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (loading) return;
     setError(null);
 
     const formData = new FormData(event.currentTarget);
@@ -21,51 +21,32 @@ export function SignInForm() {
     const password = String(formData.get("password") ?? "");
 
     setLoading(true);
-    const supabase = createClient();
-
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-
-    if (signInError) {
+    try {
+      const { error: signInError } = await createClient().auth.signInWithPassword({ email, password });
+      if (signInError) {
+        setLoading(false);
+        setError(authErrorMessage(signInError));
+        return;
+      }
+    } catch (thrown) {
       setLoading(false);
-      setError(signInError.message);
+      setError(authErrorMessage(thrown));
       return;
     }
 
-    router.push("/dashboard");
+    router.push(next);
     router.refresh();
   }
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      {error && (
-        <div className="flex items-start gap-2 rounded-xl bg-red-50 px-3.5 py-3 text-sm text-danger">
-          <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
+      {error && <FormError>{error}</FormError>}
 
-      <FormField
-        label="Email"
-        id="email"
-        type="email"
-        autoComplete="email"
-        placeholder="you@school.edu"
-        required
-      />
-      <FormField
-        label="Password"
-        id="password"
-        type="password"
-        autoComplete="current-password"
-        placeholder="Your password"
-        required
-      />
+      <FormField label="Email" id="email" type="email" autoComplete="email" required />
+      <FormField label="Password" id="password" type="password" autoComplete="current-password" required />
 
-      <Button type="submit" size="lg" disabled={loading} className="mt-2 w-full">
-        {loading ? "Signing in..." : "Sign in"}
+      <Button type="submit" aria-disabled={loading} aria-busy={loading} className="mt-2 w-full">
+        {loading ? "Signing in…" : "Sign in"}
       </Button>
     </form>
   );

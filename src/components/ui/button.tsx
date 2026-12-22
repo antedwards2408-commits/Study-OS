@@ -6,20 +6,21 @@ type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg";
 
 const variantClasses: Record<Variant, string> = {
-  primary: "bg-brand text-white hover:bg-brand-light shadow-sm",
-  secondary: "bg-surface text-foreground border border-border hover:bg-slate-50",
-  ghost: "text-foreground hover:bg-slate-100",
-  danger: "bg-danger text-white hover:bg-red-700",
+  primary: "bg-brand text-white hover:bg-brand-hover",
+  secondary: "bg-fill text-foreground hover:bg-fill-strong",
+  ghost: "text-foreground hover:bg-fill",
+  danger: "bg-danger-soft text-danger hover:bg-danger/15",
 };
 
 const sizeClasses: Record<Size, string> = {
-  sm: "px-3 py-1.5 text-sm rounded-lg gap-1.5",
-  md: "px-4 py-2 text-sm rounded-xl gap-2",
-  lg: "px-5 py-2.5 text-base rounded-xl gap-2",
+  // 36px high, with the tap area stretched to 44px on touch screens.
+  sm: "relative min-h-9 px-4 py-1.5 text-small gap-1.5 pointer-coarse:after:absolute pointer-coarse:after:-inset-y-1 pointer-coarse:after:inset-x-0",
+  md: "min-h-11 px-5 py-2 text-body gap-2",
+  lg: "min-h-13 px-7 py-3 text-body gap-2",
 };
 
 const base =
-  "inline-flex items-center justify-center font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none";
+  "press inline-flex items-center justify-center rounded-full font-medium disabled:opacity-50 disabled:pointer-events-none aria-disabled:opacity-50";
 
 interface CommonProps {
   variant?: Variant;

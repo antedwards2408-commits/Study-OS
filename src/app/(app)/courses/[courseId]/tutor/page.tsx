@@ -1,6 +1,5 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { Card, CardHeader } from "@/components/ui/card";
 import { ChatPanel, type ChatPanelMessage } from "@/components/tutor/chat-panel";
 
 export default async function CourseTutorPage({ params }: PageProps<"/courses/[courseId]/tutor">) {
@@ -33,17 +32,13 @@ export default async function CourseTutorPage({ params }: PageProps<"/courses/[c
   }));
 
   return (
-    <Card className="flex h-[75vh] flex-col">
-      <CardHeader
-        title="AI Tutor"
-        description={`Ask anything about ${course.name} - answers prioritize your uploaded materials across the whole course.`}
-      />
+    <div className="h-[calc(100dvh-21rem)] min-h-96 max-w-[720px]">
       <ChatPanel
         scope={{ type: "course", courseId }}
         initialMessages={initialMessages}
-        placeholder={`Ask a question about ${course.name}...`}
-        emptyHint={`Ask anything about ${course.name} - I'll pull from your uploaded materials first.`}
+        title="Tutor"
+        emptyHint={`Ask anything about ${course.name}. Answers draw on your materials first.`}
       />
-    </Card>
+    </div>
   );
 }

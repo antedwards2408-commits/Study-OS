@@ -1,12 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { ChoiceQuestion } from "@/components/ui/choice-list";
 import { ProgressBar } from "@/components/ui/progress-bar";
-import { cn } from "@/lib/utils";
 import { submitQuizAttempt } from "@/lib/actions/quizzes";
 
 export interface RunnerQuestion {
@@ -29,26 +27,24 @@ export function QuizRunner({
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const top = useRef<HTMLDivElement>(null);
 
   const total = questions.length;
   const current = questions[index];
   const isLast = index === total - 1;
-  const selected = answers[current.id];
   const answeredCount = Object.keys(answers).length;
+  const firstBlank = questions.findIndex((q) => answers[q.id] === undefined);
 
-  function selectChoice(choiceIndex: number) {
-    setAnswers((prev) => ({ ...prev, [current.id]: choiceIndex }));
-  }
-
-  function goNext() {
-    if (!isLast) setIndex((i) => i + 1);
-  }
-
-  function goPrev() {
-    if (index > 0) setIndex((i) => i - 1);
-  }
+  // Start each question at its beginning, for sight and screen readers alike.
+  const shown = useRef(0);
+  useEffect(() => {
+    if (shown.current === index) return;
+    shown.current = index;
+    top.current?.focus();
+  }, [index]);
 
   function handleSubmit() {
+    if (isPending) return;
     setError(null);
     startTransition(async () => {
       try {
@@ -58,65 +54,78 @@ export function QuizRunner({
         }));
         const { attemptId } = await submitQuizAttempt({ quizId, courseId, answers: payload });
         router.push(`/courses/${courseId}/quizzes/${quizId}/results/${attemptId}`);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to submit quiz.");
+      } catch {
+        setError("We couldn't submit your quiz. Your answers are still here, so try again.");
       }
     });
   }
 
   return (
-    <Card className="flex flex-col gap-5">
-      <div>
-        <div className="flex items-center justify-between text-xs text-muted mb-1.5">
-          <span>
-            Question {index + 1} of {total}
-          </span>
-          <span>
-            {answeredCount} of {total} answered
-          </span>
+    <div>
+      <div
+        ref={top}
+        tabIndex={-1}
+        role="group"
+        aria-label={`Question ${index + 1} of ${total}`}
+        className="scroll-mt-20 outline-none"
+      >
+        <div className="mb-2 flex items-baseline justify-between gap-4 text-small text-muted">
+          <p>
+            Question <span className="font-mono tabular-nums">{index + 1}</span> of{" "}
+            <span className="font-mono tabular-nums">{total}</span>
+          </p>
+          <p>
+            <span className="font-mono tabular-nums">{answeredCount}</span> answered
+          </p>
         </div>
-        <ProgressBar value={((index + 1) / total) * 100} />
-      </div>
-
-      <div>
-        <h3 className="text-base font-medium text-foreground">{current.question}</h3>
-        <div className="flex flex-col gap-2 mt-4">
-          {current.choices.map((choice, i) => (
-            <button
-              key={i}
-              type="button"
-              onClick={() => selectChoice(i)}
-              disabled={isPending}
-              className={cn(
-                "text-left px-4 py-2.5 rounded-xl border text-sm transition-colors disabled:opacity-60",
-                selected === i
-                  ? "border-brand bg-brand-soft text-brand font-medium"
-                  : "border-border hover:bg-slate-50 text-foreground",
-              )}
-            >
-              {choice}
-            </button>
-          ))}
+        <ProgressBar value={(answeredCount / total) * 100} label="Questions answered" />
+        <div className="mt-6">
+          <ChoiceQuestion
+            key={current.id}
+            question={current.question}
+            choices={current.choices}
+            selected={answers[current.id] ?? null}
+            onSelect={(choice) => setAnswers((prev) => ({ ...prev, [current.id]: choice }))}
+            disabled={isPending}
+          />
         </div>
       </div>
 
-      {error && <p className="text-sm text-danger">{error}</p>}
+      {isLast && firstBlank !== -1 && (
+        <p className="mt-6 text-small text-muted">
+          {total - answeredCount} not answered. Blank questions count as wrong.
+          {firstBlank !== index && (
+            <>
+              {" "}
+              <button
+                type="button"
+                onClick={() => setIndex(firstBlank)}
+                className="min-h-11 text-brand-text underline underline-offset-4"
+              >
+                Go to question {firstBlank + 1}
+              </button>
+            </>
+          )}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="mt-6 text-small text-danger">
+          {error}
+        </p>
+      )}
 
-      <div className="flex items-center justify-between pt-1">
-        <Button variant="secondary" size="sm" onClick={goPrev} disabled={index === 0 || isPending}>
-          <ChevronLeft className="h-4 w-4" /> Previous
+      <div className="mt-6 flex items-center justify-between gap-3">
+        <Button variant="secondary" onClick={() => setIndex(index - 1)} disabled={index === 0 || isPending}>
+          Previous
         </Button>
         {isLast ? (
-          <Button size="sm" onClick={handleSubmit} disabled={isPending}>
-            {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-            {isPending ? "Submitting..." : "Submit quiz"}
+          <Button onClick={handleSubmit} aria-disabled={isPending} aria-busy={isPending}>
+            {isPending ? "Submitting…" : "Submit quiz"}
           </Button>
         ) : (
-          <Button size="sm" onClick={goNext} disabled={isPending}>
-            Next <ChevronRight className="h-4 w-4" />
-          </Button>
+          <Button onClick={() => setIndex(index + 1)}>Next question</Button>
         )}
       </div>
-    </Card>
+    </div>
   );
 }

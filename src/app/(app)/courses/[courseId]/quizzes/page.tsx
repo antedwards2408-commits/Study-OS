@@ -1,18 +1,9 @@
-import { FileText, Layers, ListChecks } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { Card, CardHeader } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { RowLink, RowList, Section } from "@/components/ui/list";
 import { GenerateQuizForm } from "@/components/quizzes/generate-quiz-form";
-import type { MaterialStatus } from "@/types/database";
-
-function statusBadge(status: MaterialStatus) {
-  const tone =
-    status === "ready" ? "success" : status === "error" ? "danger" : status === "processing" ? "warning" : "neutral";
-  const label = status.charAt(0).toUpperCase() + status.slice(1);
-  return <Badge tone={tone}>{label}</Badge>;
-}
+import { MakeFromList } from "@/components/materials/make-from-list";
 
 export default async function QuizzesPage({ params }: PageProps<"/courses/[courseId]/quizzes">) {
   const { courseId } = await params;
@@ -64,79 +55,71 @@ export default async function QuizzesPage({ params }: PageProps<"/courses/[cours
 
   const materialTitleById = new Map(materialList.map((m) => [m.id, m.title]));
 
-  if (materialList.length === 0) {
+  if (materialList.length === 0 && quizList.length === 0) {
     return (
       <EmptyState
-        icon={<Layers className="h-6 w-6" />}
-        title="No materials yet"
-        description="Upload course material first, then come back here to generate a quiz."
-        action={<LinkButton href={`/courses/${courseId}/materials`}>Go to Materials</LinkButton>}
+        title="Add material first"
+        description="Quizzes are made from your own notes and PDFs."
+        action={<LinkButton href={`/courses/${courseId}/materials`}>Add material</LinkButton>}
       />
     );
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <Card>
-        <CardHeader title="Generate a quiz" description="Pick a ready material and generate a multiple-choice quiz." />
-        <div className="flex flex-col divide-y divide-border">
-          {materialList.map((material) => (
-            <div key={material.id} className="flex items-center justify-between gap-4 py-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <FileText className="h-4 w-4 text-muted shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-foreground truncate">{material.title}</p>
-                  <div className="mt-0.5">{statusBadge(material.status)}</div>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                {material.status === "ready" ? (
-                  <GenerateQuizForm materialId={material.id} courseId={courseId} />
-                ) : (
-                  <span className="text-xs text-muted">Not ready</span>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      </Card>
-
-      {quizList.length > 0 ? (
-        <Card>
-          <CardHeader title="Quizzes" description="Take a quiz or review past attempts." />
-          <div className="flex flex-col divide-y divide-border">
+    <div className="flex flex-col gap-12">
+      {quizList.length > 0 && (
+        <Section title="Quizzes" description="Open one to take it or see past attempts.">
+          <RowList>
             {quizList.map((quiz) => {
-              const attemptsForQuiz = attemptsByQuiz.get(quiz.id) ?? [];
-              const latest = attemptsForQuiz[0];
-              const materialTitle = quiz.material_id ? materialTitleById.get(quiz.material_id) : undefined;
+              const latest = attemptsByQuiz.get(quiz.id)?.[0];
+              const count = questionCountByQuiz.get(quiz.id) ?? 0;
+              const source = quiz.material_id ? materialTitleById.get(quiz.material_id) : undefined;
               return (
-                <div key={quiz.id} className="flex items-center justify-between gap-4 py-3">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">{quiz.title}</p>
-                    <p className="text-xs text-muted mt-0.5">
-                      {questionCountByQuiz.get(quiz.id) ?? 0} questions
-                      {materialTitle ? ` • from ${materialTitle}` : ""}
-                      {latest ? ` • last score ${latest.score}/${latest.total}` : ""}
-                    </p>
-                  </div>
-                  <LinkButton
-                    href={`/courses/${courseId}/quizzes/${quiz.id}`}
-                    size="sm"
-                    variant={attemptsForQuiz.length > 0 ? "secondary" : "primary"}
-                  >
-                    {attemptsForQuiz.length > 0 ? "Retake" : "Take quiz"}
-                  </LinkButton>
-                </div>
+                <RowLink
+                  key={quiz.id}
+                  href={`/courses/${courseId}/quizzes/${quiz.id}`}
+                  title={quiz.title}
+                  meta={`${count} ${count === 1 ? "question" : "questions"}${source ? `, from ${source}` : ""}`}
+                  trailing={
+                    latest ? (
+                      <span className="text-right text-small text-muted">
+                        Last score{" "}
+                        <span className="font-mono tabular-nums text-foreground">
+                          {latest.score}/{latest.total}
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="text-small text-muted">New</span>
+                    )
+                  }
+                />
               );
             })}
-          </div>
-        </Card>
-      ) : (
-        <EmptyState
-          icon={<ListChecks className="h-6 w-6" />}
-          title="No quizzes yet"
-          description="Generate a quiz from one of your ready materials above to get started."
-        />
+          </RowList>
+        </Section>
+      )}
+
+      {materialList.length > 0 && (
+        <Section
+          title="Make a quiz"
+          description="AI writes multiple-choice questions from your text. Check any that look wrong against it."
+        >
+          <MakeFromList
+            rows={materialList.map((material) => ({
+              id: material.id,
+              title: material.title,
+              status: material.status,
+              actions: (
+                <GenerateQuizForm
+                  materialId={material.id}
+                  courseId={courseId}
+                  title={material.title}
+                  label="Make quiz"
+                />
+              ),
+            }))}
+          />
+        </Section>
       )}
     </div>
   );

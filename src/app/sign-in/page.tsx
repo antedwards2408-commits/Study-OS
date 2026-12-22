@@ -1,28 +1,30 @@
-import Link from "next/link";
 import type { Metadata } from "next";
-import { AuthShell } from "@/components/auth/auth-shell";
+import { AuthLink, AuthShell } from "@/components/auth/auth-shell";
 import { SignInForm } from "@/components/auth/sign-in-form";
+import { safeNext } from "@/lib/safe-next";
 
 export const metadata: Metadata = {
   title: "Sign in - StudyOS",
-  description: "Sign in to your StudyOS account to continue your study loop.",
+  description: "Sign in to StudyOS to continue your NCLEX-RN preparation.",
 };
 
-export default function SignInPage() {
+export default async function SignInPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string | string[] }>;
+}) {
+  const next = safeNext((await searchParams).next);
   return (
     <AuthShell
-      title="Welcome back"
-      description="Sign in to pick up right where you left off."
+      title="Sign in"
+      description="Your plan and progress are saved in your account."
       footer={
         <>
-          New to StudyOS?{" "}
-          <Link href="/sign-up" className="font-medium text-brand hover:text-brand-light">
-            Create an account
-          </Link>
+          New here? <AuthLink href={`/sign-up?next=${encodeURIComponent(next)}`}>Create an account</AuthLink>
         </>
       }
     >
-      <SignInForm />
+      <SignInForm next={next} />
     </AuthShell>
   );
 }

@@ -1,10 +1,8 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { Card, CardHeader } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
-import { ProgressBar } from "@/components/ui/progress-bar";
-import { cn } from "@/lib/utils";
+import { MarkedQuestion } from "@/components/ui/choice-list";
+import { RowLink, RowList, Section } from "@/components/ui/list";
 
 export default async function QuizResultsPage({
   params,
@@ -45,7 +43,7 @@ export default async function QuizResultsPage({
         id: answer.id,
         selectedIndex: answer.selected_index,
         isCorrect: answer.is_correct,
-        topicName: answer.topic_id ? topicNameById.get(answer.topic_id) ?? null : null,
+        topicId: answer.topic_id,
         question: question.question,
         choices: question.choices,
         correctIndex: question.correct_index,
@@ -56,83 +54,69 @@ export default async function QuizResultsPage({
     .filter((r): r is NonNullable<typeof r> => r !== null)
     .sort((a, b) => a.orderIndex - b.orderIndex);
 
-  const missedTopics = [
-    ...new Set(rows.filter((r) => !r.isCorrect && r.topicName).map((r) => r.topicName as string)),
-  ];
+  // Topics behind the missed questions, most misses first.
+  const missesByTopic = new Map<string, number>();
+  for (const row of rows) {
+    if (!row.isCorrect && row.topicId && topicNameById.has(row.topicId)) {
+      missesByTopic.set(row.topicId, (missesByTopic.get(row.topicId) ?? 0) + 1);
+    }
+  }
+  const missedTopics = [...missesByTopic].sort((a, b) => b[1] - a[1]);
 
   const percent = attempt.total > 0 ? Math.round((attempt.score / attempt.total) * 100) : 0;
-  const tone = percent >= 75 ? "success" : percent >= 55 ? "warning" : "danger";
+  const quizHref = `/courses/${courseId}/quizzes/${quizId}`;
 
   return (
-    <div className="flex flex-col gap-6">
-      <Card>
-        <CardHeader title={quiz.title} description="Quiz results" />
-        <div className="flex items-center gap-6">
-          <div>
-            <p className="text-3xl font-semibold text-foreground">
-              {attempt.score}/{attempt.total}
-            </p>
-            <p className="text-sm text-muted">{percent}% correct</p>
-          </div>
-          <ProgressBar value={percent} tone={tone} className="flex-1" />
-        </div>
-
-        {missedTopics.length > 0 && (
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <span className="text-sm text-muted">Topics to review:</span>
-            {missedTopics.map((topic) => (
-              <Badge key={topic} tone="warning">
-                {topic}
-              </Badge>
-            ))}
-          </div>
-        )}
-
-        <div className="mt-5 flex gap-2">
-          <LinkButton href={`/courses/${courseId}/quizzes/${quizId}`} variant="secondary" size="sm">
-            Retake quiz
-          </LinkButton>
-          <LinkButton href={`/courses/${courseId}/quizzes`} variant="ghost" size="sm">
-            Back to quizzes
+    <div className="flex max-w-[720px] flex-col gap-12">
+      <div>
+        <h2 className="text-title-3 wrap-anywhere text-foreground">{quiz.title}</h2>
+        <p className="mt-4 font-mono text-metric tabular-nums text-foreground">
+          {attempt.score}/{attempt.total}
+        </p>
+        <p className="mt-2 text-body text-muted">
+          <span className="font-mono tabular-nums">{percent}%</span> correct
+        </p>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <LinkButton href={quizHref}>Retake quiz</LinkButton>
+          <LinkButton href={`/courses/${courseId}/quizzes`} variant="secondary">
+            All quizzes
           </LinkButton>
         </div>
-      </Card>
-
-      <div className="flex flex-col gap-3">
-        {rows.map((row, i) => (
-          <Card key={row.id} className={cn("border-l-4", row.isCorrect ? "border-l-success" : "border-l-danger")}>
-            <div className="flex items-start justify-between gap-3">
-              <p className="text-sm font-medium text-foreground">
-                {i + 1}. {row.question}
-              </p>
-              {row.isCorrect ? <Badge tone="success">Correct</Badge> : <Badge tone="danger">Missed</Badge>}
-            </div>
-            <div className="mt-3 flex flex-col gap-1.5">
-              {row.choices.map((choice, ci) => (
-                <div
-                  key={ci}
-                  className={cn(
-                    "px-3 py-1.5 rounded-lg border text-sm",
-                    ci === row.correctIndex
-                      ? "border-success bg-green-50 text-success font-medium"
-                      : ci === row.selectedIndex
-                        ? "border-danger bg-red-50 text-danger"
-                        : "border-border text-muted",
-                  )}
-                >
-                  {choice}
-                </div>
-              ))}
-            </div>
-            {row.explanation && <p className="mt-3 text-sm text-muted">{row.explanation}</p>}
-            {row.topicName && (
-              <Badge tone="brand" className="mt-2">
-                {row.topicName}
-              </Badge>
-            )}
-          </Card>
-        ))}
       </div>
+
+      {missedTopics.length > 0 && (
+        <Section title="Practice what you missed">
+          <RowList>
+            {missedTopics.map(([topicId, misses]) => (
+              <RowLink
+                key={topicId}
+                href={`/courses/${courseId}/practice/${topicId}`}
+                title={topicNameById.get(topicId) as string}
+                meta={`${misses} missed`}
+              />
+            ))}
+          </RowList>
+        </Section>
+      )}
+
+      {rows.length > 0 && (
+        <Section title="Questions">
+          <ol className="divide-y divide-border border-y border-border">
+            {rows.map((row, i) => (
+              <MarkedQuestion
+                key={row.id}
+                number={i + 1}
+                question={row.question}
+                choices={row.choices}
+                selected={row.selectedIndex}
+                correct={row.correctIndex}
+                explanation={row.explanation}
+                topic={row.topicId ? topicNameById.get(row.topicId) : undefined}
+              />
+            ))}
+          </ol>
+        </Section>
+      )}
     </div>
   );
 }

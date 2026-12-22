@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { GraduationCap } from "lucide-react";
 
+/** Page for signing in or up: brand bar, one narrow column, nothing else to click. */
 export function AuthShell({
   title,
   description,
@@ -9,40 +9,43 @@ export function AuthShell({
   footer,
 }: {
   title: string;
-  description: string;
-  children: ReactNode;
+  description: ReactNode;
+  children?: ReactNode;
   footer: ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <div
-        aria-hidden
-        className="pointer-events-none fixed -top-32 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-brand-soft blur-3xl"
-      />
-
-      <div className="relative flex flex-1 flex-col items-center justify-center px-4 py-12">
-        <Link href="/" className="mb-8 flex items-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-white">
-            <GraduationCap className="h-5 w-5" />
-          </div>
-          <span className="text-lg font-semibold tracking-tight text-foreground">
-            StudyOS
-          </span>
-        </Link>
-
-        <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-8 shadow-sm">
-          <div className="mb-6 text-center">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-              {title}
-            </h1>
-            <p className="mt-2 text-sm text-muted">{description}</p>
-          </div>
-
-          {children}
-        </div>
-
-        <p className="mt-6 text-center text-sm text-muted">{footer}</p>
-      </div>
+    <div className="flex min-h-dvh flex-col">
+      <BrandBar />
+      <main className="mx-auto w-full max-w-[416px] flex-1 px-4 pt-8 pb-16 md:pt-24">
+        <h1 className="text-title-1 text-foreground">{title}</h1>
+        <p className="mt-2 text-body wrap-anywhere text-muted">{description}</p>
+        {children && <div className="mt-8">{children}</div>}
+        <p className="mt-6 text-body text-muted">{footer}</p>
+      </main>
     </div>
+  );
+}
+
+/** Link inside the footer sentence. */
+export function AuthLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="text-brand-text underline underline-offset-4">
+      {children}
+    </Link>
+  );
+}
+
+/** The StudyOS name alone, for pages where site navigation would distract. */
+export function BrandBar() {
+  return (
+    <header className="page flex h-14 items-center">
+      <Link
+        href="/"
+        aria-label="StudyOS home"
+        className="flex min-h-11 items-center text-title-3 text-foreground"
+      >
+        StudyOS
+      </Link>
+    </header>
   );
 }

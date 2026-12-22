@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -13,10 +13,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "StudyOS - Turn your coursework into your personal study system",
-  description:
-    "Upload your notes and materials, then ask questions, generate flashcards and quizzes, and track your mastery topic by topic.",
+  title: "StudyOS",
+  description: "NCLEX-RN practice and a daily study plan for internationally educated nurses.",
 };
+
+// "cover" exposes the safe-area insets the bottom bar pads for.
+export const viewport: Viewport = { viewportFit: "cover", themeColor: "#fafafa" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

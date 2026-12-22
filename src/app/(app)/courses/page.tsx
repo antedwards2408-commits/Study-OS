@@ -1,8 +1,10 @@
-import { BookOpen } from "lucide-react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { EmptyState } from "@/components/ui/empty-state";
-import { CourseCard } from "@/components/courses/course-card";
 import { CreateCourseButton } from "@/components/courses/create-course-button";
+import { DeleteCourseButton } from "@/components/courses/delete-course-button";
+import { MasteryMeter } from "@/components/course/topic-list";
+import { RowList } from "@/components/ui/list";
 
 export default async function CoursesPage() {
   const supabase = await createClient();
@@ -36,47 +38,48 @@ export default async function CoursesPage() {
   const courseList = courses ?? [];
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-4">
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">
-            Your courses
-          </h1>
-          <p className="text-sm text-muted mt-0.5">
-            Organize materials, flashcards, and quizzes by course.
-          </p>
+          <h1 className="text-title-1 text-foreground">Courses</h1>
+          <p className="mt-2 text-body text-muted">Your own notes and PDFs, one course per subject.</p>
         </div>
         {courseList.length > 0 && <CreateCourseButton />}
       </div>
 
       {courseList.length === 0 ? (
         <EmptyState
-          icon={<BookOpen className="h-10 w-10" />}
-          title="Create your first course"
-          description="Courses are where everything lives. Add one for each class - AP Biology, Calculus, Economics - then upload materials, ask AI questions, and build flashcards and quizzes from them."
-          action={
-            <CreateCourseButton label="Create your first course" size="lg" />
-          }
+          title="No courses yet"
+          description="Make a course for a subject, such as pharmacology, and add your notes or PDFs. You can then ask questions about them and turn them into flashcards and quizzes."
+          action={<CreateCourseButton label="Create a course" />}
         />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <RowList>
           {courseList.map((course) => {
             const totals = masteryTotals.get(course.id);
-            const averageMastery = totals
-              ? Math.round(totals.sum / totals.count)
-              : null;
+            const count = materialCounts.get(course.id) ?? 0;
             return (
-              <CourseCard
-                key={course.id}
-                id={course.id}
-                name={course.name}
-                subject={course.subject}
-                materialCount={materialCounts.get(course.id) ?? 0}
-                averageMastery={averageMastery}
-              />
+              <li key={course.id} className="flex items-center gap-2 md:gap-4">
+                <Link
+                  href={`/courses/${course.id}`}
+                  className="press group grid min-w-0 flex-1 gap-x-6 gap-y-3 py-4 md:grid-cols-[minmax(0,1fr)_minmax(0,14rem)] md:items-center"
+                >
+                  <span className="min-w-0">
+                    <span className="line-clamp-2 text-title-3 wrap-anywhere text-foreground group-hover:text-brand-text">
+                      {course.name}
+                    </span>
+                    <span className="mt-1 block text-small text-muted">
+                      {course.subject && `${course.subject}, `}
+                      {count} {count === 1 ? "material" : "materials"}
+                    </span>
+                  </span>
+                  <MasteryMeter value={totals ? totals.sum / totals.count : null} name={course.name} />
+                </Link>
+                <DeleteCourseButton courseId={course.id} courseName={course.name} />
+              </li>
             );
           })}
-        </div>
+        </RowList>
       )}
     </div>
   );
