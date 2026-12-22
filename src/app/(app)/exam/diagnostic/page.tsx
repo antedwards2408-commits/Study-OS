@@ -34,7 +34,7 @@ export default function DiagnosticIntroPage() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <div>
-        <p className="text-sm font-medium text-brand">NCLEX-RN</p>
+        <p className="text-sm font-medium text-brand-text">NCLEX-RN</p>
         <h1 className="mt-1 text-2xl font-semibold text-foreground">Diagnostic test</h1>
         <p className="mt-2 text-sm text-muted">
           A baseline across every NCLEX-RN client-need category. Your results estimate your current
@@ -47,7 +47,7 @@ export default function DiagnosticIntroPage() {
         <ul className="grid gap-4 sm:grid-cols-2">
           {POINTS.map(({ icon: Icon, title, body }) => (
             <li key={title} className="flex gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-text">
                 <Icon className="h-4 w-4" aria-hidden />
               </span>
               <div>

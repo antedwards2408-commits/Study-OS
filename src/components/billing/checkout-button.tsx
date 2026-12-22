@@ -110,7 +110,7 @@ export function CheckoutButton({
       </Button>
       <div aria-live="polite">
         {status.kind === "soon" && (
-          <p className="rounded-xl bg-brand-soft px-3 py-2 text-sm text-brand">
+          <p className="rounded-xl bg-brand-soft px-3 py-2 text-sm text-brand-text">
             Payments are launching soon. Keep practicing on the free plan -
             we&apos;ll let you know the moment passes are available.
           </p>

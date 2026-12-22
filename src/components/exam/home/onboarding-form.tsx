@@ -40,12 +40,12 @@ function useBrowserTimeZone(): string {
 }
 
 const inputClass =
-  "w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-brand";
+  "h-12 w-full scroll-mt-24 rounded-xl border border-border-control bg-surface px-4 text-body text-foreground";
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={id} className="text-xs text-danger mt-1">
+    <p id={id} className="mt-2 text-small text-danger">
       {message}
     </p>
   );
@@ -79,13 +79,13 @@ export function OnboardingForm({
     <form
       key={state.submission ?? 0}
       action={formAction}
-      className={cn("flex flex-col", compact ? "gap-4" : "gap-5")}
+      className={"flex flex-col gap-6"}
       noValidate
     >
       <input type="hidden" name="timeZone" value={timeZone} />
-      <div className={cn("grid gap-4", compact && "sm:grid-cols-3")}>
+      <div className={cn("grid gap-6", compact && "sm:grid-cols-3")}>
         <div>
-          <label htmlFor="examDate" className="block text-sm font-medium text-foreground mb-1">
+          <label htmlFor="examDate" className="mb-2 block text-small font-medium text-foreground">
             Exam date
           </label>
           <input
@@ -100,14 +100,14 @@ export function OnboardingForm({
           {errors.examDate ? (
             <FieldError id="examDate-error" message={errors.examDate} />
           ) : (
-            <p id="examDate-hint" className="text-xs text-muted mt-1">
-              Not booked yet? Leave it blank — you can add it later.
+            <p id="examDate-hint" className="mt-2 text-small text-muted">
+              Not booked yet? Leave it blank and add it later.
             </p>
           )}
         </div>
 
         <div>
-          <label htmlFor="minutesPerDay" className="block text-sm font-medium text-foreground mb-1">
+          <label htmlFor="minutesPerDay" className="mb-2 block text-small font-medium text-foreground">
             Minutes per day
           </label>
           <input
@@ -133,7 +133,7 @@ export function OnboardingForm({
         </div>
 
         <div>
-          <label htmlFor="countryCode" className="block text-sm font-medium text-foreground mb-1">
+          <label htmlFor="countryCode" className="mb-2 block text-small font-medium text-foreground">
             Country you&apos;re studying from
           </label>
           <select
@@ -159,10 +159,10 @@ export function OnboardingForm({
       </div>
 
       <div className="flex items-center gap-3">
-        <Button type="submit" size={compact ? "sm" : "md"} disabled={pending}>
+        <Button type="submit" size={compact ? "md" : "lg"} variant={compact ? "secondary" : "primary"} disabled={pending}>
           {pending ? "Saving..." : submitLabel}
         </Button>
-        <span aria-live="polite" className="text-sm">
+        <span aria-live="polite" className="text-small">
           {state.status === "success" && <span className="text-success">Saved</span>}
           {state.status === "error" && <span className="text-danger">{state.message}</span>}
         </span>

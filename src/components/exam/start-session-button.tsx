@@ -90,7 +90,7 @@ export function StartSessionButton({
         {children ?? label ?? "Start"}
       </Button>
       {error && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="max-w-40 text-small text-danger">
           {error}
         </p>
       )}

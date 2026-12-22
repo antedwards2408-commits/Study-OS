@@ -165,7 +165,7 @@ export default async function CourseOverviewPage(
             action={
               <Link
                 href={`/courses/${courseId}/materials`}
-                className="text-sm font-medium text-brand hover:underline"
+                className="text-sm font-medium text-brand-text hover:underline"
               >
                 View all
               </Link>
@@ -184,7 +184,7 @@ export default async function CourseOverviewPage(
             action={
               <Link
                 href={`/courses/${courseId}/quizzes`}
-                className="text-sm font-medium text-brand hover:underline"
+                className="text-sm font-medium text-brand-text hover:underline"
               >
                 View all
               </Link>

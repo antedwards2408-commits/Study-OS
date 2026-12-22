@@ -76,7 +76,7 @@ export function FlashcardStudySession({
     const pct = total > 0 ? Math.round((known / total) * 100) : 0;
     return (
       <Card className="flex flex-col items-center text-center gap-4 py-10">
-        <Sparkles className="h-8 w-8 text-brand" />
+        <Sparkles className="h-8 w-8 text-brand-text" />
         <div>
           <h3 className="text-lg font-semibold text-foreground">Session complete</h3>
           <p className="text-sm text-muted mt-1">

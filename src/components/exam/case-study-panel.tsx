@@ -72,7 +72,7 @@ export function CaseStudyPanel({ scenario, position, total, className }: CaseStu
     >
       {/* Header — a toggle on mobile, a plain heading on desktop */}
       <div className="flex items-center gap-3 border-b border-border px-4 py-3">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand-text">
           <ClipboardList aria-hidden className="size-4" />
         </span>
         <div className="min-w-0 flex-1">
@@ -151,7 +151,7 @@ export function CaseStudyPanel({ scenario, position, total, className }: CaseStu
                     className={cn(
                       "relative shrink-0 whitespace-nowrap rounded-t-lg px-3 pb-2.5 pt-2 text-sm font-medium transition-colors",
                       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand",
-                      selected ? "text-brand" : "text-muted hover:text-foreground",
+                      selected ? "text-brand-text" : "text-muted hover:text-foreground",
                     )}
                   >
                     {t.title}

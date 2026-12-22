@@ -16,7 +16,7 @@ export function SectionHeading({
   const centered = align === "center";
   return (
     <div data-reveal className={centered ? "mx-auto max-w-2xl text-center" : "max-w-2xl"}>
-      <p className="text-sm font-semibold uppercase tracking-wider text-brand">
+      <p className="text-sm font-semibold uppercase tracking-wider text-brand-text">
         {eyebrow}
       </p>
       <h2

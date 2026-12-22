@@ -1,6 +1,6 @@
 # StudyOS design contract
 
-**Status: awaiting approval.** Section 2 has one open choice (A or B). Once approved, every UI change follows this file. If a screen needs something that isn't here, change this file first.
+**Status: approved, option A.** Every UI change follows this file. If a screen needs something that isn't here, change this file first.
 
 **Product:** StudyOS, a calm, focused NCLEX-RN study workspace for internationally educated nurses. Many study on a phone between shifts, in their second or third language. Clarity beats cleverness.
 
@@ -24,7 +24,7 @@
 
 ## 2. Foundations
 
-### Choose one: palette and type
+### Palette and type (A was chosen; B is kept for the record)
 
 | | **A. Clear** (recommended) | **B. Editorial** |
 |---|---|---|
@@ -45,7 +45,8 @@ Recommendation: **A**. It is closest to the brief, loads nothing new, and a sans
 |---|---|---|---|
 | `--background` | `#fafafa` | Page canvas | |
 | `--surface` | `#ffffff` | Cards, sheets, inputs | |
-| `--surface-sunken` | `#f5f5f7` | Hover fills, progress tracks, alternate bands | |
+| `--surface-sunken` | `#f5f5f7` | Neutral badges, alternate bands | |
+| `--fill` / `--fill-strong` | ink at 6% / 10% | Secondary buttons, active nav / their hover, progress tracks. Sunken grey is invisible on the canvas | |
 | `--foreground` | `#0a0a0a` | Text | 19:1 |
 | `--muted` | `#6e6e73` | Secondary text | 5.1:1 |
 | `--border` | `#e5e5e7` | Hairlines; decorative only | 1.3:1 |
@@ -70,6 +71,7 @@ Rules:
 | Token | Size / line | Weight | Tracking | Use |
 |---|---|---|---|---|
 | `display` | clamp(40px, 6vw, 72px) / 1.04 | 600 | -0.04em | Landing headline only |
+| `metric` | 56 / 56, mono | 600 | -0.06em | The one large number on a screen |
 | `title-1` | clamp(28px, 4vw, 40px) / 1.1 | 600 | -0.03em | Page title |
 | `title-2` | 24 / 32 | 600 | -0.02em | Section |
 | `title-3` | 17 / 24 | 600 | -0.01em | Card or group |
@@ -103,9 +105,9 @@ Rules:
 
 | Component | Rule |
 |---|---|
-| `Button` | Pill. `sm` 36px, `md` 44px, `lg` 52px high; `sm` gets a 44px hit area on touch. Primary = accent fill, secondary = sunken fill, ghost = text, danger = red text until the confirm step |
-| `Card` | Surface, hairline, 16px radius, 24px padding, no shadow. Never a card inside a card |
-| `ProgressBar` | 4px, sunken track, one fill colour. Animates `transform: scaleX`, not `width` |
+| `Button` | Pill. `sm` 36px, `md` 44px, `lg` 52px high; `sm` gets a 44px hit area on touch. Primary = accent fill, secondary = `--fill`, ghost = text, danger = red text until the confirm step |
+| `Card` | Surface, hairline, 16px radius, 24px padding (16px under 640px), no shadow. Never a card inside a card |
+| `ProgressBar` | 4px, `--fill-strong` track, one fill colour. Animates `transform: scaleX`, not `width` |
 | `Badge` | Soft tint with matching text, 12px |
 | `EmptyState` | Left-aligned, no dashed box: what belongs here, and one action |
 | Inputs | 48px high, 16px text (stops iOS zoom), visible label, error text below |

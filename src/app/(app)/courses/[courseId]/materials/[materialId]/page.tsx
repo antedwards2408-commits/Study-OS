@@ -65,7 +65,7 @@ export default async function MaterialDetailPage({
             href={pdfUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-brand hover:text-brand-light"
+            className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-brand-text hover:text-brand-light"
           >
             View original PDF <ExternalLink className="h-3.5 w-3.5" />
           </a>

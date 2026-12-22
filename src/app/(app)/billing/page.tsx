@@ -60,7 +60,7 @@ export default async function BillingPage() {
         {access.isPaid ? (
           <div className="flex flex-col gap-4">
             <div className="flex items-start gap-3 rounded-xl bg-slate-50 p-4">
-              <CalendarClock className="mt-0.5 h-5 w-5 shrink-0 text-brand" aria-hidden />
+              <CalendarClock className="mt-0.5 h-5 w-5 shrink-0 text-brand-text" aria-hidden />
               <div className="text-sm">
                 <p className="font-medium text-foreground">{planName(access.plan)}</p>
                 {access.endsAt ? (

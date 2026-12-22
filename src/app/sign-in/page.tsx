@@ -26,7 +26,7 @@ function render(next: string) {
       footer={
         <>
           New to StudyOS?{" "}
-          <Link href={`/sign-up?next=${encodeURIComponent(next)}`} className="font-medium text-brand hover:text-brand-light">
+          <Link href={`/sign-up?next=${encodeURIComponent(next)}`} className="font-medium text-brand-text hover:text-brand-light">
             Create an account
           </Link>
         </>

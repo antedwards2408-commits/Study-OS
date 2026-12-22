@@ -13,7 +13,7 @@ export function StatCard({
 }) {
   return (
     <div className="rounded-2xl border border-border bg-surface p-4 flex items-center gap-3">
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-text">
         {icon}
       </div>
       <div className="min-w-0">

@@ -18,7 +18,7 @@ export function ContinueStudyingCard({
           <PlayCircle className="h-5 w-5" />
         </div>
         <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-wide text-brand">
+          <p className="text-xs font-medium uppercase tracking-wide text-brand-text">
             Continue studying
           </p>
           <p className="mt-0.5 truncate text-base font-semibold text-foreground">

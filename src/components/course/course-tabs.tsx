@@ -30,7 +30,7 @@ export function CourseTabs({ courseId }: { courseId: string }) {
               className={cn(
                 "px-3.5 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors whitespace-nowrap",
                 active
-                  ? "border-brand text-brand"
+                  ? "border-brand text-brand-text"
                   : "border-transparent text-muted hover:text-foreground",
               )}
             >

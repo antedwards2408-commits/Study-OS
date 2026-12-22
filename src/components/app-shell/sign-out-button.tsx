@@ -19,10 +19,11 @@ export function SignOutButton({ className }: { className?: string }) {
 
   return (
     <button
+      type="button"
       onClick={handleSignOut}
       disabled={loading}
       className={cn(
-        "text-sm text-muted hover:text-foreground transition-colors disabled:opacity-50",
+        "press text-small text-muted hover:text-foreground disabled:opacity-50",
         className,
       )}
     >

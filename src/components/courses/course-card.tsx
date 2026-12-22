@@ -27,7 +27,7 @@ export function CourseCard({
       />
       <Link href={`/courses/${id}`} className="flex flex-col gap-4 p-5">
         <div className="flex items-start gap-3 pr-8">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-text">
             <BookOpen className="h-5 w-5" />
           </div>
           <div className="min-w-0">

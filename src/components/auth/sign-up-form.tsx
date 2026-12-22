@@ -61,7 +61,7 @@ export function SignUpForm({ next = "/exam" }: { next?: string }) {
   if (checkEmail) {
     return (
       <div className="flex flex-col items-center gap-3 text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft text-brand">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft text-brand-text">
           <MailCheck className="h-6 w-6" />
         </div>
         <p className="text-sm text-foreground">

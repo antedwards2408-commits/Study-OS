@@ -21,7 +21,7 @@ export default async function CheckoutSuccessPage() {
   if (!auth.user) {
     return (
       <Shell>
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-soft text-brand">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-soft text-brand-text">
           <LogIn className="h-7 w-7" aria-hidden />
         </div>
         <h1 className="mt-5 text-2xl font-semibold tracking-tight text-foreground">

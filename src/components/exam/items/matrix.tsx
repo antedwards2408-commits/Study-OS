@@ -165,7 +165,7 @@ export function MatrixItem({ question, value, onChange, disabled, reveal }: Matr
                           "grid size-5 shrink-0 place-items-center border-2 transition-colors",
                           multiple ? "rounded-md" : "rounded-full",
                           isSelected ? "border-current" : "border-slate-300 bg-surface",
-                          state === "selected" && "text-brand",
+                          state === "selected" && "text-brand-text",
                           state === "correct" && "text-success",
                           state === "incorrect" && "text-danger",
                           state === "missed" && "border-success border-dashed",

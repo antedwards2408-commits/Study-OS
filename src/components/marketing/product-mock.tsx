@@ -203,7 +203,7 @@ export function ProductMock() {
                 {/* Question card */}
                 <div className="relative overflow-hidden rounded-2xl border border-border bg-white p-4">
                   <div className="flex items-center justify-between">
-                    <span className="rounded-md bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand">
+                    <span className="rounded-md bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-text">
                       Select all that apply
                     </span>
                     <span className="text-[10px] text-muted tabular-nums">

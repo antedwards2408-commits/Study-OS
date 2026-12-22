@@ -21,7 +21,7 @@ const ICONS: Record<ActivityKind, LucideIcon> = {
 };
 
 const ICON_TONES: Record<ActivityKind, string> = {
-  quiz: "text-brand bg-brand-soft",
+  quiz: "text-brand-text bg-brand-soft",
   practice: "text-warning bg-amber-50",
   flashcard: "text-success bg-green-50",
   material: "text-muted bg-slate-100",

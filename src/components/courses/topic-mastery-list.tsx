@@ -47,7 +47,7 @@ export function TopicMasteryList({
               <div className="text-sm font-medium text-muted w-10 text-right shrink-0">
                 {started ? `${topic.mastery}%` : "--"}
               </div>
-              <ChevronRight className="h-4 w-4 text-muted group-hover:text-brand shrink-0" />
+              <ChevronRight className="h-4 w-4 text-muted group-hover:text-brand-text shrink-0" />
             </Link>
           </li>
         );

@@ -53,7 +53,7 @@ export default async function QuizPage({ params }: PageProps<"/courses/[courseId
               <Link
                 key={attempt.id}
                 href={`/courses/${courseId}/quizzes/${quizId}/results/${attempt.id}`}
-                className="flex items-center justify-between py-2.5 text-sm text-foreground hover:text-brand"
+                className="flex items-center justify-between py-2.5 text-sm text-foreground hover:text-brand-text"
               >
                 <span className="text-muted">
                   {attempt.completed_at ? new Date(attempt.completed_at).toLocaleString() : "In progress"}

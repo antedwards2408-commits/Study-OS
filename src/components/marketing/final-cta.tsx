@@ -14,7 +14,7 @@ export function FinalCta() {
       </div>
       <div className="mx-auto grid max-w-6xl gap-10 px-4 md:px-8 lg:grid-cols-2 lg:items-center">
         <div data-reveal className="text-center lg:text-left">
-          <p className="text-sm font-semibold uppercase tracking-wider text-brand">
+          <p className="text-sm font-semibold uppercase tracking-wider text-brand-text">
             Get early access
           </p>
           <h2
@@ -29,7 +29,7 @@ export function FinalCta() {
           </p>
           <p className="mt-6 text-sm text-muted">
             Prefer to start now?{" "}
-            <Link href="/sign-up" className="font-medium text-brand hover:underline">
+            <Link href="/sign-up" className="font-medium text-brand-text hover:underline">
               Create a free account
             </Link>
           </p>

@@ -90,7 +90,7 @@ export function QuizRunner({
               className={cn(
                 "text-left px-4 py-2.5 rounded-xl border text-sm transition-colors disabled:opacity-60",
                 selected === i
-                  ? "border-brand bg-brand-soft text-brand font-medium"
+                  ? "border-brand bg-brand-soft text-brand-text font-medium"
                   : "border-border hover:bg-slate-50 text-foreground",
               )}
             >

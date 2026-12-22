@@ -574,7 +574,7 @@ export function SessionRunner({
       <div className="flex flex-col gap-5">
         {header}
         <Card className="flex flex-col items-center gap-3 py-12 text-center">
-          <Loader2 className="h-6 w-6 animate-spin text-brand" aria-hidden />
+          <Loader2 className="h-6 w-6 animate-spin text-brand-text" aria-hidden />
           <p className="text-sm font-medium text-foreground">
             {timeUp ? "Time is up. Scoring your exam…" : "Scoring your session…"}
           </p>
@@ -606,14 +606,14 @@ export function SessionRunner({
       {!question ? (
         phase === "error" ? null : (
           <Card className="flex flex-col items-center gap-3 py-12 text-center">
-            <Loader2 className="h-6 w-6 animate-spin text-brand" aria-hidden />
+            <Loader2 className="h-6 w-6 animate-spin text-brand-text" aria-hidden />
             <p className="text-sm text-muted">Loading question…</p>
           </Card>
         )
       ) : (
         <div className={cn("grid gap-5", item?.caseStudy && "lg:grid-cols-2 lg:items-start")}>
           {item?.caseStudy && (
-            <div className="lg:sticky lg:top-4">
+            <div className="lg:sticky lg:top-18">
               <CaseStudyPanel
                 scenario={item.caseStudy.scenario}
                 position={item.caseStudy.position ?? question.case_position ?? undefined}

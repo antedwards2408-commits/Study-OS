@@ -37,7 +37,7 @@ export function ResultsSummary({
 
         {mastery !== null && (
           <div className="flex items-center gap-3 rounded-xl bg-brand-soft px-4 py-3">
-            <TrendingUp className="h-5 w-5 text-brand shrink-0" />
+            <TrendingUp className="h-5 w-5 text-brand-text shrink-0" />
             <div className="flex-1">
               <p className="text-sm text-foreground">
                 Updated mastery:{" "}

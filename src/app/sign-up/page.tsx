@@ -26,7 +26,7 @@ function render(next: string) {
       footer={
         <>
           Already have an account?{" "}
-          <Link href={`/sign-in?next=${encodeURIComponent(next)}`} className="font-medium text-brand hover:text-brand-light">
+          <Link href={`/sign-in?next=${encodeURIComponent(next)}`} className="font-medium text-brand-text hover:text-brand-light">
             Sign in
           </Link>
         </>

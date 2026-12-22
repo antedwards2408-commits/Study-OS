@@ -336,7 +336,7 @@ export function DragDropItem({ question, value, onChange, disabled, reveal }: Dr
                 "flex w-full items-center justify-center rounded-xl border-2 border-dashed px-3 text-sm text-muted",
                 inline ? "min-h-9 py-1" : "min-h-11 py-2",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1",
-                isHover || canDrop ? "border-brand bg-brand-soft text-brand" : "border-slate-300 bg-surface",
+                isHover || canDrop ? "border-brand bg-brand-soft text-brand-text" : "border-slate-300 bg-surface",
                 mark === false && "border-danger bg-red-50 text-danger",
                 locked && "cursor-default",
               )}
@@ -366,7 +366,7 @@ export function DragDropItem({ question, value, onChange, disabled, reveal }: Dr
           <button
             type="button"
             onClick={() => onZoneActivate(BANK)}
-            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-brand hover:bg-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-brand-text hover:bg-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
             <Undo2 aria-hidden className="size-3.5" /> Return here
           </button>
@@ -402,7 +402,7 @@ export function DragDropItem({ question, value, onChange, disabled, reveal }: Dr
               <li key={t.id} className="flex items-start gap-2">
                 <span
                   aria-hidden
-                  className="mt-2 flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand"
+                  className="mt-2 flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand-text"
                 >
                   {t.label}
                 </span>
@@ -461,7 +461,7 @@ export function DragDropItem({ question, value, onChange, disabled, reveal }: Dr
             style={{ width: drag.width }}
             className="pointer-events-none fixed left-0 top-0 z-50 flex items-center gap-2 rounded-xl border border-brand bg-surface px-3 py-2 text-sm text-foreground opacity-95 shadow-lg will-change-transform"
           >
-            <GripVertical className="size-4 shrink-0 text-brand" />
+            <GripVertical className="size-4 shrink-0 text-brand-text" />
             <span className="flex-1">{dragTok.text}</span>
           </div>,
           document.body,

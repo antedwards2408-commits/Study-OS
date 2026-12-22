@@ -101,7 +101,7 @@ export default async function PricingPage() {
       <main className="flex-1">
         {/* Hero */}
         <section className="mx-auto max-w-6xl px-4 pt-16 text-center md:px-8 md:pt-24">
-          <p className="text-sm font-medium text-brand">NCLEX-RN prep pricing</p>
+          <p className="text-sm font-medium text-brand-text">NCLEX-RN prep pricing</p>
           <h1 className="mt-2 text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
             One payment. Study until exam day.
           </h1>
@@ -112,7 +112,7 @@ export default async function PricingPage() {
           </p>
 
           {regional && (
-            <div className="mx-auto mt-6 inline-flex items-center gap-2 rounded-full bg-brand-soft px-4 py-2 text-sm text-brand">
+            <div className="mx-auto mt-6 inline-flex items-center gap-2 rounded-full bg-brand-soft px-4 py-2 text-sm text-brand-text">
               <Globe className="h-4 w-4" aria-hidden />
               Regional pricing shown for your location - your final price
               depends on your billing country at checkout.
@@ -146,7 +146,7 @@ export default async function PricingPage() {
           <div className="grid gap-4 md:grid-cols-3">
             {POLICIES.map(({ icon: Icon, title, body }) => (
               <div key={title} className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-soft text-brand-text">
                   <Icon className="h-5 w-5" aria-hidden />
                 </div>
                 <h3 className="mt-3 text-base font-semibold text-foreground">{title}</h3>
@@ -167,7 +167,7 @@ export default async function PricingPage() {
                 <tr className="border-b border-border text-left">
                   <th scope="col" className="px-5 py-3 font-medium text-muted">Feature</th>
                   <th scope="col" className="px-5 py-3 text-center font-medium text-muted">Free</th>
-                  <th scope="col" className="px-5 py-3 text-center font-medium text-brand">Any pass</th>
+                  <th scope="col" className="px-5 py-3 text-center font-medium text-brand-text">Any pass</th>
                 </tr>
               </thead>
               <tbody>

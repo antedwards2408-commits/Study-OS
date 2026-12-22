@@ -22,7 +22,7 @@ export function PricingTeaser() {
           />
           <div className="relative grid gap-8 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:items-center">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-wider text-brand">
+              <p className="text-sm font-semibold uppercase tracking-wider text-brand-text">
                 Pricing
               </p>
               <h2
@@ -30,7 +30,7 @@ export function PricingTeaser() {
                 className="mt-3 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl"
               >
                 Start free. Passes from{" "}
-                <span className="text-brand">$19</span>.
+                <span className="text-brand-text">$19</span>.
               </h2>
               <p className="mt-4 max-w-lg text-lg leading-relaxed text-muted">
                 Choose a pass for the time you need, priced for where you

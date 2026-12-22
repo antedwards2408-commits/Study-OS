@@ -33,7 +33,7 @@ export default function SimulationIntroPage() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <div>
-        <p className="text-sm font-medium text-brand">NCLEX-RN</p>
+        <p className="text-sm font-medium text-brand-text">NCLEX-RN</p>
         <h1 className="mt-1 text-2xl font-semibold text-foreground">Full NCLEX simulation</h1>
         <p className="mt-2 text-sm text-muted">
           A test-day rehearsal with the same length rules, time limit and question types as the
@@ -47,7 +47,7 @@ export default function SimulationIntroPage() {
         <ul className="grid gap-4 sm:grid-cols-2">
           {RULES.map(({ icon: Icon, title, body }) => (
             <li key={title} className="flex gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-text">
                 <Icon className="h-4 w-4" aria-hidden />
               </span>
               <div>

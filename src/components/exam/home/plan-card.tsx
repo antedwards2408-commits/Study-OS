@@ -1,5 +1,4 @@
-import { Clock, Repeat, Shuffle, Target } from "lucide-react";
-import { Card, CardHeader } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/button";
 import { StartSessionButton } from "@/components/exam/start-session-button";
 
@@ -25,88 +24,83 @@ export interface PlanBlockView {
   label: string;
 }
 
-const KIND_META = {
-  weak_area: { icon: Target, title: "Weak area", iconClass: "text-danger bg-red-50" },
-  review: { icon: Repeat, title: "Mistake review", iconClass: "text-warning bg-amber-50" },
-  mixed: { icon: Shuffle, title: "Mixed practice", iconClass: "text-brand bg-brand-soft" },
-} as const;
+const KIND_LABEL: Record<PlanBlockView["kind"], string> = {
+  weak_area: "Weak area",
+  review: "Mistake review",
+  mixed: "Mixed practice",
+};
 
-function BlockAction({ block }: { block: PlanBlockView }) {
+function BlockAction({ block, primary }: { block: PlanBlockView; primary: boolean }) {
+  const variant = primary ? "primary" : "secondary";
+  const size = primary ? "md" : "sm";
   if (block.kind === "review") {
     return (
-      <LinkButton href="/exam/review" size="sm" variant="secondary">
-        Review
+      <LinkButton href="/exam/review" size={size} variant={variant}>
+        Review<span className="sr-only">: {block.label}</span>
       </LinkButton>
     );
   }
-  if (block.kind === "weak_area" && block.categoryId) {
-    return (
-      <StartSessionButton
-        mode="practice"
-        categoryId={block.categoryId}
-        count={sessionCount(block)}
-        variant="secondary"
-        size="sm"
-      >
-        Start
-      </StartSessionButton>
-    );
-  }
+  const weakCategory = block.kind === "weak_area" ? block.categoryId : undefined;
   return (
-    <StartSessionButton mode="daily" count={sessionCount(block)} variant="secondary" size="sm">
-      Start
+    <StartSessionButton
+      mode={weakCategory ? "practice" : "daily"}
+      categoryId={weakCategory}
+      count={sessionCount(block)}
+      variant={variant}
+      size={size}
+    >
+      Start<span className="sr-only">: {block.label}</span>
     </StartSessionButton>
   );
 }
 
+/**
+ * Today's plan as a divided list. The first block carries the page's one filled
+ * button, unless an unfinished session above it already does.
+ */
 export function PlanCard({
   blocks,
   totalMinutes,
+  hasOpenSession = false,
 }: {
   blocks: PlanBlockView[];
   totalMinutes: number;
+  hasOpenSession?: boolean;
 }) {
   return (
     <Card>
-      <CardHeader
-        title="Today's plan"
-        description="Built from your weakest categories, due reviews and the days you have left."
-        action={
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted flex-shrink-0">
-            <Clock className="h-3.5 w-3.5" /> {totalMinutes} min
-          </span>
-        }
-      />
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 className="text-title-2 text-foreground">Today&apos;s plan</h2>
+        <span className="shrink-0 font-mono text-small tabular-nums text-muted">
+          {totalMinutes} min
+        </span>
+      </div>
 
       {blocks.length === 0 ? (
-        <p className="text-sm text-muted">
+        <p className="mt-2 text-body text-muted">
           Nothing scheduled yet. Take the diagnostic so we can build your plan.
         </p>
       ) : (
-        <ol className="flex flex-col gap-2">
+        <ol className="mt-4">
           {blocks.map((block, i) => {
-            const meta = KIND_META[block.kind];
-            const Icon = meta.icon;
             const count = sessionCount(block);
             return (
               <li
                 key={`${block.kind}-${block.categoryId ?? i}`}
-                className="flex items-center justify-between gap-3 rounded-xl border border-border px-4 py-3 transition-[opacity,transform] duration-500 starting:opacity-0 starting:translate-y-1 motion-reduce:transition-none"
-                style={{ transitionDelay: `${i * 60}ms` }}
+                className="flex items-center justify-between gap-4 border-t border-border py-4 last:pb-0"
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg ${meta.iconClass}`}>
-                    <Icon className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">{block.label}</p>
-                    <p className="text-xs text-muted">
-                      {meta.title} · {count} question{count === 1 ? "" : "s"} ·{" "}
-                      {block.minutes} min
-                    </p>
-                  </div>
+                <div className="min-w-0">
+                  <p className={i === 0 ? "text-title-3 text-foreground" : "text-body text-foreground"}>
+                    {block.label}
+                  </p>
+                  <p className="mt-1 text-small text-muted">
+                    {KIND_LABEL[block.kind]}, <span className="font-mono tabular-nums">{count}</span> question{count === 1 ? "" : "s"},{" "}
+                    <span className="whitespace-nowrap">
+                      <span className="font-mono tabular-nums">{block.minutes}</span> min
+                    </span>
+                  </p>
                 </div>
-                <BlockAction block={block} />
+                <BlockAction block={block} primary={i === 0 && !hasOpenSession} />
               </li>
             );
           })}

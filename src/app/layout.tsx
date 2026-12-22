@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -17,6 +17,9 @@ export const metadata: Metadata = {
   description:
     "Upload your notes and materials, then ask questions, generate flashcards and quizzes, and track your mastery topic by topic.",
 };
+
+// "cover" exposes the safe-area insets the bottom bar pads for.
+export const viewport: Viewport = { viewportFit: "cover", themeColor: "#fafafa" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

@@ -1,4 +1,5 @@
-import { ClipboardCheck, Repeat, Stethoscope, Timer } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import {
   getCategoryMastery,
@@ -9,15 +10,15 @@ import {
 import { NCLEX_RN_CATEGORIES, NCLEX_RN_EXAM_ID } from "@/lib/exam/constants";
 import { computeReadiness, type MasteryInput } from "@/lib/exam/readiness";
 import { buildDailyPlan } from "@/lib/exam/planner";
-import { Card, CardHeader } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { LinkButton } from "@/components/ui/button";
 import { ReadinessGauge } from "@/components/exam/home/readiness-gauge";
-import { CountdownCard } from "@/components/exam/home/countdown-card";
+import { CountdownHeader } from "@/components/exam/home/countdown-card";
 import { PlanCard } from "@/components/exam/home/plan-card";
 import { CategoryMastery } from "@/components/exam/home/category-mastery";
 import { TrendSparkline } from "@/components/exam/home/trend-sparkline";
 import { OnboardingForm } from "@/components/exam/home/onboarding-form";
+import { PlanSettings } from "@/components/exam/home/plan-settings";
 import { ContinueSessionCard } from "@/components/exam/home/continue-session-card";
 import { TimeZoneSync } from "@/components/exam/home/time-zone-sync";
 
@@ -44,16 +45,13 @@ export default async function ExamHomePage() {
 
   if (!profile) {
     return (
-      <div className="mx-auto flex max-w-2xl flex-col gap-6">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-brand">NCLEX-RN prep</p>
-          <h1 className="text-2xl font-semibold text-foreground mt-1">Let&apos;s set up your plan</h1>
-          <p className="text-sm text-muted mt-1">
-            Three quick questions. We use them to pace a daily plan to your exam date and track how
-            ready you are.
-          </p>
-        </div>
-        <Card className="transition-[opacity,transform] duration-500 starting:opacity-0 starting:translate-y-2 motion-reduce:transition-none">
+      <div className="max-w-xl">
+        <h1 className="text-title-1 text-foreground">Let&apos;s set up your plan</h1>
+        <p className="mt-2 mb-8 text-body text-muted">
+          Three quick questions. We use them to pace a daily plan to your exam date and track how
+          ready you are.
+        </p>
+        <Card>
           <OnboardingForm />
         </Card>
       </div>
@@ -145,89 +143,77 @@ export default async function ExamHomePage() {
     };
   });
 
+  const openSessions = (openSessionsRes.data ?? []).map((s) => ({
+    id: s.id,
+    mode: s.mode,
+    startedAt: s.started_at,
+  }));
+
+  const checks = [
+    { href: "/exam/diagnostic", label: "Diagnostic assessment", count: 0 },
+    { href: "/exam/simulation", label: "Full exam simulation", count: 0 },
+    { href: "/exam/review", label: "Mistake review", count: dueReviewCount },
+  ];
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <TimeZoneSync storedTimeZone={profile.time_zone} />
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-brand">NCLEX-RN prep</p>
-          <h1 className="text-xl font-semibold text-foreground mt-1">Your exam home</h1>
-          <p className="text-sm text-muted mt-1">
-            Today&apos;s plan, how ready you are, and where to focus next.
-          </p>
+      <CountdownHeader examDate={profile.exam_date} daysLeft={plan.daysLeft} phase={plan.phase} />
+
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div className="flex flex-col gap-4">
+          <ContinueSessionCard sessions={openSessions} />
+          <PlanCard
+            blocks={plan.blocks}
+            totalMinutes={plan.totalMinutes}
+            hasOpenSession={openSessions.length > 0}
+          />
         </div>
-        {dueReviewCount > 0 && (
-          <LinkButton href="/exam/review" variant="secondary" size="sm">
-            <Repeat className="h-4 w-4" /> {dueReviewCount} mistake{dueReviewCount === 1 ? "" : "s"} to review
-          </LinkButton>
-        )}
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <ReadinessGauge readiness={readiness} />
-        </div>
-        <CountdownCard
-          examDate={profile.exam_date}
-          daysLeft={plan.daysLeft}
-          phase={plan.phase}
-          minutesPerDay={minutesPerDay}
-        />
-      </div>
-
-      <ContinueSessionCard
-        sessions={(openSessionsRes.data ?? []).map((s) => ({
-          id: s.id,
-          mode: s.mode,
-          startedAt: s.started_at,
-        }))}
-      />
-
-      <PlanCard blocks={plan.blocks} totalMinutes={plan.totalMinutes} />
-
-      <div className="grid gap-4 lg:grid-cols-5">
-        <div className="lg:col-span-3">
-          <CategoryMastery rows={masteryViews} passingAbility={passingAbility} />
-        </div>
-        <div className="lg:col-span-2 flex flex-col gap-4">
+        <ReadinessGauge readiness={readiness}>
           <TrendSparkline points={snapshots} />
-          <Card>
-            <CardHeader title="Test yourself" description="Full-length checks of where you stand." />
-            <div className="flex flex-col gap-2">
-              <LinkButton href="/exam/diagnostic" variant="secondary" className="justify-start">
-                <Stethoscope className="h-4 w-4" /> Diagnostic assessment
-              </LinkButton>
-              <LinkButton href="/exam/simulation" variant="secondary" className="justify-start">
-                <Timer className="h-4 w-4" /> Full exam simulation
-              </LinkButton>
-              <LinkButton href="/exam/review" variant="ghost" className="justify-start">
-                <ClipboardCheck className="h-4 w-4" /> Mistake review
-                {dueReviewCount > 0 ? ` (${dueReviewCount} due)` : ""}
-              </LinkButton>
-            </div>
-          </Card>
-        </div>
+        </ReadinessGauge>
       </div>
 
-      <Card>
-        <details className="group">
-          <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-foreground">
-            Plan settings
-            <span className="text-xs font-normal text-muted group-open:hidden">Exam date, daily minutes, country</span>
-          </summary>
-          <div className="mt-4">
-            <OnboardingForm
-              compact
-              submitLabel="Save settings"
-              defaults={{
-                examDate: profile.exam_date,
-                minutesPerDay: profile.minutes_per_day,
-                countryCode: profile.country_code,
-              }}
-            />
-          </div>
-        </details>
-      </Card>
+      <div className="mt-8 grid items-start gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
+        <CategoryMastery rows={masteryViews} passingAbility={passingAbility} />
+        <section aria-labelledby="test-yourself-title">
+          <h2 id="test-yourself-title" className="text-title-2 text-foreground">
+            Test yourself
+          </h2>
+          <p className="mt-1 text-body text-muted">Longer checks of where you stand.</p>
+          <ul className="mt-4 border-b border-border">
+            {checks.map((check) => (
+              <li key={check.href} className="border-t border-border">
+                <Link
+                  href={check.href}
+                  className="press flex min-h-14 items-center justify-between gap-4 py-3 text-body text-foreground hover:text-brand-text"
+                >
+                  {check.label}
+                  <span className="flex items-center gap-2 text-muted">
+                    {check.count > 0 && (
+                      <span className="font-mono text-small tabular-nums">{check.count} due</span>
+                    )}
+                    <ChevronRight className="h-5 w-5" strokeWidth={1.5} aria-hidden />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+
+      {/* Open by default while there is no upcoming date to plan towards. */}
+      <PlanSettings defaultOpen={plan.daysLeft === null || plan.daysLeft < 0}>
+        <OnboardingForm
+          compact
+          submitLabel="Save settings"
+          defaults={{
+            examDate: profile.exam_date,
+            minutesPerDay: profile.minutes_per_day,
+            countryCode: profile.country_code,
+          }}
+        />
+      </PlanSettings>
     </div>
   );
 }

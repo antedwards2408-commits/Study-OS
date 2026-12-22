@@ -36,7 +36,7 @@ export function ActivitySummary({
               key={stat.label}
               className="flex items-center gap-3 rounded-xl border border-border px-3.5 py-3"
             >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand-text">
                 <Icon className="h-5 w-5" />
               </div>
               <div>

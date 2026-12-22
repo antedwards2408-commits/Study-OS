@@ -22,7 +22,7 @@ export function QuickActions({ courseId }: { courseId: string }) {
         return (
           <Link key={action.slug} href={`/courses/${courseId}/${action.slug}`} className="group block">
             <Card className="h-full transition-colors group-hover:border-brand group-hover:bg-brand-soft">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-soft text-brand transition-colors group-hover:bg-brand group-hover:text-white">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-soft text-brand-text transition-colors group-hover:bg-brand group-hover:text-white">
                 <Icon className="h-5 w-5" />
               </div>
               <p className="mt-3 text-sm font-semibold text-foreground">{action.label}</p>

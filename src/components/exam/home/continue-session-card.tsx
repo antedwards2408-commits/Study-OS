@@ -1,6 +1,5 @@
-import Link from "next/link";
-import { ChevronRight, PlayCircle } from "lucide-react";
-import { Card, CardHeader } from "@/components/ui/card";
+import { LinkButton } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { timeAgo } from "@/components/dashboard/format";
 import type { ExamSessionMode } from "@/types/exam";
 
@@ -22,28 +21,25 @@ export function ContinueSessionCard({ sessions }: { sessions: OpenSessionView[] 
   if (sessions.length === 0) return null;
 
   return (
-    <Card className="border-brand/30 transition-[opacity,transform] duration-500 starting:opacity-0 starting:translate-y-1 motion-reduce:transition-none">
-      <CardHeader title="Continue where you left off" description="Sessions you started but haven't finished." />
-      <ul className="flex flex-col gap-2">
-        {sessions.map((s) => (
-          <li key={s.id}>
-            <Link
+    <Card>
+      <h2 className="text-title-3 text-foreground">Continue where you left off</h2>
+      <ul className="mt-4">
+        {sessions.map((s, i) => (
+          <li
+            key={s.id}
+            className="flex items-center justify-between gap-4 border-t border-border py-4 last:pb-0"
+          >
+            <div className="min-w-0">
+              <p className="text-body text-foreground">{MODE_LABEL[s.mode]}</p>
+              <p className="mt-1 text-small text-muted">Started {timeAgo(s.startedAt)}</p>
+            </div>
+            <LinkButton
               href={`/exam/session/${s.id}`}
-              className="flex items-center justify-between gap-3 rounded-xl border border-border px-4 py-3 hover:bg-slate-50 transition-colors"
+              variant={i === 0 ? "primary" : "secondary"}
+              size={i === 0 ? "md" : "sm"}
             >
-              <span className="flex items-center gap-3 min-w-0">
-                <PlayCircle className="h-5 w-5 flex-shrink-0 text-brand" />
-                <span className="min-w-0">
-                  <span className="block text-sm font-medium text-foreground truncate">
-                    {MODE_LABEL[s.mode]}
-                  </span>
-                  <span className="block text-xs text-muted">Started {timeAgo(s.startedAt)}</span>
-                </span>
-              </span>
-              <span className="inline-flex items-center gap-1 text-sm font-medium text-brand flex-shrink-0">
-                Resume <ChevronRight className="h-4 w-4" />
-              </span>
-            </Link>
+              Resume<span className="sr-only"> {MODE_LABEL[s.mode]}</span>
+            </LinkButton>
           </li>
         ))}
       </ul>

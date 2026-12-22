@@ -26,7 +26,7 @@ const GRADES: { grade: Grade; label: string; hint: string; className: string }[]
   { grade: 1, label: "Again", hint: "Didn't know it", className: "border-red-200 text-danger hover:bg-red-50" },
   { grade: 2, label: "Hard", hint: "Got there, with effort", className: "border-amber-200 text-warning hover:bg-amber-50" },
   { grade: 3, label: "Good", hint: "Knew it", className: "border-green-200 text-success hover:bg-green-50" },
-  { grade: 4, label: "Easy", hint: "Instantly", className: "border-violet-200 text-brand hover:bg-brand-soft" },
+  { grade: 4, label: "Easy", hint: "Instantly", className: "border-violet-200 text-brand-text hover:bg-brand-soft" },
 ];
 
 const TYPE_LABEL: Record<QuestionType, string> = {
@@ -102,7 +102,7 @@ export function ReviewSession({ items }: { items: ReviewItem[] }) {
     const remembered = counts[3] + counts[4];
     return (
       <Card className="flex flex-col items-center text-center gap-4 py-10 transition-[opacity,transform] duration-500 starting:opacity-0 starting:scale-95 motion-reduce:transition-none">
-        <Sparkles className="h-8 w-8 text-brand" />
+        <Sparkles className="h-8 w-8 text-brand-text" />
         <div>
           <h2 className="text-lg font-semibold text-foreground">Review complete</h2>
           <p className="text-sm text-muted mt-1">
@@ -252,7 +252,7 @@ const MARK_CLASS: Record<Mark, string> = {
 function MarkTag({ mark }: { mark: Mark }) {
   if (mark === "none") return null;
   const map: Record<Exclude<Mark, "none">, { text: string; icon: ReactNode; cls: string }> = {
-    picked: { text: "Your answer", icon: null, cls: "text-brand" },
+    picked: { text: "Your answer", icon: null, cls: "text-brand-text" },
     "picked-right": { text: "Your answer", icon: <Check className="h-3.5 w-3.5" />, cls: "text-success" },
     "picked-wrong": { text: "Your answer", icon: <X className="h-3.5 w-3.5" />, cls: "text-danger" },
     missed: { text: "Correct answer", icon: <Check className="h-3.5 w-3.5" />, cls: "text-success" },

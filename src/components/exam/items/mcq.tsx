@@ -53,7 +53,7 @@ export function McqItem({ question, value, onChange, disabled, reveal }: McqItem
                 className={cn(
                   "grid size-5 shrink-0 place-items-center rounded-full border-2 bg-surface transition-colors",
                   isSelected ? "border-current" : "border-slate-300",
-                  state === "selected" && "text-brand",
+                  state === "selected" && "text-brand-text",
                   state === "correct" && "text-success",
                   state === "incorrect" && "text-danger",
                 )}

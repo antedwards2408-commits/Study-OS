@@ -41,7 +41,7 @@ export function QuestionCard({
               className={cn(
                 "text-left rounded-xl border px-4 py-3 text-sm transition-colors",
                 active
-                  ? "border-brand bg-brand-soft text-brand font-medium"
+                  ? "border-brand bg-brand-soft text-brand-text font-medium"
                   : "border-border bg-background hover:bg-slate-50 text-foreground",
               )}
             >
