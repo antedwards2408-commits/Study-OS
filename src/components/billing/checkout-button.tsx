@@ -55,6 +55,7 @@ export function CheckoutButton({
   }, []);
 
   async function startCheckout() {
+    if (status.kind === "loading") return;
     setStatus({ kind: "loading" });
     try {
       const res = await fetch("/api/billing/checkout", {
@@ -105,7 +106,7 @@ export function CheckoutButton({
         size={size}
         className={className}
         onClick={startCheckout}
-        disabled={loading}
+        aria-disabled={loading}
         aria-busy={loading}
       >
         {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}

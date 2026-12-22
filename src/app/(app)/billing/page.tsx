@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { CalendarClock, Receipt } from "lucide-react";
-import { Card, CardHeader } from "@/components/ui/card";
-import { LinkButton } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { RowList, Section, TextLink } from "@/components/ui/list";
 import { ProgressBar } from "@/components/ui/progress-bar";
-import { AccessBadge, daysLeft, planName } from "@/components/billing/access-badge";
+import { daysLeft, planName } from "@/components/billing/plan-label";
 import { CheckoutButton } from "@/components/billing/checkout-button";
-import { UpgradePrompt } from "@/components/billing/upgrade-prompt";
 import { createClient } from "@/lib/supabase/server";
 import { getAccess } from "@/lib/billing/access";
 import { PLANS, countryFromHeaders, priceFor } from "@/lib/billing/pricing";
@@ -35,140 +33,94 @@ export default async function BillingPage() {
   const paidPlans = PLANS.filter((p) => p.id !== "free");
   const remaining = daysLeft(access.endsAt);
 
+  const used = Math.min(access.questionsUsedThisMonth, access.freeLimit);
+
   return (
-    <div className="flex flex-col gap-6 max-w-3xl">
+    <div className="flex max-w-[720px] flex-col gap-12">
       <div>
-        <h1 className="text-xl font-semibold text-foreground">Billing</h1>
-        <p className="text-sm text-muted mt-1">
-          Your NCLEX-RN pass, usage and purchase history.
-        </p>
+        <h1 className="text-title-1 text-foreground">Billing</h1>
+        <Card className="mt-6">
+          <h2 className="text-title-3 text-foreground">{planName(access.plan)}</h2>
+          {access.isPaid ? (
+            <>
+              {remaining !== null && (
+                <p className="mt-4 flex items-baseline gap-3 text-foreground">
+                  <span className="font-mono text-metric tabular-nums">{remaining}</span>
+                  <span className="text-body text-muted">{remaining === 1 ? "day" : "days"} left</span>
+                </p>
+              )}
+              <p className="mt-2 text-body text-muted">
+                Unlimited questions
+                {access.endsAt ? ` until ${formatDate(access.endsAt)}. It won't renew by itself.` : "."}
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-foreground">
+                <span className="font-mono text-metric tabular-nums">
+                  {used}/{access.freeLimit}
+                </span>
+                <span className="text-body text-muted">questions used this month</span>
+              </p>
+              <ProgressBar
+                value={access.freeLimit > 0 ? (used / access.freeLimit) * 100 : 100}
+                tone={access.canAnswer ? "brand" : "warning"}
+                label="Free questions used this month"
+                className="mt-6"
+              />
+              <p className="mt-4 text-body text-muted">
+                {access.canAnswer
+                  ? "Every study tool is included. The count resets at the start of each month."
+                  : "You've used them all. Get a pass to keep going now, or wait for the reset at the start of next month."}
+              </p>
+            </>
+          )}
+        </Card>
       </div>
 
-      <Card>
-        <CardHeader
-          title="Current plan"
-          description={
-            access.isPaid
-              ? "Unlimited practice questions until your pass ends."
-              : "Every feature included, with a monthly cap on answered questions."
-          }
-          action={
-            <AccessBadge plan={access.plan} isPaid={access.isPaid} endsAt={access.endsAt} />
-          }
-        />
-
-        {access.isPaid ? (
-          <div className="flex flex-col gap-4">
-            <div className="flex items-start gap-3 rounded-xl bg-slate-50 p-4">
-              <CalendarClock className="mt-0.5 h-5 w-5 shrink-0 text-brand-text" aria-hidden />
-              <div className="text-sm">
-                <p className="font-medium text-foreground">{planName(access.plan)}</p>
-                {access.endsAt ? (
-                  <p className="text-muted">
-                    Access until {formatDate(access.endsAt)}
-                    {remaining !== null &&
-                      ` (${remaining} day${remaining === 1 ? "" : "s"} left)`}
-                    . Your pass won&apos;t renew automatically.
-                  </p>
-                ) : (
-                  <p className="text-muted">Active pass.</p>
-                )}
-              </div>
-            </div>
-            <p className="text-sm text-muted">Unlimited practice questions while your pass is active.</p>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-4">
-            <div>
-              <div className="mb-1 flex justify-between text-sm">
-                <span className="text-foreground">Questions used this month</span>
-                <span className="text-muted">
-                  {access.questionsUsedThisMonth} / {access.freeLimit}
-                </span>
-              </div>
-              <ProgressBar
-                value={
-                  access.freeLimit > 0
-                    ? (access.questionsUsedThisMonth / access.freeLimit) * 100
-                    : 100
-                }
-                tone={access.canAnswer ? "brand" : "warning"}
-              />
-              <p className="mt-2 text-xs text-muted">
-                The free allowance resets at the start of each month.
-              </p>
-            </div>
-            {!access.canAnswer && (
-              <UpgradePrompt
-                questionsUsed={access.questionsUsedThisMonth}
-                freeLimit={access.freeLimit}
-                next="/billing"
-              />
-            )}
-          </div>
-        )}
-      </Card>
-
-      <Card>
-        <CardHeader
-          title={access.isPaid ? "Extend your access" : "Upgrade to a pass"}
-          description={
-            access.isPaid
-              ? "Exam date moved? Add more time with another one-time pass."
-              : "One-time payment. No subscription, no auto-renew."
-          }
-        />
-        <div className="grid gap-3 sm:grid-cols-3">
+      <Section
+        title={access.isPaid ? "Add more time" : "Get a pass"}
+        description={
+          access.isPaid
+            ? "If your exam date moves. New days start when your current pass ends."
+            : "Unlimited questions. You pay once and nothing renews."
+        }
+      >
+        <RowList>
           {paidPlans.map((plan) => {
             const price = priceFor(plan.id, country);
             return (
-              <div
-                key={plan.id}
-                className={`flex flex-col gap-3 rounded-xl border p-4 ${
-                  plan.highlight ? "border-brand" : "border-border"
-                }`}
-              >
-                <div>
-                  <p className="text-sm font-medium text-foreground">{plan.name}</p>
-                  <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
-                    ${price.amountUsd}
+              <li key={plan.id} className="flex items-center justify-between gap-4 py-4">
+                <div className="min-w-0">
+                  <h3 className="text-title-3 text-foreground">{plan.name}</h3>
+                  <p className="mt-1 text-body text-muted">
+                    <span className="font-mono tabular-nums text-foreground">${price.amountUsd}</span>
+                    {price.regional && ", regional price"}
                   </p>
-                  {price.regional && (
-                    <p className="text-xs text-muted">Regional price applied</p>
-                  )}
                 </div>
                 <CheckoutButton
                   plan={plan.id as Exclude<typeof plan.id, "free">}
-                  variant={plan.highlight ? "primary" : "secondary"}
-                  size="sm"
-                  className="w-full"
+                  variant={plan.highlight && !access.isPaid ? "primary" : "secondary"}
+                  size="md"
+                  messageClassName="max-w-40"
                   next="/billing"
                 >
-                  {access.isPaid ? `Add ${plan.days} days` : "Choose"}
+                  {access.isPaid ? `Add ${plan.days} days` : "Buy"}
+                  {!access.isPaid && <span className="sr-only"> {plan.name}</span>}
                 </CheckoutButton>
-              </div>
+              </li>
             );
           })}
-        </div>
-        <div className="mt-4">
-          <LinkButton href="/pricing" variant="ghost" size="sm">
-            Compare plans and policies
-          </LinkButton>
-        </div>
-      </Card>
+        </RowList>
+        <TextLink href="/pricing">Compare passes</TextLink>
+      </Section>
 
-      <Card>
-        <CardHeader title="Receipts" description="Proof of purchase for your records or employer" />
-        <div className="flex items-start gap-3 text-sm text-muted">
-          <Receipt className="mt-0.5 h-5 w-5 shrink-0 text-muted" aria-hidden />
-          <p>
-            A receipt is emailed to you by our payment provider after every
-            purchase. Can&apos;t find it? Check your spam folder or contact
-            support and we&apos;ll resend it. One-time payment, no auto-renew.
-            Refunds are handled under our refund policy.
-          </p>
-        </div>
-      </Card>
+      <Section title="Receipts">
+        <p className="border-t border-border pt-4 text-body text-muted">
+          Paddle, our payment provider, emails you a receipt after each purchase. If you can&apos;t find it, look
+          in your spam folder.
+        </p>
+      </Section>
     </div>
   );
 }

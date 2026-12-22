@@ -18,25 +18,3 @@ export function Card({
     </div>
   );
 }
-
-export function CardHeader({
-  title,
-  description,
-  action,
-}: {
-  title: string;
-  description?: string;
-  action?: ReactNode;
-}) {
-  return (
-    <div className="flex items-start justify-between gap-4 mb-4">
-      <div>
-        <h3 className="text-title-3 text-foreground">{title}</h3>
-        {description && (
-          <p className="text-small text-muted mt-1">{description}</p>
-        )}
-      </div>
-      {action}
-    </div>
-  );
-}

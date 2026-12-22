@@ -47,8 +47,6 @@
   --color-brand-hover: var(--brand-hover);
   --color-brand-text: var(--brand-text);
   --color-brand-soft: var(--brand-soft);
-  /* Old name for brand-hover, until every view is migrated. */
-  --color-brand-light: var(--brand-hover);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);

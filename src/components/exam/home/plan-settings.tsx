@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 
 /**
@@ -15,8 +15,20 @@ export function PlanSettings({
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(defaultOpen);
+  const details = useRef<HTMLDetailsElement>(null);
+
+  // Settings links here; a link to a closed panel would show nothing.
+  useEffect(() => {
+    if (details.current && window.location.hash === `#${details.current.id}`) {
+      details.current.open = true;
+      details.current.scrollIntoView();
+    }
+  }, []);
+
   return (
     <details
+      ref={details}
+      id="plan-settings"
       className="group mt-8 border-y border-border"
       open={open}
       onToggle={(event) => setOpen(event.currentTarget.open)}

@@ -16,7 +16,7 @@
 | Raw colours | 144 raw Tailwind colour classes (`bg-slate-100`, `text-red-700`...) across 43 files | Move to tokens, view by view |
 | Decoration | Blurred blobs, gradient headline text, tinted glow shadows, a floating mock-up | Remove |
 | Status colours | `success` 3.3:1 and `warning` 3.2:1 on white, which fails AA for text | Darken |
-| Primitives | `Button`, `LinkButton`, `Card`, `CardHeader`, `Badge`, `ProgressBar`, `EmptyState` | Restyle in place, keep the props |
+| Primitives | `Button`, `LinkButton`, `Card`, `Badge`, `ProgressBar`, `EmptyState` | Restyle in place, keep the props |
 | Duplicates | Several marketing buttons re-implement `Button` by hand | Use `LinkButton` |
 | App navigation | Sidebar on desktop; **7 tabs** at 11px on mobile | 4 tabs plus "More" |
 | Small text | 18 uses of 10-11px text | 12px minimum |

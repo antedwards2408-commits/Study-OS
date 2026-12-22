@@ -13,9 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "StudyOS - Turn your coursework into your personal study system",
-  description:
-    "Upload your notes and materials, then ask questions, generate flashcards and quizzes, and track your mastery topic by topic.",
+  title: "StudyOS",
+  description: "NCLEX-RN practice and a daily study plan for internationally educated nurses.",
 };
 
 // "cover" exposes the safe-area insets the bottom bar pads for.
