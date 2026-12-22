@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { AuthLink, AuthShell } from "@/components/auth/auth-shell";
 import { FormError, FormField, authErrorMessage } from "@/components/auth/form-field";
+import { ResendEmail } from "@/components/auth/resend-email";
 import { Button } from "@/components/ui/button";
 
 /** The sign-up page: the form, then "check your email" when confirmation is required. */
@@ -84,7 +85,9 @@ export function SignUp({ next = "/exam" }: { next?: string }) {
           title="Check your email"
           description={`We sent a link to ${sentTo}. Open it to confirm your account, then sign in. If it isn't there, look in your spam folder.`}
           footer={<AuthLink href={signInHref}>Go to sign in</AuthLink>}
-        />
+        >
+          <ResendEmail email={sentTo} justSent />
+        </AuthShell>
       </div>
     );
   }
