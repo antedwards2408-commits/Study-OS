@@ -1,17 +1,16 @@
 "use client";
 
-import { Highlighter } from "lucide-react";
 import { useId } from "react";
 import { cn } from "@/lib/utils";
 import { ItemStem, RevealPanel, markLabel, markState, type MarkState, scoreRevealed } from "./item-shell";
 import type { HighlightItemProps } from "./types";
 
 const segmentClasses: Record<MarkState, string> = {
-  idle: "decoration-slate-400 underline decoration-dotted underline-offset-4 hover:bg-amber-100",
-  selected: "bg-amber-200 text-foreground ring-1 ring-amber-300",
-  correct: "bg-green-100 text-foreground ring-1 ring-success",
-  incorrect: "bg-red-100 text-foreground ring-1 ring-danger line-through decoration-danger/60",
-  missed: "underline decoration-success decoration-2 underline-offset-4 bg-green-50/60",
+  idle: "decoration-border-control underline decoration-dotted underline-offset-4 hover:bg-brand-soft",
+  selected: "bg-brand/20 text-foreground ring-1 ring-brand",
+  correct: "bg-success-soft text-foreground ring-1 ring-success",
+  incorrect: "bg-danger-soft text-foreground ring-1 ring-danger line-through decoration-danger/60",
+  missed: "underline decoration-success decoration-2 underline-offset-4 bg-success-soft",
   neutral: "",
 };
 
@@ -39,22 +38,17 @@ export function HighlightItem({ question, value, onChange, disabled, reveal }: H
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <ItemStem
         id={stemId}
         stem={question.stem}
-        instruction={
-          <span className="inline-flex items-center gap-1.5">
-            <Highlighter className="size-4" aria-hidden />
-            Click or tap to highlight. Select all that apply.
-          </span>
-        }
+        instruction="Click or tap to highlight. Select all that apply."
       />
 
       <div
         role="group"
         aria-labelledby={stemId}
-        className="rounded-xl border border-border bg-surface p-4 text-[0.95rem] leading-8 text-foreground sm:p-5"
+        className="rounded-xl border border-border bg-surface p-4 text-reading leading-9 text-foreground sm:p-5"
       >
         <p className="whitespace-pre-wrap">
           {passage.map((seg) => {
@@ -71,7 +65,7 @@ export function HighlightItem({ question, value, onChange, disabled, reveal }: H
                 onClick={() => toggle(seg.id)}
                 className={cn(
                   "inline rounded px-0.5 text-left transition-colors [box-decoration-break:clone] [-webkit-box-decoration-break:clone]",
-                  "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand",
+                  "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-text",
                   locked ? "cursor-default" : "cursor-pointer",
                   segmentClasses[state],
                 )}
@@ -85,18 +79,18 @@ export function HighlightItem({ question, value, onChange, disabled, reveal }: H
       </div>
 
       {!revealed && (
-        <p className="text-xs text-muted" aria-live="polite">
+        <p className="text-caption text-muted" aria-live="polite">
           {selected.length} highlighted
         </p>
       )}
 
       {revealed && (
-        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-muted">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-3 w-5 rounded-sm bg-green-100 ring-1 ring-success" /> Correct highlight
+            <span className="h-3 w-5 rounded-sm bg-success-soft ring-1 ring-success" /> Correct highlight
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-3 w-5 rounded-sm bg-red-100 ring-1 ring-danger" /> Incorrect highlight
+            <span className="h-3 w-5 rounded-sm bg-danger-soft ring-1 ring-danger" /> Incorrect highlight
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-0.5 w-5 bg-success" /> Missed

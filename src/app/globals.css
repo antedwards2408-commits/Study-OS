@@ -238,3 +238,8 @@
     }
   }
 }
+
+/* A pinned action bar covers the bottom edge at every width. */
+html:has([data-bottom-bar]) {
+  scroll-padding-bottom: calc(112px + env(safe-area-inset-bottom));
+}

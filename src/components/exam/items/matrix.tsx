@@ -45,7 +45,7 @@ export function MatrixItem({ question, value, onChange, disabled, reveal }: Matr
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <ItemStem
         id={stemId}
         stem={question.stem}
@@ -66,13 +66,13 @@ export function MatrixItem({ question, value, onChange, disabled, reveal }: Matr
         <div
           aria-hidden
           className={cn(
-            "hidden border-b border-border bg-slate-50 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted",
+            "hidden border-b border-border bg-surface-sunken px-4 py-2.5 text-caption text-muted",
             gridCols,
           )}
         >
           <span>Item</span>
           {columns.map((col) => (
-            <span key={col.id} className="text-center normal-case tracking-normal text-sm text-foreground">
+            <span key={col.id} className="text-center text-small font-medium text-foreground">
               {col.text}
             </span>
           ))}
@@ -99,7 +99,6 @@ export function MatrixItem({ question, value, onChange, disabled, reveal }: Matr
               className={cn(
                 "rounded-xl border border-border bg-surface p-3 sm:rounded-none sm:border-0 sm:px-4 sm:py-2.5",
                 rowIndex > 0 && "sm:border-t sm:border-border",
-                rowIndex % 2 === 1 && "sm:bg-slate-50/50",
                 gridCols,
               )}
             >
@@ -122,13 +121,13 @@ export function MatrixItem({ question, value, onChange, disabled, reveal }: Matr
                     <span className="sr-only">Row incorrect:</span>
                   </>
                 )}
-                <span id={rowLabelId} className="text-sm font-medium leading-snug text-foreground">
+                <span id={rowLabelId} className="text-body text-foreground">
                   {row.text}
                 </span>
                 {revealed && rowStatus === "partial" && (
                   <span
                     aria-hidden
-                    className="ml-auto shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-warning sm:ml-1"
+                    className="ml-auto shrink-0 rounded-full bg-warning-soft px-2 py-0.5 text-caption text-warning sm:ml-1"
                   >
                     Partly correct
                   </span>
@@ -144,8 +143,8 @@ export function MatrixItem({ question, value, onChange, disabled, reveal }: Matr
                     <label
                       key={col.id}
                       className={cn(
-                        "flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors sm:justify-center sm:px-2",
-                        "has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-brand",
+                        "flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-small transition-colors sm:justify-center sm:px-2",
+                        "has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-brand-text",
                         locked ? "cursor-default" : "cursor-pointer",
                         markClasses[state],
                         (state === "idle" || state === "neutral") && "sm:border-transparent sm:bg-transparent",
@@ -164,7 +163,7 @@ export function MatrixItem({ question, value, onChange, disabled, reveal }: Matr
                         className={cn(
                           "grid size-5 shrink-0 place-items-center border-2 transition-colors",
                           multiple ? "rounded-md" : "rounded-full",
-                          isSelected ? "border-current" : "border-slate-300 bg-surface",
+                          isSelected ? "border-current" : "border-border-control bg-surface",
                           state === "selected" && "text-brand-text",
                           state === "correct" && "text-success",
                           state === "incorrect" && "text-danger",
@@ -190,18 +189,18 @@ export function MatrixItem({ question, value, onChange, disabled, reveal }: Matr
       </fieldset>
 
       {!revealed && (
-        <p className="text-xs text-muted" aria-live="polite">
+        <p className="text-caption text-muted" aria-live="polite">
           {answeredRows} of {rows.length} rows answered
         </p>
       )}
 
       {revealed && (
-        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-muted">
           <span className="inline-flex items-center gap-1.5">
-            <span className="size-3 rounded-sm border border-success bg-green-50" /> Correct pick
+            <span className="size-3 rounded-sm border border-success bg-success-soft" /> Correct pick
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="size-3 rounded-sm border border-danger bg-red-50" /> Incorrect pick
+            <span className="size-3 rounded-sm border border-danger bg-danger-soft" /> Incorrect pick
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="size-3 rounded-sm border border-dashed border-success" /> Missed answer

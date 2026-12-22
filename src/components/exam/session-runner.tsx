@@ -1,19 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import {
   AlertTriangle,
-  Clock,
   Flag,
   Loader2,
-  LogOut,
-  RotateCw,
+  X,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Button, LinkButton } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { ItemRenderer } from "@/components/exam/items";
 import { CaseStudyPanel } from "@/components/exam/case-study-panel";
@@ -67,13 +63,19 @@ type Phase = "blocked" | "loading" | "answering" | "submitting" | "revealed" | "
 /** NCLEX-RN maximum testing time (5 hours), used for the simulation countdown. */
 const SIMULATION_TIME_LIMIT_MS = 5 * 60 * 60 * 1000;
 
+/** From here on the countdown is shown in the warning colour. */
+const LOW_TIME_MS = 15 * 60 * 1000;
+
+const exitClass =
+  "press -ml-3 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground hover:bg-fill";
+
 const PRIMARY_ACTION_ID = "exam-primary-action";
 
 const MODE_LABEL: Record<ExamSessionMode, string> = {
   diagnostic: "Diagnostic",
-  simulation: "NCLEX simulation",
+  simulation: "Exam simulation",
   practice: "Practice",
-  daily: "Daily review",
+  daily: "Daily practice",
 };
 
 // ============================================================================
@@ -240,6 +242,8 @@ export function SessionRunner({
   const [error, setError] = useState<{ message: string; action: RetryAction } | null>(null);
   const [flagged, setFlagged] = useState<string[]>(() => readFlags(sessionId));
   const [now, setNow] = useState(() => Date.now());
+  const leaveDialog = useRef<HTMLDialogElement>(null);
+  const questionRef = useRef<HTMLDivElement>(null);
   const [freeLimit, setFreeLimit] = useState<FreeLimit | null>(null);
   const pathname = usePathname();
 
@@ -424,10 +428,23 @@ export function SessionRunner({
   const remaining = SIMULATION_TIME_LIMIT_MS - elapsed;
   const timeUp = isSimulation && remaining <= 0;
 
+  // ---- focus -------------------------------------------------------------------
+  // Each new question starts at the top, and screen readers are taken to it.
+  const questionId = item?.question.id;
+  const shownQuestion = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!questionId || shownQuestion.current === questionId) return;
+    const first = shownQuestion.current === undefined;
+    shownQuestion.current = questionId;
+    if (first) return;
+    window.scrollTo(0, 0);
+    questionRef.current?.focus({ preventScroll: true });
+  }, [questionId]);
+
   // ---- keyboard ----------------------------------------------------------------
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.altKey || event.isComposing) return;
+      if (event.altKey || event.isComposing || leaveDialog.current?.open) return;
       const typing = isTypingTarget(event.target);
       if (event.key === "Enter") {
         const withModifier = event.metaKey || event.ctrlKey;
@@ -465,171 +482,195 @@ export function SessionRunner({
   const counter =
     progress.max > 0
       ? isAdaptive
-        ? `Question ${itemNumber} · up to ${progress.max}`
+        ? `Question ${itemNumber}, up to ${progress.max}`
         : `Question ${Math.min(itemNumber, progress.max)} of ${progress.max}`
       : `Question ${itemNumber}`;
 
-  const clock = isSimulation ? (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 tabular-nums",
-        remaining < 15 * 60 * 1000 && "text-amber-300",
-      )}
-      aria-label="Time remaining"
-    >
-      <Clock className="h-4 w-4" aria-hidden />
-      {formatDuration(remaining)} left
-    </span>
-  ) : (
-    <span className="inline-flex items-center gap-1.5 tabular-nums text-muted" aria-label="Time elapsed">
-      <Clock className="h-4 w-4" aria-hidden />
-      {formatDuration(elapsed)}
-    </span>
-  );
+  const lowTime = isSimulation && remaining < LOW_TIME_MS;
 
-  const flagButton = question && (
-    <Button
-      type="button"
-      variant={isSimulation ? "ghost" : "secondary"}
-      size="sm"
-      onClick={toggleFlag}
-      aria-pressed={isFlagged}
-      title="Flag for review (F)"
-      className={cn(
-        isSimulation && "text-slate-100 hover:bg-slate-800",
-        isFlagged && (isSimulation ? "text-amber-300" : "border-warning text-warning"),
-      )}
-    >
-      <Flag className={cn("h-4 w-4", isFlagged && "fill-current")} aria-hidden />
-      {isFlagged ? "Flagged" : "Flag"}
-    </Button>
-  );
-
-  const header = isSimulation ? (
-    <div className="-mx-1 rounded-xl bg-slate-900 px-4 py-3 text-sm text-slate-100 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="font-semibold tracking-wide">NCLEX-RN Simulation</span>
-          <span className="text-slate-400">{counter}</span>
+  const header = (
+    <header className="bar sticky top-0 z-30 border-b border-border">
+      <div className="page flex h-14 items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2">
+          {isSimulation ? (
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => leaveDialog.current?.showModal()}
+              className={exitClass}
+            >
+              <X className="h-5 w-5" strokeWidth={1.5} aria-hidden />
+              <span className="sr-only">Leave exam</span>
+            </button>
+          ) : (
+            <Link href="/exam" className={exitClass}>
+              <X className="h-5 w-5" strokeWidth={1.5} aria-hidden />
+              <span className="sr-only">Exit session</span>
+            </Link>
+          )}
+          <h1 className="truncate text-small tabular-nums text-foreground">
+            <span className="hidden text-muted sm:inline">{MODE_LABEL[mode]}, </span>
+            {isAdaptive && progress.max > 0 ? (
+              <>
+                <span className="sr-only sm:not-sr-only">{counter}</span>
+                <span aria-hidden className="sm:hidden">
+                  {itemNumber} of up to {progress.max}
+                </span>
+              </>
+            ) : (
+              counter
+            )}
+          </h1>
         </div>
-        <div className="flex items-center gap-3">
-          {clock}
-          {flagButton}
-          <Link
-            href="/exam"
-            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-slate-300 hover:bg-slate-800 hover:text-white"
-            onClick={(e) => {
-              if (!window.confirm("Leave the exam? You can resume it later from the exam page.")) {
-                e.preventDefault();
-              }
-            }}
-          >
-            <LogOut className="h-4 w-4" aria-hidden />
-            Exit
-          </Link>
+        <div className="flex shrink-0 items-center gap-1">
+          <p className={cn("font-mono text-small tabular-nums", lowTime ? "text-warning" : "text-muted")}>
+            <span className="sr-only">{isSimulation ? "Time left " : "Time spent "}</span>
+            {formatDuration(isSimulation ? remaining : elapsed)}
+            {isSimulation && (
+              <span aria-hidden className="hidden sm:inline">
+                {" left"}
+              </span>
+            )}
+          </p>
+          {question && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={toggleFlag}
+              aria-pressed={isFlagged}
+              title="Flag for review (F)"
+            >
+              <Flag
+                className={cn("h-4 w-4", isFlagged && "fill-current text-brand-text")}
+                strokeWidth={1.5}
+                aria-hidden
+              />
+              <span className={cn(isSimulation && "sr-only sm:not-sr-only")}>
+                {isFlagged ? "Flagged" : "Flag"}
+              </span>
+            </Button>
+          )}
         </div>
       </div>
-      <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-700">
-        <div className="h-full rounded-full bg-sky-400 transition-all" style={{ width: `${percent}%` }} />
-      </div>
-    </div>
-  ) : (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Badge tone="brand">{MODE_LABEL[mode]}</Badge>
-          <span className="text-sm text-muted">{counter}</span>
-        </div>
-        <div className="flex items-center gap-3 text-sm">
-          {clock}
-          {flagButton}
-          <Link
-            href="/exam"
-            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-muted hover:bg-slate-100 hover:text-foreground"
-          >
-            <LogOut className="h-4 w-4" aria-hidden />
-            Save &amp; exit
-          </Link>
-        </div>
-      </div>
-      <ProgressBar value={percent} />
-    </div>
+      <ProgressBar value={percent} label="Questions answered" className="absolute inset-x-0 -bottom-px rounded-none" />
+    </header>
   );
 
   if (phase === "blocked" && freeLimit) {
     return (
-      <div className="flex flex-col gap-5">
+      <>
         {header}
-        <UpgradePrompt
-          questionsUsed={freeLimit.questionsUsed}
-          freeLimit={freeLimit.freeLimit}
-          next={pathname}
-        />
-      </div>
+        <main className="page flex-1 py-8 md:py-12">
+          <div className="mx-auto max-w-[720px]">
+            <UpgradePrompt
+              questionsUsed={freeLimit.questionsUsed}
+              freeLimit={freeLimit.freeLimit}
+              next={pathname}
+            />
+          </div>
+        </main>
+        {leaveSheet()}
+      </>
     );
   }
 
   if (phase === "finishing") {
     return (
-      <div className="flex flex-col gap-5">
+      <>
         {header}
-        <Card className="flex flex-col items-center gap-3 py-12 text-center">
-          <Loader2 className="h-6 w-6 animate-spin text-brand-text" aria-hidden />
-          <p className="text-sm font-medium text-foreground">
-            {timeUp ? "Time is up. Scoring your exam…" : "Scoring your session…"}
-          </p>
-        </Card>
-      </div>
+        <Waiting>{timeUp ? "Time is up. Scoring your exam…" : "Scoring your session…"}</Waiting>
+        {leaveSheet()}
+      </>
     );
   }
 
+  function leaveSheet() {
+    return (
+      <dialog
+        ref={leaveDialog}
+        aria-labelledby="leave-title"
+        className="sheet"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) leaveDialog.current?.close();
+        }}
+      >
+        <div>
+          <h2 id="leave-title" className="text-title-2 text-foreground">
+            Leave the exam?
+          </h2>
+          <p className="mt-2 text-body text-muted">
+            Your submitted answers are saved, but a choice you haven&apos;t submitted is not. You can
+            resume from Exam prep. The clock keeps running while you are away.
+          </p>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <Button type="button" onClick={() => leaveDialog.current?.close()}>
+              Keep going
+            </Button>
+            <LinkButton href="/exam" variant="secondary">
+              Leave exam
+            </LinkButton>
+          </div>
+        </div>
+      </dialog>
+    );
+  }
+
+  const caseStudy = item?.caseStudy ?? null;
+  const columnClass = caseStudy ? undefined : "mx-auto w-full max-w-[720px]";
+
   return (
-    <div className="flex flex-col gap-5">
+    <>
       {header}
 
-      {error && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-red-50 px-4 py-3 text-sm text-danger"
-        >
-          <span className="inline-flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4" aria-hidden />
-            {error.message}
-          </span>
-          <Button type="button" variant="secondary" size="sm" onClick={retry}>
-            <RotateCw className="h-4 w-4" aria-hidden />
-            Retry
-          </Button>
-        </div>
-      )}
+      <main className="page flex-1 py-6 md:py-12">
+        {error && !question && (
+          <div
+            role="alert"
+            className={cn(
+              "mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-danger-soft p-4 text-body text-danger",
+              columnClass,
+            )}
+          >
+            <span className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 shrink-0" strokeWidth={1.5} aria-hidden />
+              {error.message}
+            </span>
+            <Button type="button" variant="secondary" size="sm" onClick={retry}>
+              Try again
+            </Button>
+          </div>
+        )}
 
-      {!question ? (
-        phase === "error" ? null : (
-          <Card className="flex flex-col items-center gap-3 py-12 text-center">
-            <Loader2 className="h-6 w-6 animate-spin text-brand-text" aria-hidden />
-            <p className="text-sm text-muted">Loading question…</p>
-          </Card>
-        )
-      ) : (
-        <div className={cn("grid gap-5", item?.caseStudy && "lg:grid-cols-2 lg:items-start")}>
-          {item?.caseStudy && (
-            <div className="lg:sticky lg:top-18">
-              <CaseStudyPanel
-                scenario={item.caseStudy.scenario}
-                position={item.caseStudy.position ?? question.case_position ?? undefined}
-                total={item.caseStudy.total}
-              />
-            </div>
-          )}
+        {!question ? (
+          phase === "error" ? null : (
+            <Waiting>Loading question…</Waiting>
+          )
+        ) : (
+          <div
+            className={
+              caseStudy
+                ? "grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:gap-12"
+                : columnClass
+            }
+          >
+            {caseStudy && (
+              <div className="min-w-0 lg:sticky lg:top-20">
+                <CaseStudyPanel
+                  scenario={caseStudy.scenario}
+                  position={caseStudy.position ?? question.case_position ?? undefined}
+                  total={caseStudy.total}
+                />
+              </div>
+            )}
 
-          <div className="flex flex-col gap-4">
-            <Card
-              className={cn(
-                "relative",
-                phase === "loading" && "opacity-60",
-                isSimulation && "rounded-xl",
-              )}
+            <div
+              ref={questionRef}
+              tabIndex={-1}
+              role="group"
+              aria-label={counter}
               aria-busy={phase === "loading" || phase === "submitting"}
+              className={cn("min-w-0 outline-none", phase === "loading" && "opacity-60")}
             >
               <ItemRenderer
                 key={question.id}
@@ -641,16 +682,45 @@ export function SessionRunner({
                 disabled={phase !== "answering"}
                 reveal={showFeedback && result?.reveal ? result.reveal : undefined}
               />
-            </Card>
+            </div>
+          </div>
+        )}
+      </main>
 
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="hidden text-xs text-muted sm:block">
-                <kbd className="rounded border border-border px-1">Enter</kbd>{" "}
-                {phase === "revealed" ? "next" : "submit"} ·{" "}
-                <kbd className="rounded border border-border px-1">F</kbd> flag
-              </p>
-              {phase === "revealed" ? (
-                <Button id={PRIMARY_ACTION_ID} type="button" onClick={goNext}>
+      {question && (
+        <div data-bottom-bar className="bar sticky bottom-0 z-20 border-t border-border pb-[env(safe-area-inset-bottom)]">
+          <div className="page">
+            <div
+              className={cn(
+                "flex min-h-18 flex-col justify-center gap-2 py-3 sm:flex-row sm:items-center sm:justify-end sm:gap-6",
+                columnClass,
+              )}
+            >
+              {error ? (
+                <p role="alert" className="flex items-center gap-2 text-small text-danger sm:mr-auto">
+                  <AlertTriangle className="h-5 w-5 shrink-0" strokeWidth={1.5} aria-hidden />
+                  {error.message}
+                </p>
+              ) : (
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-small text-muted sm:mr-auto">
+                  {!showFeedback && <p>Answers are final. Results come at the end.</p>}
+                  <p className="hidden md:pointer-fine:block">
+                    <Key>Enter</Key> {phase === "revealed" ? "next" : "submit"}
+                    <Key className="ml-4">F</Key> flag
+                  </p>
+                </div>
+              )}
+              {error ? (
+                <Button type="button" onClick={retry} className="w-full sm:w-auto">
+                  Try again
+                </Button>
+              ) : phase === "revealed" ? (
+                <Button
+                  id={PRIMARY_ACTION_ID}
+                  type="button"
+                  onClick={goNext}
+                  className="w-full sm:w-auto"
+                >
                   Next question
                 </Button>
               ) : (
@@ -660,23 +730,36 @@ export function SessionRunner({
                   onClick={() => void submit()}
                   disabled={!canSubmit}
                   aria-busy={phase === "submitting"}
+                  className="w-full sm:w-auto"
                 >
                   {(phase === "submitting" || phase === "loading") && (
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
                   )}
-                  {isSimulation || !showFeedback ? "Submit & next" : "Submit answer"}
+                  {showFeedback ? "Submit answer" : "Submit and continue"}
                 </Button>
               )}
             </div>
-            {isSimulation && (
-              <p className="text-xs text-muted">
-                As on the real NCLEX, answers are final once submitted and no feedback is shown until
-                the end.
-              </p>
-            )}
           </div>
         </div>
       )}
+      {leaveSheet()}
+    </>
+  );
+}
+
+function Waiting({ children }: { children: ReactNode }) {
+  return (
+    <div role="status" className="flex flex-1 items-center justify-center gap-3 py-24 text-body text-muted">
+      <Loader2 className="h-5 w-5 animate-spin" strokeWidth={1.5} aria-hidden />
+      {children}
     </div>
+  );
+}
+
+function Key({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <kbd className={cn("rounded-lg border border-border bg-surface px-1.5 py-0.5 font-mono text-caption", className)}>
+      {children}
+    </kbd>
   );
 }

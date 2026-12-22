@@ -274,22 +274,21 @@ export function DragDropItem({ question, value, onChange, disabled, reveal }: Dr
         onPointerCancel={onPointerCancel}
         onLostPointerCapture={endDrag}
         className={cn(
-          "group flex w-full select-none items-center gap-2 rounded-xl border bg-surface px-3 py-2 text-left text-sm text-foreground shadow-sm",
-          "transition-[transform,opacity] duration-150",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1",
-          !locked && "cursor-grab active:cursor-grabbing enabled:active:scale-[0.98]",
+          "group flex w-full select-none items-center gap-2 min-h-11 rounded-xl border bg-surface px-3 py-2 text-left text-body text-foreground",
+          "transition-[transform,opacity] duration-(--dur-press) motion-reduce:transition-none",
+          !locked && "cursor-grab active:cursor-grabbing motion-safe:enabled:active:scale-[0.98]",
           locked && "cursor-default shadow-none",
-          isHeld ? "border-brand ring-2 ring-brand/30 -translate-y-0.5" : "border-border",
+          isHeld ? "border-brand bg-brand-soft ring-1 ring-brand" : "border-border-control",
           isDragging && "opacity-30",
-          extra?.mark === true && "border-success bg-green-50",
-          extra?.mark === false && "border-danger bg-red-50",
+          extra?.mark === true && "border-success bg-success-soft",
+          extra?.mark === false && "border-danger bg-danger-soft",
         )}
       >
         {!locked && (
           <span
             data-dd-grip
             aria-hidden
-            className="-my-2 -ml-2 flex shrink-0 touch-none items-center self-stretch px-2 text-slate-400"
+            className="-my-2 -ml-2 flex shrink-0 touch-none items-center self-stretch px-2 text-border-control"
           >
             <GripVertical className="size-4" />
           </span>
@@ -318,8 +317,8 @@ export function DragDropItem({ question, value, onChange, disabled, reveal }: Dr
       >
         <span
           className={cn(
-            "block rounded-xl transition-transform duration-150",
-            isHover && "scale-[1.02]",
+            "block rounded-xl",
+            isHover && "ring-2 ring-brand",
           )}
         >
           {tok ? (
@@ -333,11 +332,10 @@ export function DragDropItem({ question, value, onChange, disabled, reveal }: Dr
                 mark === false ? " (incorrect)" : ""
               }`}
               className={cn(
-                "flex w-full items-center justify-center rounded-xl border-2 border-dashed px-3 text-sm text-muted",
-                inline ? "min-h-9 py-1" : "min-h-11 py-2",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1",
-                isHover || canDrop ? "border-brand bg-brand-soft text-brand-text" : "border-slate-300 bg-surface",
-                mark === false && "border-danger bg-red-50 text-danger",
+                "flex w-full items-center justify-center rounded-xl border border-dashed px-3 text-small text-muted",
+                inline ? "min-h-11 py-1" : "min-h-11 py-2",
+                isHover || canDrop ? "border-brand bg-brand-soft text-brand-text" : "border-border-control bg-surface",
+                mark === false && "border-danger bg-danger-soft text-danger",
                 locked && "cursor-default",
               )}
             >
@@ -346,7 +344,7 @@ export function DragDropItem({ question, value, onChange, disabled, reveal }: Dr
           )}
         </span>
         {mark === false && correctTok && (
-          <span className="mt-1 text-xs font-medium text-success">Correct: {correctTok.text}</span>
+          <span className="mt-1 text-caption font-medium text-success">Correct: {correctTok.text}</span>
         )}
       </span>
     );
@@ -356,23 +354,23 @@ export function DragDropItem({ question, value, onChange, disabled, reveal }: Dr
     <div
       data-dd-zone={BANK}
       className={cn(
-        "rounded-2xl border bg-slate-50/60 p-3 transition-[transform] duration-150",
-        hover === BANK ? "border-brand scale-[1.01]" : "border-border",
+        "rounded-2xl border bg-fill p-3 sm:p-4",
+        hover === BANK ? "border-brand" : "border-transparent",
       )}
     >
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h4 className="text-sm font-semibold text-foreground">Options</h4>
+        <h2 className="text-title-3 text-foreground">Options</h2>
         {held && held.from !== BANK && !locked ? (
           <button
             type="button"
             onClick={() => onZoneActivate(BANK)}
-            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-brand-text hover:bg-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-caption font-medium text-brand-text hover:bg-brand-soft"
           >
             <Undo2 aria-hidden className="size-3.5" /> Return here
           </button>
         ) : (
-          <span className="text-xs text-muted">
-            {locked ? `${bankTokens.length} unused` : "Drag, or tap then tap a spot"}
+          <span className="text-caption text-foreground">
+            {bankTokens.length} {locked ? "unused" : "left"}
           </span>
         )}
       </div>
@@ -385,7 +383,7 @@ export function DragDropItem({ question, value, onChange, disabled, reveal }: Dr
           ))}
         </ul>
       ) : (
-        <p className="py-2 text-center text-xs text-muted">All options placed.</p>
+        <p className="py-2 text-center text-caption text-foreground">All options placed.</p>
       )}
     </div>
   );
@@ -395,14 +393,14 @@ export function DragDropItem({ question, value, onChange, disabled, reveal }: Dr
     body = (
       <div className="grid gap-4 md:grid-cols-2">
         {bank}
-        <div className="rounded-2xl border border-border bg-surface p-3">
-          <h4 className="mb-2 text-sm font-semibold text-foreground">Your order</h4>
+        <div className="p-3 sm:p-4">
+          <h2 className="mb-2 text-title-3 text-foreground">Your order</h2>
           <ol className="space-y-2">
             {targets.map((t) => (
               <li key={t.id} className="flex items-start gap-2">
                 <span
                   aria-hidden
-                  className="mt-2 flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand-text"
+                  className="flex h-11 w-6 shrink-0 items-center font-mono text-body tabular-nums text-muted"
                 >
                   {t.label}
                 </span>
@@ -416,7 +414,7 @@ export function DragDropItem({ question, value, onChange, disabled, reveal }: Dr
   } else {
     body = (
       <div className="space-y-4">
-        <div className="rounded-2xl border border-border bg-surface p-4 text-base leading-[2.6] text-foreground">
+        <div className="rounded-2xl border border-border bg-surface p-4 text-reading leading-[3.25] text-foreground">
           {renderTemplate(template ?? "", targetById, (t) => zone(t, true))}
         </div>
         {bank}
@@ -427,13 +425,18 @@ export function DragDropItem({ question, value, onChange, disabled, reveal }: Dr
   const dragTok = drag?.active ? tokenById.get(drag.tokenId) : undefined;
 
   return (
-    <div className="space-y-5" data-dd-root={rootId} onKeyDown={onRootKeyDown}>
-      <p className="text-base leading-relaxed text-foreground whitespace-pre-wrap">{question.stem}</p>
+    <div className="space-y-6" data-dd-root={rootId} onKeyDown={onRootKeyDown}>
+      <p className="text-reading text-foreground whitespace-pre-wrap">{question.stem}</p>
       {!locked && (
-        <p className="text-xs text-muted">
+        <p className="text-small text-muted">
           {mode === "order"
-            ? "Drag each option into position, or tap an option and then tap a position. With a keyboard, press Enter on an option, then on a position; Alt + Arrow keys reorder placed items."
-            : "Drag an option into each blank, or tap an option and then tap a blank. With a keyboard, press Enter on an option, then on a blank."}
+            ? "Drag each option into position, or tap an option and then a position."
+            : "Drag an option into each blank, or tap an option and then a blank."}
+          <span className="sr-only pointer-fine:not-sr-only">
+            {mode === "order"
+              ? " Keyboard: press Enter on an option, then on a position. Alt and the arrow keys reorder placed items."
+              : " Keyboard: press Enter on an option, then on a blank."}
+          </span>
         </p>
       )}
 
@@ -459,7 +462,7 @@ export function DragDropItem({ question, value, onChange, disabled, reveal }: Dr
             }}
             aria-hidden
             style={{ width: drag.width }}
-            className="pointer-events-none fixed left-0 top-0 z-50 flex items-center gap-2 rounded-xl border border-brand bg-surface px-3 py-2 text-sm text-foreground opacity-95 shadow-lg will-change-transform"
+            className="pointer-events-none fixed left-0 top-0 z-50 flex items-center gap-2 rounded-xl border border-brand bg-surface px-3 py-2 text-body text-foreground shadow-float will-change-transform"
           >
             <GripVertical className="size-4 shrink-0 text-brand-text" />
             <span className="flex-1">{dragTok.text}</span>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type KeyboardEvent } from "react";
-import { ChevronDown, ClipboardList } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import type { CaseScenario } from "@/types/exam";
 import { cn } from "@/lib/utils";
 
@@ -13,6 +13,11 @@ export type CaseStudyPanelProps = {
   total?: number;
   className?: string;
 };
+
+/** Columns lined up with runs of spaces on two or more lines. */
+function isTabular(body: string): boolean {
+  return body.split("\n").filter((line) => /\S {2,}\S/.test(line)).length >= 2;
+}
 
 /**
  * NGN case-study chart: intro + tabbed chart (Nurses' Notes, Vital Signs, Labs,
@@ -65,21 +70,18 @@ export function CaseStudyPanel({ scenario, position, total, className }: CaseStu
     <aside
       aria-label="Case study"
       className={cn(
-        "rounded-2xl border border-border bg-surface shadow-sm",
-        "lg:sticky lg:top-0 lg:flex lg:max-h-[calc(100dvh-8rem)] lg:flex-col",
+        "rounded-2xl border border-border bg-surface",
+        "lg:flex lg:max-h-[calc(100dvh-11rem)] lg:flex-col",
         className,
       )}
     >
       {/* Header — a toggle on mobile, a plain heading on desktop */}
       <div className="flex items-center gap-3 border-b border-border px-4 py-3">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand-text">
-          <ClipboardList aria-hidden className="size-4" />
-        </span>
         <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-semibold text-foreground">Case study</h3>
+          <h2 className="text-title-3 text-foreground">Case study</h2>
           {showCounter && (
-            <p className="text-xs text-muted">
-              Item {position} of {total}
+            <p className="text-caption text-muted">
+              Question {position} of {total}
             </p>
           )}
         </div>
@@ -90,7 +92,7 @@ export function CaseStudyPanel({ scenario, position, total, className }: CaseStu
                 key={i}
                 className={cn(
                   "h-1.5 w-4 rounded-full",
-                  i + 1 < position! ? "bg-brand/40" : i + 1 === position ? "bg-brand" : "bg-slate-200",
+                  i + 1 < position! ? "bg-brand/40" : i + 1 === position ? "bg-brand" : "bg-fill-strong",
                 )}
               />
             ))}
@@ -101,7 +103,7 @@ export function CaseStudyPanel({ scenario, position, total, className }: CaseStu
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           aria-controls={contentId}
-          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-muted hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand lg:hidden"
+          className="press inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-small text-brand-text hover:bg-fill lg:hidden"
         >
           {open ? "Hide chart" : "Show chart"}
           <ChevronDown
@@ -114,13 +116,12 @@ export function CaseStudyPanel({ scenario, position, total, className }: CaseStu
       <div
         id={contentId}
         className={cn(
-          "transition-[opacity,transform] duration-200 starting:-translate-y-1 starting:opacity-0",
           open ? "block" : "hidden",
           "lg:flex lg:min-h-0 lg:flex-1 lg:flex-col",
         )}
       >
         {scenario.intro && (
-          <p className="border-b border-border px-4 py-3 text-sm leading-relaxed text-foreground whitespace-pre-wrap">
+          <p className="border-b border-border px-4 py-3 text-body text-foreground whitespace-pre-wrap">
             {scenario.intro}
           </p>
         )}
@@ -149,8 +150,7 @@ export function CaseStudyPanel({ scenario, position, total, className }: CaseStu
                     onClick={() => setActiveId(t.id)}
                     onKeyDown={(e) => onTabKeyDown(e, i)}
                     className={cn(
-                      "relative shrink-0 whitespace-nowrap rounded-t-lg px-3 pb-2.5 pt-2 text-sm font-medium transition-colors",
-                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand",
+                      "relative shrink-0 whitespace-nowrap rounded-t-lg px-3 min-h-11 text-small font-medium transition-colors",
                       selected ? "text-brand-text" : "text-muted hover:text-foreground",
                     )}
                   >
@@ -172,11 +172,17 @@ export function CaseStudyPanel({ scenario, position, total, className }: CaseStu
               id={`${baseId}-panel`}
               aria-labelledby={`${baseId}-tab-${active.id}`}
               tabIndex={0}
-              className="max-h-[60vh] overflow-y-auto px-4 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand lg:max-h-none lg:min-h-0 lg:flex-1"
+              className="max-h-[60vh] overflow-y-auto px-4 py-4 lg:max-h-none lg:min-h-0 lg:flex-1"
             >
               <div
                 key={active.id}
-                className="text-sm leading-relaxed text-foreground whitespace-pre-wrap tabular-nums transition-[opacity,transform] duration-200 starting:translate-y-1 starting:opacity-0"
+                className={cn(
+                  "text-foreground",
+                  // Space-aligned tables (vital signs, labs) only line up in mono, unwrapped.
+                  isTabular(active.body)
+                    ? "overflow-x-auto font-mono text-small whitespace-pre"
+                    : "text-body whitespace-pre-wrap",
+                )}
               >
                 {active.body}
               </div>

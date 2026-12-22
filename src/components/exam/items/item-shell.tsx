@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, CircleAlert, CircleCheck, CircleX, Lightbulb, X } from "lucide-react";
+import { Check, CircleAlert, CircleCheck, CircleX, X } from "lucide-react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { scoreResponse } from "@/lib/exam/scoring";
 import { cn } from "@/lib/utils";
@@ -25,10 +25,10 @@ export function markState(selected: boolean, inKey: boolean, revealed: boolean):
 
 /** Border/background classes for a choice row/tile in each mark state. */
 export const markClasses: Record<MarkState, string> = {
-  idle: "border-border bg-surface hover:border-slate-300 hover:bg-slate-50",
+  idle: "border-border-control bg-surface hover:bg-surface-sunken",
   selected: "border-brand bg-brand-soft ring-1 ring-brand",
-  correct: "border-success bg-green-50 ring-1 ring-success",
-  incorrect: "border-danger bg-red-50 ring-1 ring-danger",
+  correct: "border-success bg-success-soft ring-1 ring-success",
+  incorrect: "border-danger bg-danger-soft ring-1 ring-danger",
   missed: "border-success border-dashed bg-surface",
   neutral: "border-border bg-surface opacity-70",
 };
@@ -51,7 +51,7 @@ export function markLabel(state: MarkState): string | null {
 export function MarkBadge({ state, className }: { state: MarkState; className?: string }) {
   if (state === "correct") {
     return (
-      <span className={cn("inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-success", className)}>
+      <span className={cn("inline-flex shrink-0 items-center gap-1 text-caption text-success", className)}>
         <Check className="size-4" aria-hidden />
         <span aria-hidden>Correct</span>
       </span>
@@ -59,7 +59,7 @@ export function MarkBadge({ state, className }: { state: MarkState; className?: 
   }
   if (state === "incorrect") {
     return (
-      <span className={cn("inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-danger", className)}>
+      <span className={cn("inline-flex shrink-0 items-center gap-1 text-caption text-danger", className)}>
         <X className="size-4" aria-hidden />
         <span aria-hidden>Incorrect</span>
       </span>
@@ -67,7 +67,7 @@ export function MarkBadge({ state, className }: { state: MarkState; className?: 
   }
   if (state === "missed") {
     return (
-      <span className={cn("inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-success", className)}>
+      <span className={cn("inline-flex shrink-0 items-center gap-1 text-caption text-success", className)}>
         <Check className="size-4" aria-hidden />
         <span aria-hidden>Missed</span>
       </span>
@@ -88,10 +88,10 @@ export function ItemStem({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <p id={id} className="whitespace-pre-line text-base font-medium leading-relaxed text-foreground">
+      <p id={id} className="max-w-[68ch] whitespace-pre-line text-reading text-foreground">
         {stem}
       </p>
-      {instruction && <p className="text-sm font-semibold text-muted">{instruction}</p>}
+      {instruction && <p className="text-small text-muted">{instruction}</p>}
     </div>
   );
 }
@@ -114,14 +114,14 @@ export function verdictOf(score: ScoreResult): { tone: VerdictTone; title: strin
   if (score.partialScore > 0) {
     return {
       tone: "warning",
-      title: `Partially correct · ${Math.round(score.partialScore * 100)}% credit`,
+      title: `Partly correct, ${Math.round(score.partialScore * 100)}% credit`,
     };
   }
   return { tone: "danger", title: "Incorrect" };
 }
 
 /**
- * The verdict line on its own (icon + "Correct" / "Partially correct · N% credit" /
+ * The verdict line on its own (icon + "Correct" / "Partly correct, N% credit" /
  * "Incorrect"), for reuse outside RevealPanel, e.g. in result lists or case-study summaries.
  */
 export function ScoreVerdict({
@@ -139,7 +139,7 @@ export function ScoreVerdict({
     <p
       id={id}
       className={cn(
-        "flex items-center gap-2 text-sm font-semibold",
+        "flex items-center gap-2 text-title-3",
         tone === "success" && "text-success",
         tone === "warning" && "text-warning",
         tone === "danger" && "text-danger",
@@ -184,20 +184,19 @@ export function RevealPanel({
       tabIndex={-1}
       aria-labelledby={titleId}
       className={cn(
-        "flex flex-col gap-3 rounded-xl border p-4 outline-none focus-visible:ring-2 focus-visible:ring-brand",
-        tone === "success" && "border-green-200 bg-green-50/60",
-        tone === "warning" && "border-amber-200 bg-amber-50/60",
-        tone === "danger" && "border-red-200 bg-red-50/60",
+        "flex scroll-mt-24 flex-col gap-4 rounded-2xl border p-4 outline-none sm:p-6 focus-visible:ring-2 focus-visible:ring-brand",
+        tone === "success" && "border-success/30 bg-success-soft",
+        tone === "warning" && "border-warning/30 bg-warning-soft",
+        tone === "danger" && "border-danger/30 bg-danger-soft",
       )}
     >
       <ScoreVerdict id={titleId} score={score} />
       {rationale && (
-        <div className="flex gap-2 text-sm leading-relaxed text-foreground">
-          <Lightbulb className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
-          <div>
-            <h4 className="font-semibold">Rationale</h4>
-            <p className="mt-1 whitespace-pre-line text-slate-700">{rationale}</p>
-          </div>
+        <div>
+          <h2 className="text-small font-medium text-muted">Rationale</h2>
+          <p className="mt-1 max-w-[68ch] whitespace-pre-line text-reading text-foreground">
+            {rationale}
+          </p>
         </div>
       )}
     </section>

@@ -24,8 +24,6 @@ export default async function ExamSessionPage({
   if (session.finished_at) redirect(`/exam/sessions/${session.id}/results`);
 
   return (
-    <div className="mx-auto w-full max-w-6xl">
-      <SessionRunner sessionId={session.id} mode={session.mode} startedAt={session.started_at} />
-    </div>
+    <SessionRunner sessionId={session.id} mode={session.mode} startedAt={session.started_at} />
   );
 }

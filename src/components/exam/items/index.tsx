@@ -58,7 +58,7 @@ export function ItemRenderer({ question, value, onChange, disabled, reveal }: It
     default: {
       const unknown: never = question;
       return (
-        <p className="text-sm text-danger">
+        <p className="text-small text-danger">
           Unsupported question type: {(unknown as { type?: string }).type ?? "unknown"}
         </p>
       );

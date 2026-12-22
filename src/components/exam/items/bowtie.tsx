@@ -5,7 +5,7 @@ import { Check, X } from "lucide-react";
 import type { BowtieResponse, Choice } from "@/types/exam";
 import { cn } from "@/lib/utils";
 import type { BowtieItemProps } from "./types";
-import { RevealPanel, scoreRevealed } from "./item-shell";
+import { MarkBadge, RevealPanel, scoreRevealed } from "./item-shell";
 
 type Group = "actions" | "condition" | "parameters";
 
@@ -16,6 +16,12 @@ const GROUP_LABEL: Record<Group, string> = {
   condition: "Potential condition",
   parameters: "Parameters to monitor",
 };
+
+const MARK_TEXT = {
+  correct: "your answer, correct",
+  incorrect: "your answer, incorrect",
+  missed: "correct answer, not selected",
+} as const;
 
 /** Per-option reveal state. */
 type Mark = "correct" | "incorrect" | "missed" | null;
@@ -94,12 +100,12 @@ export function BowtieItem({ question, value, onChange, disabled, reveal }: Bowt
     });
 
   return (
-    <div className="space-y-5">
-      <p className="text-base leading-relaxed text-foreground whitespace-pre-wrap">{question.stem}</p>
+    <div className="@container space-y-6">
+      <p className="text-reading text-foreground whitespace-pre-wrap">{question.stem}</p>
 
       {/* ---------- Bowtie diagram ---------- */}
       <div
-        className="relative isolate rounded-2xl border border-border bg-slate-50/60 p-3 sm:p-5"
+        className="relative isolate rounded-2xl bg-fill p-3 sm:p-6"
         aria-label="Your bowtie"
         role="group"
       >
@@ -113,7 +119,7 @@ export function BowtieItem({ question, value, onChange, disabled, reveal }: Bowt
             {slots("parameters", parameterCount, parameters, v.parameters)}
           </div>
         </div>
-        <div className="mt-2 grid grid-cols-[1fr_minmax(0,1.15fr)_1fr] gap-2 sm:gap-4 text-center text-[11px] font-medium uppercase tracking-wide text-muted">
+        <div className="mt-2 grid grid-cols-[1fr_minmax(0,1.15fr)_1fr] gap-2 sm:gap-4 text-center text-caption text-foreground">
           <span>Actions</span>
           <span>Condition</span>
           <span>Monitor</span>
@@ -121,12 +127,12 @@ export function BowtieItem({ question, value, onChange, disabled, reveal }: Bowt
       </div>
 
       {/* ---------- Option lists ---------- */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-6 @2xl:grid-cols-3 @2xl:gap-4">
         {/* DOM order: condition first (most natural reasoning order on mobile and
             for keyboard users); on desktop it is placed in the centre column. */}
         <OptionGroup
           id={`${baseId}-condition`}
-          className="md:col-start-2 md:row-start-1"
+          className="@2xl:col-start-2 @2xl:row-start-1"
           title={GROUP_LABEL.condition}
           hint="Select 1"
           single
@@ -139,7 +145,7 @@ export function BowtieItem({ question, value, onChange, disabled, reveal }: Bowt
         />
         <OptionGroup
           id={`${baseId}-actions`}
-          className="md:col-start-1 md:row-start-1"
+          className="@2xl:col-start-1 @2xl:row-start-1"
           title={GROUP_LABEL.actions}
           hint={`Select ${actionCount}`}
           choices={actions}
@@ -151,7 +157,7 @@ export function BowtieItem({ question, value, onChange, disabled, reveal }: Bowt
         />
         <OptionGroup
           id={`${baseId}-parameters`}
-          className="md:col-start-3 md:row-start-1"
+          className="@2xl:col-start-3 @2xl:row-start-1"
           title={GROUP_LABEL.parameters}
           hint={`Select ${parameterCount}`}
           choices={parameters}
@@ -175,7 +181,7 @@ function BowtieConnectors() {
   return (
     <svg
       aria-hidden
-      className="pointer-events-none absolute inset-0 -z-10 h-full w-full text-slate-300"
+      className="pointer-events-none absolute inset-0 -z-10 h-full w-full text-border-control"
       viewBox="0 0 100 100"
       preserveAspectRatio="none"
     >
@@ -185,8 +191,7 @@ function BowtieConnectors() {
         stroke="currentColor"
         strokeWidth="1.5"
         vectorEffect="non-scaling-stroke"
-        strokeDasharray="4 4"
-      />
+              />
     </svg>
   );
 }
@@ -217,22 +222,21 @@ function Slot({
           : `${label}: empty.${disabled ? "" : " Activate to choose."}`
       }
       className={cn(
-        "group relative flex w-full items-center justify-center rounded-xl border-2 px-2 py-2 text-center text-xs sm:text-sm leading-snug transition-[transform,opacity] duration-150",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2",
-        "enabled:active:scale-[0.98] disabled:cursor-default",
+        "group relative flex w-full items-center justify-center rounded-xl border px-2 py-2 text-center text-caption font-normal sm:text-small transition-[transform,background-color] duration-(--dur-press) motion-reduce:transition-none",
+        "motion-safe:enabled:active:scale-[0.98] disabled:cursor-default",
         emphasis ? "min-h-20 sm:min-h-24" : "min-h-14 sm:min-h-16",
-        !choice && "border-dashed border-slate-300 bg-surface text-muted",
+        !choice && "border-dashed border-border-control bg-surface text-muted",
         choice && !mark && "border-brand/40 bg-brand-soft text-foreground",
-        mark === "correct" && "border-success bg-green-50 text-foreground",
-        mark === "incorrect" && "border-danger bg-red-50 text-foreground",
+        mark === "correct" && "border-success bg-success-soft text-foreground",
+        mark === "incorrect" && "border-danger bg-danger-soft text-foreground",
       )}
     >
       {choice ? (
-        <span key={choice.id} className="block opacity-100 transition-[opacity,transform] duration-200 starting:opacity-0 starting:scale-95">
+        <span key={choice.id} className="block">
           {choice.text}
         </span>
       ) : (
-        <span className="text-[11px] sm:text-xs">{label}</span>
+        <span className="text-caption">{label}</span>
       )}
       {mark && (
         <span
@@ -276,12 +280,12 @@ function OptionGroup({
 }) {
   const headingId = `${id}-heading`;
   return (
-    <section id={id} className={cn("rounded-2xl border border-border bg-surface p-3 sm:p-4", className)}>
+    <section id={id} className={cn("pt-2", className)}>
       <div className="mb-2 flex items-baseline justify-between gap-2">
-        <h4 id={headingId} className="text-sm font-semibold text-foreground">
+        <h2 id={headingId} className="text-title-3 text-foreground">
           {title}
-        </h4>
-        <span className="text-xs text-muted">{hint}</span>
+        </h2>
+        <span className="text-caption text-muted">{hint}</span>
       </div>
       <ul
         role={single ? "radiogroup" : "list"}
@@ -302,14 +306,13 @@ function OptionGroup({
                 disabled={disabled}
                 onClick={() => !blocked && onToggle(c.id)}
                 className={cn(
-                  "flex w-full items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left text-sm transition-[transform,opacity] duration-150",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1",
-                  "enabled:active:scale-[0.99] disabled:cursor-default",
+                  "flex min-h-11 w-full flex-wrap items-start gap-x-3 gap-y-1 rounded-xl border px-3 py-2.5 text-left text-body @2xl:text-small transition-[transform,background-color] duration-(--dur-press) motion-reduce:transition-none",
+                  "motion-safe:enabled:active:scale-[0.99] disabled:cursor-default",
                   !mark && selected && "border-brand bg-brand-soft",
-                  !mark && !selected && "border-border hover:bg-slate-50",
+                  !mark && !selected && "border-border-control bg-surface hover:bg-fill",
                   blocked && !disabled && "opacity-50",
-                  mark === "correct" && "border-success bg-green-50",
-                  mark === "incorrect" && "border-danger bg-red-50",
+                  mark === "correct" && "border-success bg-success-soft",
+                  mark === "incorrect" && "border-danger bg-danger-soft",
                   mark === "missed" && "border-dashed border-success",
                   disabled && !mark && !selected && "opacity-70",
                 )}
@@ -319,19 +322,16 @@ function OptionGroup({
                   className={cn(
                     "mt-0.5 flex size-4 shrink-0 items-center justify-center border transition-colors",
                     single ? "rounded-full" : "rounded",
-                    selected ? "border-brand bg-brand text-white" : "border-slate-300 bg-surface",
+                    selected ? "border-brand bg-brand text-white" : "border-border-control bg-surface",
                     mark === "incorrect" && selected && "border-danger bg-danger",
                     mark === "correct" && "border-success bg-success",
                   )}
                 >
                   {selected && <Check className="size-3" />}
                 </span>
-                <span className="flex-1 text-foreground">{c.text}</span>
-                {mark === "correct" && <span className="sr-only">(correct)</span>}
-                {mark === "incorrect" && <span className="sr-only">(incorrect)</span>}
-                {mark === "missed" && (
-                  <span className="shrink-0 text-xs font-medium text-success">Correct answer</span>
-                )}
+                <span className="min-w-0 flex-1 basis-3/5 text-foreground">{c.text}</span>
+                {mark && <span className="sr-only">({MARK_TEXT[mark]})</span>}
+                {mark && <MarkBadge state={mark} className="ml-auto min-h-6" />}
               </button>
             </li>
           );

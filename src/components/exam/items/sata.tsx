@@ -35,10 +35,10 @@ export function SataItem({ question, value, onChange, disabled, reveal }: SataIt
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <ItemStem id={stemId} stem={question.stem} instruction="Select all that apply." />
 
-      <fieldset aria-labelledby={stemId} disabled={locked} className="flex flex-col gap-2.5">
+      <fieldset aria-labelledby={stemId} disabled={locked} className="flex flex-col gap-2">
         {question.options.choices.map((choice) => {
           const isSelected = selected.includes(choice.id);
           const state = markState(isSelected, key.has(choice.id), revealed);
@@ -47,8 +47,8 @@ export function SataItem({ question, value, onChange, disabled, reveal }: SataIt
             <label
               key={choice.id}
               className={cn(
-                "flex min-h-12 items-center gap-3 rounded-xl border px-4 py-3 text-sm text-foreground transition-colors",
-                "has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-brand",
+                "flex min-h-14 items-center gap-3 rounded-xl border px-4 py-3 text-body text-foreground transition-colors duration-(--dur-fast)",
+                "has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-brand-text",
                 locked ? "cursor-default" : "cursor-pointer",
                 markClasses[state],
               )}
@@ -64,13 +64,13 @@ export function SataItem({ question, value, onChange, disabled, reveal }: SataIt
                 aria-hidden
                 className={cn(
                   "grid size-5 shrink-0 place-items-center rounded-md border-2 transition-colors",
-                  isSelected ? "border-transparent text-white" : "border-slate-300 bg-surface",
+                  isSelected ? "border-transparent text-white" : "border-border-control bg-surface",
                   isSelected && (state === "selected" ? "bg-brand" : state === "correct" ? "bg-success" : "bg-danger"),
                 )}
               >
                 {isSelected && <Check className="size-3.5" strokeWidth={3} />}
               </span>
-              <span className={cn("flex-1 leading-snug", isSelected && "font-medium")}>{choice.text}</span>
+              <span className={cn("flex-1")}>{choice.text}</span>
               {sr && <span className="sr-only">({sr})</span>}
               <MarkBadge state={state} />
             </label>
@@ -79,7 +79,7 @@ export function SataItem({ question, value, onChange, disabled, reveal }: SataIt
       </fieldset>
 
       {!revealed && (
-        <p className="text-xs text-muted" aria-live="polite">
+        <p className="text-caption text-muted" aria-live="polite">
           {selected.length} selected
         </p>
       )}

@@ -22,10 +22,10 @@ export function McqItem({ question, value, onChange, disabled, reveal }: McqItem
   const locked = !!disabled || revealed;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <ItemStem id={stemId} stem={question.stem} instruction="Select one answer." />
 
-      <fieldset aria-labelledby={stemId} disabled={locked} className="flex flex-col gap-2.5">
+      <fieldset aria-labelledby={stemId} disabled={locked} className="flex flex-col gap-2">
         {question.options.choices.map((choice) => {
           const isSelected = selected === choice.id;
           const state = markState(isSelected, reveal?.answer.correct === choice.id, revealed);
@@ -34,8 +34,8 @@ export function McqItem({ question, value, onChange, disabled, reveal }: McqItem
             <label
               key={choice.id}
               className={cn(
-                "flex min-h-12 items-center gap-3 rounded-xl border px-4 py-3 text-sm text-foreground transition-colors",
-                "has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-brand",
+                "flex min-h-14 items-center gap-3 rounded-xl border px-4 py-3 text-body text-foreground transition-colors duration-(--dur-fast)",
+                "has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-brand-text",
                 locked ? "cursor-default" : "cursor-pointer",
                 markClasses[state],
               )}
@@ -52,7 +52,7 @@ export function McqItem({ question, value, onChange, disabled, reveal }: McqItem
                 aria-hidden
                 className={cn(
                   "grid size-5 shrink-0 place-items-center rounded-full border-2 bg-surface transition-colors",
-                  isSelected ? "border-current" : "border-slate-300",
+                  isSelected ? "border-current" : "border-border-control",
                   state === "selected" && "text-brand-text",
                   state === "correct" && "text-success",
                   state === "incorrect" && "text-danger",
@@ -60,7 +60,7 @@ export function McqItem({ question, value, onChange, disabled, reveal }: McqItem
               >
                 {isSelected && <span className="size-2.5 rounded-full bg-current" />}
               </span>
-              <span className={cn("flex-1 leading-snug", isSelected && "font-medium")}>{choice.text}</span>
+              <span className={cn("flex-1")}>{choice.text}</span>
               {sr && <span className="sr-only">({sr})</span>}
               <MarkBadge state={state} />
             </label>
