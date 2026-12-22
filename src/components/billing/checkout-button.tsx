@@ -26,6 +26,7 @@ export function CheckoutButton({
   variant = "primary",
   size = "lg",
   className,
+  messageClassName,
   next = "/pricing",
 }: {
   plan: PaidPlanId;
@@ -33,6 +34,8 @@ export function CheckoutButton({
   variant?: "primary" | "secondary";
   size?: "sm" | "md" | "lg";
   className?: string;
+  /** Extra classes for the status message, e.g. a width cap in tight rows. */
+  messageClassName?: string;
   /** Where to come back to after signing up if the user is signed out. */
   next?: string;
 }) {
@@ -87,7 +90,7 @@ export function CheckoutButton({
     } catch {
       setStatus({
         kind: "error",
-        message: "Network error - check your connection and try again.",
+        message: "Network error. Check your connection and try again.",
       });
     }
   }
@@ -95,7 +98,7 @@ export function CheckoutButton({
   const loading = status.kind === "loading";
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col items-start gap-2">
       <Button
         type="button"
         variant={variant}
@@ -108,15 +111,14 @@ export function CheckoutButton({
         {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
         {children}
       </Button>
-      <div aria-live="polite">
+      <div aria-live="polite" className={messageClassName}>
         {status.kind === "soon" && (
-          <p className="rounded-xl bg-brand-soft px-3 py-2 text-sm text-brand-text">
-            Payments are launching soon. Keep practicing on the free plan -
-            we&apos;ll let you know the moment passes are available.
+          <p className="text-small text-muted">
+            Payments are launching soon. You can keep practicing on the free plan until then.
           </p>
         )}
         {status.kind === "error" && (
-          <p className="text-sm text-danger">{status.message}</p>
+          <p className="text-small text-danger">{status.message}</p>
         )}
       </div>
     </div>

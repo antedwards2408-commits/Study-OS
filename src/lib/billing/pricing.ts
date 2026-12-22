@@ -36,7 +36,7 @@ export const PLANS: Plan[] = [
     days: null,
     standardUsd: 0,
     regionalUsd: 0,
-    features: ["All features included", `${FREE_MONTHLY_QUESTION_LIMIT} answered questions per month`],
+    features: ["Every question type and study tool", `${FREE_MONTHLY_QUESTION_LIMIT} answered questions per month`],
   },
   {
     id: "pass_30",

@@ -1,65 +1,59 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
 import { SectionHeading } from "./section-heading";
 
-interface ItemType {
-  name: string;
-  body: string;
-  visual: ReactNode;
-}
-
-function Box({ on, round }: { on?: boolean; round?: boolean }) {
+function Mark({ on, round }: { on?: boolean; round?: boolean }) {
   return (
     <span
-      className={`inline-block h-3 w-3 shrink-0 border ${round ? "rounded-full" : "rounded-[3px]"} ${
-        on ? "border-brand bg-brand" : "border-slate-300 bg-white"
-      }`}
+      className={cn(
+        "inline-block h-3 w-3 shrink-0 border",
+        round ? "rounded-full" : "rounded-[3px]",
+        on ? "border-brand bg-brand" : "border-border-control bg-surface",
+      )}
     />
   );
 }
 
 function Line({ w }: { w: string }) {
-  return <span className="block h-1.5 rounded-full bg-slate-200" style={{ width: w }} />;
+  return <span className="block h-1 rounded-full bg-fill-strong" style={{ width: w }} />;
 }
 
-const ITEMS: ItemType[] = [
+function Choices({ selected, round }: { selected: number[]; round?: boolean }) {
+  return (
+    <div className="space-y-2">
+      {["80%", "60%", "90%", "70%"].map((w, i) => (
+        <div key={w} className="flex items-center gap-2">
+          <Mark on={selected.includes(i)} round={round} />
+          <Line w={w} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const slot = "block h-3 w-9 rounded-[3px]";
+
+const ITEMS: { name: string; body: string; visual: ReactNode }[] = [
   {
     name: "Multiple choice",
-    body: "Single best answer, with the prioritization and delegation traps the exam loves.",
-    visual: (
-      <div className="space-y-1.5">
-        {[false, true, false, false].map((on, i) => (
-          <div key={i} className="flex items-center gap-2">
-            <Box on={on} round />
-            <Line w={["70%", "55%", "80%", "60%"][i]} />
-          </div>
-        ))}
-      </div>
-    ),
+    body: "One best answer. Often tests what to do first and what you can delegate.",
+    visual: <Choices selected={[1]} round />,
   },
   {
     name: "Select all that apply",
-    body: "Partial-credit scoring, just like the real exam, so you learn which options cost you.",
-    visual: (
-      <div className="space-y-1.5">
-        {[true, false, true, true].map((on, i) => (
-          <div key={i} className="flex items-center gap-2">
-            <Box on={on} />
-            <Line w={["65%", "75%", "50%", "70%"][i]} />
-          </div>
-        ))}
-      </div>
-    ),
+    body: "Partial credit for each correct choice, with points taken off for wrong ones.",
+    visual: <Choices selected={[0, 2, 3]} />,
   },
   {
-    name: "Matrix / grid",
-    body: "Sort findings or actions across columns such as indicated, not indicated or contraindicated.",
+    name: "Matrix",
+    body: "Sort findings or actions into columns, such as indicated or contraindicated.",
     visual: (
-      <div className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-x-2 gap-y-1.5">
+      <div className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-2">
         {[0, 2, 1].map((col, row) => (
           <div key={row} className="contents">
             <Line w="90%" />
             {[0, 1, 2].map((c) => (
-              <Box key={c} on={c === col} round />
+              <Mark key={c} on={c === col} round />
             ))}
           </div>
         ))}
@@ -68,37 +62,37 @@ const ITEMS: ItemType[] = [
   },
   {
     name: "Bowtie",
-    body: "Pick the condition, the actions to take and the parameters to monitor, all in one item.",
+    body: "Choose the condition, the actions to take and what to monitor, in one question.",
     visual: (
-      <div className="flex items-center justify-between gap-1">
-        <div className="space-y-1">
-          <span className="block h-3 w-10 rounded bg-violet-100" />
-          <span className="block h-3 w-10 rounded bg-violet-100" />
+      <div className="flex items-center gap-1">
+        <div className="space-y-2">
+          <span className={cn(slot, "bg-fill-strong")} />
+          <span className={cn(slot, "bg-fill-strong")} />
         </div>
-        <span className="h-px flex-1 bg-slate-300" />
-        <span className="block h-5 w-12 rounded-md bg-brand" />
-        <span className="h-px flex-1 bg-slate-300" />
-        <div className="space-y-1">
-          <span className="block h-3 w-10 rounded bg-sky-100" />
-          <span className="block h-3 w-10 rounded bg-sky-100" />
+        <span className="h-px flex-1 bg-border-control" />
+        <span className={cn(slot, "bg-brand")} />
+        <span className="h-px flex-1 bg-border-control" />
+        <div className="space-y-2">
+          <span className={cn(slot, "bg-fill-strong")} />
+          <span className={cn(slot, "bg-fill-strong")} />
         </div>
       </div>
     ),
   },
   {
     name: "Drag and drop",
-    body: "Ordered-response and cloze items: put steps in sequence or drop the right words into place.",
+    body: "Put steps in order, or drop the right words into a sentence.",
     visual: (
-      <div className="space-y-1.5">
-        {["1", "2", "3"].map((n, i) => (
+      <div className="space-y-1 pr-2">
+        {["60%", "75%", "50%"].map((w, i) => (
           <div
-            key={n}
-            className={`flex items-center gap-2 rounded-md border px-2 py-1 ${
-              i === 1 ? "translate-x-2 border-brand/40 bg-brand-soft shadow-sm" : "border-border bg-white"
-            }`}
+            key={w}
+            className={cn(
+              "flex h-4 items-center rounded-[3px] border px-2",
+              i === 1 ? "translate-x-2 border-brand bg-brand-soft" : "border-border bg-surface",
+            )}
           >
-            <span className="text-[10px] font-semibold text-muted">{n}</span>
-            <Line w={["60%", "75%", "50%"][i]} />
+            <Line w={w} />
           </div>
         ))}
       </div>
@@ -106,20 +100,25 @@ const ITEMS: ItemType[] = [
   },
   {
     name: "Highlight",
-    body: "Select the parts of a nurse's note or chart that matter, the way real clinical cues appear.",
+    body: "Select the parts of a nurse's note that matter most.",
     visual: (
-      <p className="text-[11px] leading-relaxed text-slate-400">
-        Client alert, oriented.{" "}
-        <mark className="rounded bg-amber-200/80 px-0.5 text-slate-700">RR 28, SpO₂ 89%</mark>{" "}
-        on room air. Skin warm.{" "}
-        <mark className="rounded bg-amber-200/80 px-0.5 text-slate-700">New confusion</mark> since
-        noon.
-      </p>
+      <div className="space-y-2">
+        <Line w="100%" />
+        <div className="flex items-center gap-1">
+          <Line w="30%" />
+          <span className="h-2 w-1/2 rounded-[2px] bg-brand" />
+        </div>
+        <Line w="85%" />
+        <div className="flex items-center gap-1">
+          <span className="h-2 w-2/5 rounded-[2px] bg-brand" />
+          <Line w="40%" />
+        </div>
+      </div>
     ),
   },
 ];
 
-const CJ_STEPS = [
+const JUDGMENT_STEPS = [
   "Recognize cues",
   "Analyze cues",
   "Prioritize hypotheses",
@@ -133,59 +132,49 @@ export function ItemTypes() {
     <section
       id="item-types"
       aria-labelledby="item-types-title"
-      className="scroll-mt-20 py-20 md:py-28"
+      className="border-t border-border py-16 md:py-24 lg:py-32"
     >
-      <div className="mx-auto max-w-6xl px-4 md:px-8">
+      <div className="page">
         <SectionHeading
           id="item-types-title"
-          eyebrow="Next Generation NCLEX"
-          title="Practice the question types you will actually see"
-          description="Next Gen items test clinical judgment, not just recall. StudyOS covers every format, plus unfolding case studies."
+          title="Practice the question types you will see"
+          description="Next Generation NCLEX questions test clinical judgment, not only recall. StudyOS includes these six formats."
         />
 
-        <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {ITEMS.map((item, i) => (
-            <article
+        <ul className="mt-12 border-b border-border">
+          {ITEMS.map((item) => (
+            <li
               key={item.name}
               data-reveal
-              style={{ "--reveal-delay": `${(i % 3) * 90}ms` } as CSSProperties}
-              className="group rounded-2xl border border-border bg-surface p-5 transition-transform duration-300 hover:-translate-y-1"
+              className="grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-x-6 gap-y-1 border-t border-border py-6 md:grid-cols-[minmax(0,4fr)_minmax(0,7fr)_8rem] md:gap-x-8"
             >
-              <div className="flex h-24 items-center rounded-xl border border-border bg-background px-4">
-                <div className="w-full">{item.visual}</div>
+              <h3 className="text-title-3 text-foreground">{item.name}</h3>
+              <p className="col-start-1 text-body text-muted md:col-start-2">{item.body}</p>
+              <div aria-hidden className="col-start-2 row-span-2 row-start-1 md:col-start-3 md:row-span-1">
+                {item.visual}
               </div>
-              <h3 className="mt-4 font-semibold text-foreground">{item.name}</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-muted">{item.body}</p>
-            </article>
+            </li>
           ))}
-        </div>
+        </ul>
 
-        <div
-          data-reveal
-          className="mt-6 overflow-hidden rounded-2xl border border-violet-200 bg-gradient-to-br from-brand to-violet-500 p-6 text-white md:p-8"
-        >
-          <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:items-center">
-            <div>
-              <h3 className="text-xl font-semibold">Unfolding case studies</h3>
-              <p className="mt-2 text-sm leading-relaxed text-violet-100">
-                Six linked questions follow one client as their condition
-                changes, walking through each step of clinical judgment.
-              </p>
-            </div>
-            <ol className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {CJ_STEPS.map((step, i) => (
-                <li
-                  key={step}
-                  className="flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-sm ring-1 ring-white/15"
-                >
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-semibold text-brand-text">
-                    {i + 1}
-                  </span>
-                  {step}
-                </li>
-              ))}
-            </ol>
+        <div data-reveal className="mt-16 grid gap-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-16">
+          <div>
+            <h3 className="text-title-2 text-foreground">Unfolding case studies</h3>
+            <p className="mt-2 text-body text-muted">
+              Linked questions follow one client as their condition changes. On the exam, case
+              studies test these six steps of clinical judgment.
+            </p>
           </div>
+          <ol className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
+            {JUDGMENT_STEPS.map((step, i) => (
+              <li key={step} className="flex gap-4 border-t border-border py-4 text-body text-foreground">
+                <span aria-hidden className="font-mono tabular-nums text-muted">
+                  {i + 1}
+                </span>
+                {step}
+              </li>
+            ))}
+          </ol>
         </div>
       </div>
     </section>

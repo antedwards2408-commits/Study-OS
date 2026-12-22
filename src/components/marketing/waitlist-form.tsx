@@ -1,7 +1,9 @@
 "use client";
 
 import { useActionState, useId } from "react";
-import { ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
+import { CheckCircle2, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { inputBorder, inputClass } from "@/components/ui/field";
 import { joinWaitlist, type WaitlistState } from "@/app/waitlist-actions";
 
 const INITIAL_STATE: WaitlistState = { status: "idle" };
@@ -29,23 +31,17 @@ const COUNTRIES: { code: string; name: string }[] = [
   { code: "US", name: "United States" },
 ];
 
-const inputBase =
-  "block w-full rounded-xl border bg-white px-3.5 py-3 text-base text-foreground shadow-sm outline-none transition-colors placeholder:text-slate-400 focus:border-brand focus:ring-2 focus:ring-brand/20 sm:text-sm";
-
 export function WaitlistForm() {
   const [state, formAction, pending] = useActionState(joinWaitlist, INITIAL_STATE);
   const id = useId();
 
   if (state.status === "success") {
     return (
-      <div
-        role="status"
-        className="flex flex-col items-center rounded-2xl border border-emerald-200 bg-emerald-50 p-8 text-center"
-      >
-        <CheckCircle2 className="h-10 w-10 text-success" aria-hidden />
-        <p className="mt-4 text-lg font-semibold text-foreground">Thanks, you&apos;re on the list</p>
-        <p className="mt-2 max-w-sm text-sm text-muted">
-          We&apos;ll email you when StudyOS opens up in your country.
+      <div role="status">
+        <CheckCircle2 className="h-6 w-6 text-success" strokeWidth={1.5} aria-hidden />
+        <p className="mt-4 text-title-2 text-foreground">Thanks, you&apos;re on the list</p>
+        <p className="mt-2 text-body text-muted">
+          We&apos;ll email you when StudyOS opens in your country.
         </p>
       </div>
     );
@@ -60,7 +56,7 @@ export function WaitlistForm() {
   const values = state.status === "error" ? state.values : undefined;
 
   return (
-    <form action={formAction} noValidate className="space-y-4 text-left">
+    <form action={formAction} noValidate className="flex flex-col gap-6">
       {/* Honeypot for bots: hidden from people and assistive tech */}
       <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
         <label htmlFor={`${id}-company`}>Company</label>
@@ -68,7 +64,7 @@ export function WaitlistForm() {
       </div>
 
       <div>
-        <label htmlFor={`${id}-email`} className="text-sm font-medium text-foreground">
+        <label htmlFor={`${id}-email`} className="mb-2 block text-small font-medium text-foreground">
           Email
         </label>
         <input
@@ -82,18 +78,18 @@ export function WaitlistForm() {
           placeholder="you@example.com"
           aria-invalid={emailError ? true : undefined}
           aria-describedby={emailError ? `${id}-email-error` : undefined}
-          className={`${inputBase} mt-1.5 ${emailError ? "border-danger" : "border-border"}`}
+          className={`${inputClass} ${inputBorder(Boolean(emailError))}`}
         />
         {emailError ? (
-          <p id={`${id}-email-error`} className="mt-1.5 text-sm text-danger">
+          <p id={`${id}-email-error`} className="mt-2 text-small text-danger">
             {emailError}
           </p>
         ) : null}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-6 sm:grid-cols-2">
         <div>
-          <label htmlFor={`${id}-country`} className="text-sm font-medium text-foreground">
+          <label htmlFor={`${id}-country`} className="mb-2 block text-small font-medium text-foreground">
             Country <span className="font-normal text-muted">(optional)</span>
           </label>
           <select
@@ -103,7 +99,7 @@ export function WaitlistForm() {
             defaultValue={values?.country ?? ""}
             aria-invalid={countryError ? true : undefined}
             aria-describedby={countryError ? `${id}-country-error` : undefined}
-            className={`${inputBase} mt-1.5 ${countryError ? "border-danger" : "border-border"}`}
+            className={`${inputClass} ${inputBorder(Boolean(countryError))}`}
           >
             <option value="">Select a country</option>
             {COUNTRIES.map((c) => (
@@ -113,13 +109,13 @@ export function WaitlistForm() {
             ))}
           </select>
           {countryError ? (
-            <p id={`${id}-country-error`} className="mt-1.5 text-sm text-danger">
+            <p id={`${id}-country-error`} className="mt-2 text-small text-danger">
               {countryError}
             </p>
           ) : null}
         </div>
         <div>
-          <label htmlFor={`${id}-date`} className="text-sm font-medium text-foreground">
+          <label htmlFor={`${id}-date`} className="mb-2 block text-small font-medium text-foreground">
             Planned exam date <span className="font-normal text-muted">(optional)</span>
           </label>
           <input
@@ -129,38 +125,28 @@ export function WaitlistForm() {
             defaultValue={values?.examDate}
             aria-invalid={dateError ? true : undefined}
             aria-describedby={dateError ? `${id}-date-error` : undefined}
-            className={`${inputBase} mt-1.5 ${dateError ? "border-danger" : "border-border"}`}
+            className={`${inputClass} ${inputBorder(Boolean(dateError))}`}
           />
           {dateError ? (
-            <p id={`${id}-date-error`} className="mt-1.5 text-sm text-danger">
+            <p id={`${id}-date-error`} className="mt-2 text-small text-danger">
               {dateError}
             </p>
           ) : null}
         </div>
       </div>
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="group inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-6 py-3 text-base font-medium text-white shadow-lg shadow-violet-700/20 transition-colors hover:bg-brand-light disabled:cursor-not-allowed disabled:opacity-70"
-      >
+      <Button type="submit" variant="secondary" size="lg" disabled={pending} className="w-full">
         {pending ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
             Joining…
           </>
         ) : (
-          <>
-            Join the waitlist
-            <ArrowRight
-              className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
-              aria-hidden
-            />
-          </>
+          "Join the waitlist"
         )}
-      </button>
+      </Button>
 
-      <p aria-live="polite" className="min-h-5 text-center text-sm">
+      <p aria-live="polite" className="min-h-5 text-small">
         {state.status === "error" ? (
           <span className="text-danger">{state.message}</span>
         ) : (

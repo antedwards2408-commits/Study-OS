@@ -1,118 +1,118 @@
 import { Check } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/button";
 import { CheckoutButton } from "@/components/billing/checkout-button";
-import { cn } from "@/lib/utils";
-import type { PLANS } from "@/lib/billing/pricing";
+import type { PaidPlanId, Plan } from "@/lib/billing/pricing";
 
-type Plan = (typeof PLANS)[number];
+export interface PricedPlan {
+  plan: Plan;
+  amountUsd: number;
+  regional: boolean;
+}
 
 function formatUsd(amount: number): string {
   return Number.isInteger(amount) ? `$${amount}` : `$${amount.toFixed(2)}`;
 }
 
-/**
- * A single pricing card. Server-renderable; the paid CTA is the client
- * CheckoutButton when signed in, otherwise a link to sign up.
- */
-export function PlanCard({
+/** The full price, struck through, when a regional price applies. */
+function StandardPrice({ plan, amountUsd, regional }: PricedPlan) {
+  if (!regional || plan.standardUsd <= amountUsd) return null;
+  return (
+    <span className="font-mono text-body font-normal tracking-normal text-muted">
+      <span className="sr-only">Standard price </span>
+      <s>{formatUsd(plan.standardUsd)}</s>
+    </span>
+  );
+}
+
+function PlanAction({
   plan,
-  amountUsd,
-  regional,
   signedIn,
-  current = false,
+  featured,
 }: {
   plan: Plan;
-  amountUsd: number;
-  regional: boolean;
   signedIn: boolean;
-  /** True when this is the user's active plan. */
-  current?: boolean;
+  featured: boolean;
 }) {
-  const isFree = plan.id === "free";
-  const highlight = Boolean(plan.highlight);
-  const perDay =
-    !isFree && plan.days ? amountUsd / plan.days : null;
+  const variant = featured ? "primary" : "secondary";
+  const size = featured ? "lg" : "sm";
+  const className = featured ? "w-full sm:w-auto" : undefined;
 
+  if (plan.id === "free") {
+    return (
+      <LinkButton href={signedIn ? "/exam" : "/sign-up"} variant={variant} size={size}>
+        {signedIn ? "Go to exam prep" : "Start free"}
+      </LinkButton>
+    );
+  }
+  if (!signedIn) {
+    return (
+      <LinkButton href="/sign-up?next=/pricing" variant={variant} size={size} className={className}>
+        Get {plan.name}
+      </LinkButton>
+    );
+  }
   return (
-    <div
-      className={cn(
-        "relative flex flex-col rounded-2xl border bg-surface p-6 shadow-sm",
-        highlight ? "border-brand ring-2 ring-brand/20" : "border-border",
-      )}
+    <CheckoutButton
+      plan={plan.id as PaidPlanId}
+      variant={variant}
+      size={size}
+      className={className}
+      messageClassName={featured ? undefined : "max-w-40"}
     >
-      {highlight && (
-        <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-          <Badge tone="brand" className="bg-brand text-white">
-            Most popular
-          </Badge>
-        </div>
-      )}
+      Get {plan.name}
+    </CheckoutButton>
+  );
+}
 
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-base font-semibold text-foreground">{plan.name}</h3>
-        {current && <Badge tone="success">Current plan</Badge>}
-      </div>
-      <p className="mt-1 text-sm text-muted">
-        {isFree
-          ? "Try the platform, no card needed"
-          : `${plan.days} days of full access`}
+/** The suggested pass: the page's focal point and its one filled button. */
+export function FeaturedPlan({ signedIn, ...priced }: PricedPlan & { signedIn: boolean }) {
+  const { plan, amountUsd } = priced;
+  return (
+    <Card className="sm:p-8">
+      <h2 className="text-title-2 text-foreground">{plan.name}</h2>
+      <p className="mt-1 text-body text-muted">Our suggestion for 6 to 12 weeks of study.</p>
+      <p className="mt-6 flex items-baseline gap-3 font-mono text-metric tabular-nums text-foreground">
+        {formatUsd(amountUsd)}
+        <StandardPrice {...priced} />
       </p>
-
-      <div className="mt-5 flex items-baseline gap-2">
-        <span className="text-4xl font-semibold tracking-tight text-foreground">
-          {isFree ? "$0" : formatUsd(amountUsd)}
-        </span>
-        {!isFree && regional && plan.standardUsd > amountUsd && (
-          <span className="text-base text-muted line-through">
-            {formatUsd(plan.standardUsd)}
-          </span>
-        )}
-      </div>
-      <p className="mt-1 text-xs text-muted">
-        {isFree
-          ? "Forever"
-          : `One-time payment${perDay ? ` · about ${formatUsd(Math.round(perDay * 100) / 100)}/day` : ""} · no auto-renew`}
+      <p className="mt-2 text-small text-muted">
+        One payment
+        {plan.days ? `, about ${formatUsd(Math.round((amountUsd / plan.days) * 100) / 100)} a day` : ""}
       </p>
-
-      <ul className="mt-6 flex flex-1 flex-col gap-2.5">
+      <div className="mt-6">
+        <PlanAction plan={plan} signedIn={signedIn} featured />
+      </div>
+      <ul className="mt-8 grid gap-x-8 gap-y-3 border-t border-border pt-6 sm:grid-cols-2">
         {plan.features.map((feature) => (
-          <li key={feature} className="flex items-start gap-2 text-sm text-foreground">
-            <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden />
-            <span>{feature}</span>
+          <li key={feature} className="flex items-start gap-3 text-body text-foreground">
+            <Check className="mt-0.5 h-5 w-5 shrink-0 text-muted" strokeWidth={1.5} aria-hidden />
+            {feature}
           </li>
         ))}
       </ul>
+    </Card>
+  );
+}
 
-      <div className="mt-6">
-        {isFree ? (
-          <LinkButton
-            href={signedIn ? "/dashboard" : "/sign-up"}
-            variant="secondary"
-            size="lg"
-            className="w-full"
-          >
-            {signedIn ? "Go to dashboard" : "Start free"}
-          </LinkButton>
-        ) : signedIn ? (
-          <CheckoutButton
-            plan={plan.id as Exclude<Plan["id"], "free">}
-            variant={highlight ? "primary" : "secondary"}
-            className="w-full"
-          >
-            {current ? `Extend with ${plan.name}` : `Get ${plan.name}`}
-          </CheckoutButton>
-        ) : (
-          <LinkButton
-            href="/sign-up?next=/pricing"
-            variant={highlight ? "primary" : "secondary"}
-            size="lg"
-            className="w-full"
-          >
-            Get {plan.name}
-          </LinkButton>
+/** Any other plan, as one row of a divided list. */
+export function PlanRow({ signedIn, ...priced }: PricedPlan & { signedIn: boolean }) {
+  const { plan, amountUsd } = priced;
+  return (
+    <li className="flex items-center justify-between gap-4 border-t border-border py-6">
+      <div className="min-w-0">
+        <h2 className="text-title-3 text-foreground">{plan.name}</h2>
+        <p className="mt-1 flex items-baseline gap-2 font-mono text-title-2 tabular-nums text-foreground">
+          {formatUsd(amountUsd)}
+          <StandardPrice {...priced} />
+        </p>
+        {plan.id === "free" && (
+          <p className="mt-1 text-small text-muted">{plan.features.join(", ")}</p>
         )}
       </div>
-    </div>
+      <div className="shrink-0">
+        <PlanAction plan={plan} signedIn={signedIn} featured={false} />
+      </div>
+    </li>
   );
 }

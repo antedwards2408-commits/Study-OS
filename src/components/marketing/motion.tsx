@@ -5,7 +5,7 @@ import { useEffect } from "react";
 /*
   Landing-page motion system. No animation libraries:
   - Elements marked `data-reveal` fade/slide in once when they scroll into
-    view (one shared IntersectionObserver). `--reveal-delay` staggers them.
+    view (one shared IntersectionObserver).
   - Only `transform` and `opacity` are animated, so everything stays on the
     compositor.
   - prefers-reduced-motion and no-JS both fall back to fully visible, static
@@ -14,47 +14,20 @@ import { useEffect } from "react";
 const MOTION_CSS = `
 [data-reveal] {
   opacity: 0;
-  transform: translate3d(0, 28px, 0) scale(0.985);
+  transform: translateY(16px);
   transition:
-    opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
-  transition-delay: var(--reveal-delay, 0ms);
+    opacity var(--dur-reveal) var(--ease-out),
+    transform var(--dur-reveal) var(--ease-out);
 }
 [data-reveal].is-visible {
   opacity: 1;
   transform: none;
 }
-@keyframes so-float {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(0, -10px, 0); }
-}
-@keyframes so-enter {
-  from { opacity: 0; transform: translate3d(0, 32px, 0) rotateX(8deg); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes so-ping {
-  0% { transform: scale(1); opacity: 0.7; }
-  80%, 100% { transform: scale(2.6); opacity: 0; }
-}
-@keyframes so-sweep {
-  0% { transform: translate3d(-120%, 0, 0); }
-  60%, 100% { transform: translate3d(320%, 0, 0); }
-}
-.so-float { animation: so-float 7s ease-in-out infinite; }
-.so-enter { animation: so-enter 1000ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both; }
-.so-ping { animation: so-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite; }
-.so-sweep { animation: so-sweep 3.6s ease-in-out infinite; }
-[data-paused] .so-float,
-[data-paused] .so-ping,
-[data-paused] .so-sweep { animation-play-state: paused; }
 @media (scripting: none) {
   [data-reveal] { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   [data-reveal] { opacity: 1; transform: none; transition: none; }
-  .so-float, .so-enter, .so-ping, .so-sweep {
-    animation: none !important;
-  }
 }
 `;
 

@@ -55,7 +55,7 @@ export function UpgradePrompt({
       </div>
 
       <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-start">
-        <CheckoutButton plan="pass_90" size="md" next={next}>
+        <CheckoutButton plan="pass_90" size="md" className="w-full sm:w-auto" next={next}>
           Get the 90-day pass
         </CheckoutButton>
         <LinkButton href="/pricing" variant="secondary">

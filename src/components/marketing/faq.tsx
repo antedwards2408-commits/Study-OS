@@ -1,7 +1,7 @@
-import { ChevronDown } from "lucide-react";
+import { FaqList, type FaqItem } from "./faq-list";
 import { SectionHeading } from "./section-heading";
 
-const FAQS = [
+const FAQS: FaqItem[] = [
   {
     q: "Who is StudyOS for?",
     a: "Nurses educated outside the US who are preparing for the NCLEX-RN, including nurses from the Philippines, India, Nigeria, Kenya, Nepal and many other countries. If you are a US nursing student you can use it too, but the explanations are written with internationally educated nurses in mind.",
@@ -16,7 +16,7 @@ const FAQS = [
   },
   {
     q: "How long are the daily sessions?",
-    a: "You choose. Plans are built from 10 to 30 minute blocks so they fit around shifts, and you can stop and resume at any time.",
+    a: "You choose. You set how many minutes a day you have, and the plan splits them into blocks that fit around shifts. For practice, you can stop and resume at any time.",
   },
   {
     q: "How does regional pricing work?",
@@ -41,24 +41,11 @@ export function Faq() {
     <section
       id="faq"
       aria-labelledby="faq-title"
-      className="scroll-mt-20 border-t border-border bg-surface py-20 md:py-28"
+      className="border-t border-border bg-surface py-16 md:py-24 lg:py-32"
     >
-      <div className="mx-auto max-w-3xl px-4 md:px-8">
-        <SectionHeading id="faq-title" eyebrow="FAQ" title="Questions, answered honestly" />
-        <div className="mt-12 divide-y divide-border rounded-2xl border border-border bg-background">
-          {FAQS.map((item) => (
-            <details key={item.q} data-reveal className="group px-5 py-1 [&_summary::-webkit-details-marker]:hidden">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-left font-medium text-foreground">
-                {item.q}
-                <ChevronDown
-                  className="h-4 w-4 shrink-0 text-muted transition-transform duration-300 group-open:rotate-180"
-                  aria-hidden
-                />
-              </summary>
-              <p className="pb-5 text-sm leading-relaxed text-muted">{item.a}</p>
-            </details>
-          ))}
-        </div>
+      <div className="page grid gap-12 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-16">
+        <SectionHeading id="faq-title" title="Questions, answered honestly" />
+        <FaqList items={FAQS} />
       </div>
     </section>
   );

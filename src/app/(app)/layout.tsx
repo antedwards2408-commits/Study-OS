@@ -45,7 +45,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <main
           id="content"
           tabIndex={-1}
-          className="mx-auto w-full max-w-[1216px] flex-1 px-4 pt-6 pb-28 outline-none md:px-8 md:pt-8 lg:px-12 lg:pb-16"
+          className="page flex-1 pt-6 pb-28 outline-none md:pt-8 lg:pb-16"
         >
           {children}
         </main>

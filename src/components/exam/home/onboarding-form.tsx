@@ -3,6 +3,7 @@
 import { useActionState, useSyncExternalStore } from "react";
 import { saveExamProfile, type SaveExamProfileState } from "@/app/(app)/exam/actions";
 import { Button } from "@/components/ui/button";
+import { inputBorder, inputClass } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 
 const initialState: SaveExamProfileState = { status: "idle" };
@@ -38,9 +39,6 @@ function useBrowserTimeZone(): string {
     () => "",
   );
 }
-
-const inputClass =
-  "h-12 w-full scroll-mt-24 rounded-xl border border-border-control bg-surface px-4 text-body text-foreground";
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
@@ -95,7 +93,7 @@ export function OnboardingForm({
             defaultValue={values.examDate}
             aria-invalid={!!errors.examDate}
             aria-describedby={errors.examDate ? "examDate-error" : "examDate-hint"}
-            className={cn(inputClass, errors.examDate && "border-danger")}
+            className={cn(inputClass, inputBorder(Boolean(errors.examDate)))}
           />
           {errors.examDate ? (
             <FieldError id="examDate-error" message={errors.examDate} />
@@ -122,7 +120,7 @@ export function OnboardingForm({
             defaultValue={values.minutesPerDay}
             aria-invalid={!!errors.minutesPerDay}
             aria-describedby={errors.minutesPerDay ? "minutesPerDay-error" : undefined}
-            className={cn(inputClass, errors.minutesPerDay && "border-danger")}
+            className={cn(inputClass, inputBorder(Boolean(errors.minutesPerDay)))}
           />
           <datalist id="minute-presets">
             {MINUTE_PRESETS.map((m) => (
@@ -142,7 +140,7 @@ export function OnboardingForm({
             defaultValue={values.countryCode}
             aria-invalid={!!errors.countryCode}
             aria-describedby={errors.countryCode ? "countryCode-error" : undefined}
-            className={cn(inputClass, errors.countryCode && "border-danger")}
+            className={cn(inputClass, inputBorder(Boolean(errors.countryCode)))}
           >
             <option value="">Prefer not to say</option>
             {!knownCountry && values.countryCode && (

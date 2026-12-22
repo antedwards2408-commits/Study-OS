@@ -123,6 +123,24 @@
 }
 
 @layer components {
+  /* Page column: 1120px of content plus the gutters. */
+  .page {
+    width: 100%;
+    max-width: 1216px;
+    margin-inline: auto;
+    padding-inline: 16px;
+  }
+  @media (width >= 48rem) {
+    .page {
+      padding-inline: 32px;
+    }
+  }
+  @media (width >= 64rem) {
+    .page {
+      padding-inline: 48px;
+    }
+  }
+
   /* Translucent bar; solid when blur is unsupported or unwanted. */
   .bar {
     background: var(--background);

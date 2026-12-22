@@ -12,7 +12,7 @@ import { MotionStyles, RevealObserver } from "@/components/marketing/motion";
 
 const TITLE = "StudyOS: NCLEX-RN prep for internationally educated nurses";
 const DESCRIPTION =
-  "An adaptive AI coach with a daily study plan, an honest readiness score, every Next Generation NCLEX item type, and fair regional pricing from $19.";
+  "A daily study plan, an honest readiness score, every Next Generation NCLEX item type, and fair regional pricing from $19.";
 
 export const metadata: Metadata = {
   title: TITLE,
