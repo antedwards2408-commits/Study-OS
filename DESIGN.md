@@ -1,0 +1,167 @@
+# StudyOS design contract
+
+**Status: awaiting approval.** Section 2 has one open choice (A or B). Once approved, every UI change follows this file. If a screen needs something that isn't here, change this file first.
+
+**Product:** StudyOS, a calm, focused NCLEX-RN study workspace for internationally educated nurses. Many study on a phone between shifts, in their second or third language. Clarity beats cleverness.
+
+---
+
+## 1. Audit: where the repo stands
+
+| Area | Today | Decision |
+|---|---|---|
+| Stack | Next.js 16 App Router, React 19, Tailwind v4 (`@theme inline` in `globals.css`), lucide icons, no UI or animation library | Keep. Add no dependencies |
+| Tokens | 11 colour tokens; no type, spacing, radius or motion tokens | Keep the names, change the values, add the missing groups |
+| Accent | Violet `#6d28d9`; violet classes hard-coded in marketing and review files | Replace with one accent |
+| Raw colours | 144 raw Tailwind colour classes (`bg-slate-100`, `text-red-700`...) across 43 files | Move to tokens, view by view |
+| Decoration | Blurred blobs, gradient headline text, tinted glow shadows, a floating mock-up | Remove |
+| Status colours | `success` 3.3:1 and `warning` 3.2:1 on white, which fails AA for text | Darken |
+| Primitives | `Button`, `LinkButton`, `Card`, `CardHeader`, `Badge`, `ProgressBar`, `EmptyState` | Restyle in place, keep the props |
+| Duplicates | Several marketing buttons re-implement `Button` by hand | Use `LinkButton` |
+| App navigation | Sidebar on desktop; **7 tabs** at 11px on mobile | 4 tabs plus "More" |
+| Small text | 18 uses of 10-11px text | 12px minimum |
+| Motion | Good base: transform/opacity only, respects reduced motion. But it has endless float, ping and sweep loops | Keep the reveal, delete the loops |
+
+## 2. Foundations
+
+### Choose one: palette and type
+
+| | **A. Clear** (recommended) | **B. Editorial** |
+|---|---|---|
+| Accent fill | `#0071e3` blue | `#0f6b63` deep teal |
+| Accent text and links | `#0066cc` | `#0f6b63` |
+| Accent tint | `#eef5fd` | `#edf5f4` |
+| Headings | Geist 600, tight tracking | Newsreader 500 serif, tight tracking |
+| Body | Geist | Geist |
+| Numbers, timers, keys | Geist Mono | Geist Mono |
+| Feel | Precise, closest to Apple | Warmer, like a good textbook |
+| Cost | No new font | One extra font on every page |
+
+Recommendation: **A**. It is closest to the brief, loads nothing new, and a sans heading is easier to scan in a second language.
+
+### Colour tokens (shared by A and B)
+
+| Token | Value | Use | Contrast on white |
+|---|---|---|---|
+| `--background` | `#fafafa` | Page canvas | |
+| `--surface` | `#ffffff` | Cards, sheets, inputs | |
+| `--surface-sunken` | `#f5f5f7` | Hover fills, progress tracks, alternate bands | |
+| `--foreground` | `#0a0a0a` | Text | 19:1 |
+| `--muted` | `#6e6e73` | Secondary text | 5.1:1 |
+| `--border` | `#e5e5e7` | Hairlines; decorative only | 1.3:1 |
+| `--border-control` | `#86868b` | Inputs, checkboxes, answer choices | 3.6:1 |
+| `--brand` | A or B | Primary button, active state, progress | |
+| `--brand-hover` | A `#0066cc` / B `#0b5750` | Hover on accent fill | |
+| `--brand-text` | A or B | Links and accent text | 5.6 / 6.4:1 |
+| `--brand-soft` | A or B | Selected row, tinted background | |
+| `--success` / `-soft` | `#1d7a3a` / `#eef7f0` | Correct, on track | 5.4:1 |
+| `--warning` / `-soft` | `#9a5b00` / `#fdf5e8` | Partial credit, due soon | 5.4:1 |
+| `--danger` / `-soft` | `#c4281c` / `#fdf0ef` | Incorrect, destructive | 5.7:1 |
+
+Rules:
+- `#0071e3` is only 4.5:1 on the canvas and drops below AA on tints. Use it for fills with white text; use `--brand-text` for words.
+- At most one primary (filled) button per view.
+- Status colours mean status only, and always come with an icon or a word.
+- **Banned:** purple/indigo, gradients on text or surfaces, glows, blurred blobs, raw Tailwind palette classes (`slate-*`, `red-*`...), hex values in components.
+- Light theme only.
+
+### Type
+
+| Token | Size / line | Weight | Tracking | Use |
+|---|---|---|---|---|
+| `display` | clamp(40px, 6vw, 72px) / 1.04 | 600 | -0.04em | Landing headline only |
+| `title-1` | clamp(28px, 4vw, 40px) / 1.1 | 600 | -0.03em | Page title |
+| `title-2` | 24 / 32 | 600 | -0.02em | Section |
+| `title-3` | 17 / 24 | 600 | -0.01em | Card or group |
+| `body` | 16 / 24 | 400 | 0 | Default |
+| `reading` | 18 / 30, max 68ch | 400 | 0 | Question stems, rationales, notes |
+| `small` | 14 / 20 | 400 | 0 | Supporting text |
+| `caption` | 12 / 16 | 500 | 0 | Metadata; the minimum size |
+
+- Option B uses Newsreader 500 for `display`, `title-1` and `title-2` only.
+- `font-mono tabular-nums` for timers, counters, scores, percentages and shortcuts.
+- Sentence case everywhere. No uppercase eyebrow labels above headings.
+- Build hierarchy by pairing a strong heading with muted regular text, not two medium weights.
+
+### Space, shape, depth
+
+- **8px grid:** 8, 16, 24, 32, 48, 64, 96, 128. 4px only inside a control.
+- **Section padding:** 64px mobile, 96px tablet, 128px desktop (landing). App views: 32px between groups.
+- **Page gutter:** 16px at 375, 32px at 768, 48px at 1280. Max width 1120px; reading and question views 720px.
+- **Radius:** 8px small controls, 12px inputs and answer choices, 16px cards and sheets, full for buttons and pills.
+- **Depth:** hairlines, not shadows. One shadow token, `0 8px 24px rgb(0 0 0 / 0.08)`, for things that truly float (sheets, dialogs, a dragged item).
+
+## 3. Layout
+
+- **Top bar:** 56px, sticky, `rgb(250 250 250 / 0.8)` with `backdrop-filter: blur(20px) saturate(180%)` and a hairline. Solid `--background` when `backdrop-filter` is unsupported or `prefers-reduced-transparency` is set.
+- **App, 1024px and up:** 232px sidebar on the canvas colour with a hairline. Two groups: *Prepare* (Exam prep, Progress) and *Coursework* (Dashboard, Courses, Library). Billing and Settings sit at the bottom.
+- **App, below 1024px:** bottom bar with Exam prep, Courses, Library, Progress and More (a sheet). Respects the safe-area inset.
+- **No default three-card row.** Group with space and hairlines first; use a card only when the content is a separate object. Prefer asymmetric splits (7/5, 8/4), divided lists and one large number.
+- **One focal point per screen**, visible at 375px without scrolling.
+
+## 4. Components
+
+| Component | Rule |
+|---|---|
+| `Button` | Pill. `sm` 36px, `md` 44px, `lg` 52px high; `sm` gets a 44px hit area on touch. Primary = accent fill, secondary = sunken fill, ghost = text, danger = red text until the confirm step |
+| `Card` | Surface, hairline, 16px radius, 24px padding, no shadow. Never a card inside a card |
+| `ProgressBar` | 4px, sunken track, one fill colour. Animates `transform: scaleX`, not `width` |
+| `Badge` | Soft tint with matching text, 12px |
+| `EmptyState` | Left-aligned, no dashed box: what belongs here, and one action |
+| Inputs | 48px high, 16px text (stops iOS zoom), visible label, error text below |
+| Answer choice | Full-width row, 56px minimum, `--border-control`. Selected = accent border and tint. Result = icon, word and colour |
+| Focus ring | 2px `--brand-text`, 2px offset, on `:focus-visible` everywhere |
+| Icons | lucide, 1.5 stroke, 20px. Not inside coloured tiles |
+| Sheet / dialog | Sheet from the bottom under 768px, centred dialog above. Native `<dialog>`, so focus is trapped and Esc closes it |
+
+## 5. Motion
+
+| Token | Value | Use |
+|---|---|---|
+| `--ease-out` | `cubic-bezier(0.22, 1, 0.36, 1)` | Everything entering |
+| `--dur-press` | 100ms | Press: `scale(0.97)`, starts on pointer down |
+| `--dur-fast` | 160ms | Hover, selection |
+| `--dur-sheet` | 320ms | Sheets and dialogs |
+| `--dur-reveal` | 600ms | Landing scroll reveal: 16px rise and fade, once |
+
+- Animate `transform` and `opacity` only. Colour may fade.
+- No endless loops, parallax or count-up numbers.
+- **During a timed session, only press feedback moves.** Nothing competes with the question.
+- `prefers-reduced-motion`: no movement; state changes are instant or a short fade.
+
+## 6. Core features and their focal point
+
+| View | Focal point | Notes |
+|---|---|---|
+| Landing `/` | Headline and "Start free diagnostic" | One still, real product view. Item types as a divided list |
+| Exam home `/exam` | Today's plan and one Start button | Readiness beside it as a large number **with its range**; categories as a divided list |
+| Session runner | The question | 720px column; mono timer; no sidebar |
+| Results | Outcome sentence, then range | Review mistakes is the primary action |
+| Review (spaced repetition) and flashcards | One card | Recall buttons show their shortcut keys on desktop |
+| Category progress ("syllabus tracker") | Weakest category | All 8 NCLEX categories with test-plan weight |
+| Library and materials ("notes reader") | The text | `reading` type, 68ch |
+| Pricing and billing | Current plan or recommended plan | Not three equal cards |
+
+A standalone focus timer doesn't exist in the product. It is a new feature, so it is **out of scope** for this redesign.
+
+## 7. Voice
+
+- Plain, short, specific. "12 mistakes are due today", not "Supercharge your review".
+- Never overstate readiness: always show the range, never promise a pass.
+- Realistic nursing copy only. No lorem ipsum, invented testimonials or invented statistics.
+- Sample questions stay labelled as samples until a registered nurse has reviewed them.
+
+## 8. Build order
+
+One view per step, each checked before the next begins:
+
+1. Tokens, primitives, app shell and **exam home**
+2. Landing and pricing
+3. Session runner and NCLEX item types
+4. Results, review, diagnostic and simulation
+5. Dashboard, courses, library, flashcards, quizzes, tutor and progress
+6. Sign-in, sign-up, settings and billing
+
+The token change in step 1 recolours every page at once, so later views will look partly updated until their step.
+
+**Done means:** no banned styles or raw colours in the view; screenshots checked at 375, 768 and 1280px; keyboard-only pass; AA contrast; reduced-motion checked; type check, lint and build pass; short self-critique with assumptions listed. No changes to API, database or scoring logic.
