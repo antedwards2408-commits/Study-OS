@@ -780,6 +780,13 @@ export async function answerItem(
     await saveState(ctx, sessionId, { ...claimed, currentItemId: input.questionId, pendingItemId: null }).catch(
       () => undefined,
     );
+    // Parallel answers that passed the check above are stopped by a database trigger (0006).
+    if (err instanceof Error && err.message.includes("free_limit_reached")) {
+      throw new ApiError(402, "free_limit_reached", {
+        questionsUsed: access.freeLimit,
+        freeLimit: access.freeLimit,
+      });
+    }
     throw err;
   }
 

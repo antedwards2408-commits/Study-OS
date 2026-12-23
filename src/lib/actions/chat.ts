@@ -87,7 +87,7 @@ export async function sendChatMessage(
   // the free AI tier's per-minute token limit on long conversations.
   const history: TutorMessage[] = (historyRows ?? []).reverse().map((row) => ({
     role: row.role,
-    content: row.content,
+    content: row.content.slice(0, MAX_QUESTION_CHARS),
   }));
 
   const searchQuery = toOrSearchQuery(trimmed);

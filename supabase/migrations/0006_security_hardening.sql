@@ -5,7 +5,8 @@
 --
 --   1. Answer keys can only be read by the server, not through the public API.
 --   2. Learners can no longer write their own exam sessions, attempts or review cards
---      (deleting sessions or backdating attempts reset the free question limit).
+--      (deleting sessions or backdating attempts reset the free question limit),
+--      and parallel requests can't slip past that limit.
 --   3. A daily cap on AI requests per person.
 --   4. Organization admins can't demote an owner or change the seat count.
 --   5. The materials bucket only accepts PDFs up to 25 MB.
@@ -22,6 +23,37 @@ grant select (id, exam_id, category_id, case_study_id, case_position, type,
 -- 2. Read-only for learners; the server writes with the service role.
 revoke all on public.exam_sessions, public.attempts, public.review_queue from anon, authenticated;
 grant select on public.exam_sessions, public.attempts, public.review_queue to authenticated;
+
+-- The app checks the free limit first; this stops answers sent at the same moment from all
+-- passing that check. 50 must match FREE_MONTHLY_QUESTION_LIMIT in src/lib/billing/pricing.ts.
+create or replace function public.enforce_free_question_limit()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if exists (
+    select 1 from public.entitlements e
+    where e.user_id = new.user_id and e.plan <> 'free'
+      and e.starts_at <= now() and (e.ends_at is null or e.ends_at > now())
+  ) then
+    return new;
+  end if;
+  -- One answer at a time per person, so each count sees the answers before it.
+  perform pg_advisory_xact_lock(hashtextextended('free_limit:' || new.user_id::text, 0));
+  if (
+    select count(*) from public.attempts a
+    where a.user_id = new.user_id
+      and a.created_at >= date_trunc('month', now() at time zone 'utc') at time zone 'utc'
+  ) >= 50 then
+    raise exception 'free_limit_reached';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists attempts_free_limit on public.attempts;
+create trigger attempts_free_limit before insert on public.attempts
+  for each row execute function public.enforce_free_question_limit();
 
 -- 3. AI requests per person per UTC day.
 create table if not exists public.ai_usage (

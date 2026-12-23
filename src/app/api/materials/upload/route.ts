@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { chunkText } from "@/lib/ai/chunk";
 import { inferTopics } from "@/lib/ai/generate";
 import { takeAiUse } from "@/lib/ai/limit";
+import { AIError } from "@/lib/ai/groq";
 
 // PDF extraction + AI topic inference + DB writes can exceed the default
 // serverless timeout (10s on Vercel Hobby), which kills the function
@@ -99,6 +100,14 @@ export async function POST(request: Request) {
     .single();
   if (!course) return fail("Course not found", 404);
 
+  // Checked before saving: a material added without the AI would never get its topics.
+  try {
+    await takeAiUse(supabase);
+  } catch (err) {
+    if (type === "pdf") await supabase.storage.from("materials").remove([storagePath as string]);
+    return fail(err instanceof AIError ? err.message : "Please try again.", 429);
+  }
+
   const { data: material, error: insertError } = await supabase
     .from("materials")
     .insert({
@@ -149,7 +158,6 @@ export async function POST(request: Request) {
     // so an AI hiccup shouldn't fail the whole upload.
     const topics: TopicRef[] = [];
     try {
-      await takeAiUse(supabase);
       const inferred = await inferTopics({
         courseName: course.name,
         materialTitle: title,
