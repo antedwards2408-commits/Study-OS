@@ -62,7 +62,7 @@ export function RowLink({
         </span>
         <span className="flex shrink-0 items-center gap-2">
           {trailing}
-          <ChevronRight className="h-5 w-5 text-muted" strokeWidth={1.5} aria-hidden />
+          <ChevronRight className="nudge h-5 w-5 text-muted" strokeWidth={1.5} aria-hidden />
         </span>
       </Link>
     </li>

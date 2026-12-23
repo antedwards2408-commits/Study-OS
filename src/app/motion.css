@@ -1,0 +1,388 @@
+/*
+  StudyOS motion. DESIGN.md section 5 is the contract.
+
+  Everything that hides or moves content sits inside a `no-preference` query, so
+  reduced motion, print and older browsers all get the finished, static page.
+
+  - .enter            plays on load (CSS only, never waits for JavaScript)
+  - [data-reveal]     appears once when scrolled to   \ RevealObserver adds
+  - [data-play]       holds the .play-* parts inside  / .is-visible
+  - .play-*           small demonstrations: a dot is picked, a line is drawn
+  Set `--at` on an element to delay it.
+*/
+
+/* ---------- Hover and press ---------- */
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .btn:hover:not(:active, [aria-disabled="true"]) {
+    transform: scale(1.02);
+  }
+  /* Exam and study screens: only the press moves. */
+  [data-calm] .btn:hover:not(:active) {
+    transform: none;
+  }
+
+  .nudge {
+    transition: transform 240ms var(--ease-out);
+  }
+  .group:hover .nudge {
+    transform: translateX(3px);
+  }
+  summary:hover .nudge-down {
+    translate: 0 2px;
+  }
+  details[open] > summary:hover .nudge-down {
+    translate: 0 -2px;
+  }
+}
+
+/* Text link whose underline is drawn from the left and leaves to the right. */
+.link-draw {
+  background: linear-gradient(currentColor, currentColor) right 100% / 0 1px no-repeat;
+  /* Room for the line without moving the text. */
+  padding-bottom: 2px;
+  margin-bottom: -2px;
+  transition: background-size 280ms var(--ease-out);
+}
+@media (hover: hover) {
+  a:hover > .link-draw,
+  a.link-draw:hover {
+    background-position-x: left;
+    background-size: 100% 1px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .link-draw {
+    transition: none;
+  }
+}
+
+/* Soft elevation. The shadow is painted once and only its opacity changes. */
+.lift {
+  position: relative;
+}
+.lift::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  box-shadow: var(--shadow-float);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 320ms var(--ease-out);
+}
+@media (hover: hover) {
+  .lift:hover::after,
+  .lift-group:hover .lift::after {
+    opacity: 1;
+  }
+}
+
+/* Answers unfold instead of jumping. Without support they open instantly. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) {
+    .disclosure {
+      interpolate-size: allow-keywords;
+    }
+    .disclosure::details-content {
+      block-size: 0;
+      overflow: clip;
+      opacity: 0;
+      transition:
+        block-size var(--dur-sheet) var(--ease-out),
+        opacity 200ms ease-out,
+        content-visibility var(--dur-sheet) allow-discrete;
+    }
+    .disclosure[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
+  }
+}
+
+/* ---------- Keyframes ---------- */
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise, 16px));
+  }
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.985);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes narrow {
+  from {
+    opacity: 0;
+    transform: scaleX(var(--from, 1));
+  }
+  35% {
+    opacity: 1;
+    transform: scaleX(var(--from, 1));
+  }
+}
+@keyframes wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes drift {
+  from {
+    transform: translateX(-12%);
+  }
+  to {
+    transform: translateX(48%);
+  }
+}
+@keyframes hairline {
+  from {
+    border-color: transparent;
+  }
+}
+@keyframes recede {
+  to {
+    transform: translateY(40px);
+  }
+}
+
+/* The four demonstrations. Each has a twin so a hover can play it again. */
+@keyframes pick {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes pick-again {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes draw-again {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes move-up {
+  from {
+    translate: 0 20px;
+  }
+  35% {
+    translate: 8px 20px;
+  }
+}
+@keyframes move-up-again {
+  from {
+    translate: 0 20px;
+  }
+  35% {
+    translate: 8px 20px;
+  }
+}
+@keyframes make-room {
+  from,
+  35% {
+    translate: 0 -20px;
+  }
+}
+@keyframes make-room-again {
+  from,
+  35% {
+    translate: 0 -20px;
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* In-page links glide on the public pages; the app itself keeps instant jumps. */
+  html:has(.public-page) {
+    scroll-behavior: smooth;
+  }
+
+  /* ---------- On load ---------- */
+
+  .enter {
+    animation: rise 800ms var(--ease-out) var(--at, 0ms) both;
+  }
+  .enter-settle {
+    animation: settle 1100ms var(--ease-out) var(--at, 0ms) both;
+  }
+  .enter-fade {
+    animation: appear 240ms ease-out var(--at, 0ms) both;
+  }
+
+  /* Readiness: starts as "could be anything", then narrows to the estimate. */
+  .gauge-band {
+    animation: narrow 1300ms var(--ease-out) var(--gauge-at, 100ms) both;
+  }
+  .gauge-mark {
+    animation: appear 400ms ease-out calc(var(--gauge-at, 100ms) + 750ms) both;
+  }
+
+  /* One soft light crossing the hero panel. Desktop only: phones hide the panel edge. */
+  @media (width >= 48rem) {
+    .hero-light {
+      animation: drift 18s ease-in-out infinite alternate;
+    }
+  }
+
+  /* ---------- Tied to scrolling, off the main thread ---------- */
+
+  @supports (animation-timeline: view()) {
+    .site-bar {
+      animation: hairline linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 64px;
+    }
+    /* Never fades: the main button must not look disabled. Leaves a little slower than the panel below it, which gives the hero depth. */
+    .hero-copy {
+      animation: recede linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+    }
+  }
+}
+
+/* ---------- On scroll ---------- */
+
+@media screen and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  [data-reveal="rise"],
+  [data-reveal="fade"],
+  [data-reveal="object"],
+  [data-reveal="heading"] > *,
+  [data-reveal="rule"] > * {
+    opacity: 0;
+    transition:
+      opacity 420ms ease-out var(--at, 0ms),
+      transform var(--dur-reveal) var(--ease-out) var(--at, 0ms);
+  }
+
+  [data-reveal="rise"] {
+    transform: translateY(16px);
+  }
+
+  /* Heading leads, its supporting line follows. */
+  [data-reveal="heading"] > * {
+    transform: translateY(20px);
+    transition-duration: 420ms, 800ms;
+  }
+  [data-reveal="heading"] > * + * {
+    transform: translateY(12px);
+    transition-delay: 110ms;
+  }
+  [data-reveal="heading"] > * + * + * {
+    transition-delay: 200ms;
+  }
+
+  /* One solid thing, so it moves as one and takes longer to come to rest. */
+  [data-reveal="object"] {
+    transform: translateY(32px) scale(0.98);
+    transition-duration: 480ms, 1000ms;
+  }
+
+  /* The hairline is drawn first, then the content on it. */
+  [data-reveal="rule"] {
+    position: relative;
+    border-color: transparent;
+  }
+  [data-reveal="rule"]::before {
+    content: "";
+    position: absolute;
+    inset: -1px 0 auto;
+    height: 1px;
+    background: var(--border);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    transition: transform 900ms var(--ease-out) var(--at, 0ms);
+  }
+  [data-reveal="rule"] > * {
+    transition-delay: calc(var(--at, 0ms) + 160ms);
+  }
+  [data-reveal="rule"] > * + * {
+    transition-delay: calc(var(--at, 0ms) + 240ms);
+  }
+
+  [data-reveal].is-visible,
+  [data-reveal].is-visible > *,
+  [data-reveal].is-visible::before {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Keyboard focus never lands on something that is still hidden. */
+  [data-reveal]:focus-within,
+  [data-reveal]:focus-within > * {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  /* ---------- Demonstrations ---------- */
+
+  .play-pick,
+  .play-draw,
+  .play-up,
+  .play-down,
+  .play-wipe {
+    animation: var(--name) var(--time) var(--ease-out) var(--at, 0ms) both;
+  }
+  .play-pick {
+    --name: pick;
+    --time: 420ms;
+    animation-timing-function: cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+  /* A tick, written left to right. */
+  .play-tick {
+    animation: wipe 320ms ease-out var(--at, 0ms) both;
+  }
+  .play-draw {
+    --name: draw;
+    --time: 560ms;
+  }
+  .play-up {
+    --name: move-up;
+    --time: 800ms;
+  }
+  .play-down {
+    --name: make-room;
+    --time: 800ms;
+  }
+  .play-wipe {
+    --name: wipe;
+    --time: 1200ms;
+  }
+  [data-play]:not(.is-visible) :is(.play-pick, .play-draw, .play-up, .play-down, .play-wipe) {
+    animation-play-state: paused;
+  }
+
+  /* Adding a second name replays on enter; dropping it on leave changes nothing. */
+  @media (hover: hover) {
+    .replay.is-visible:hover {
+      .play-pick {
+        animation-name: pick, pick-again;
+      }
+      .play-draw {
+        animation-name: draw, draw-again;
+      }
+      .play-up {
+        animation-name: move-up, move-up-again;
+      }
+      .play-down {
+        animation-name: make-room, make-room-again;
+      }
+    }
+  }
+}

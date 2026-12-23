@@ -33,7 +33,7 @@ export function BuiltForIen() {
         />
         <dl className="mt-12 grid gap-x-16 gap-y-8 md:grid-cols-2">
           {REASONS.map((reason) => (
-            <div key={reason.title} data-reveal className="border-t border-border pt-6">
+            <div key={reason.title} data-reveal="fade" className="border-t border-border pt-6">
               <dt className="text-title-3 text-foreground">{reason.title}</dt>
               <dd className="mt-2 max-w-prose text-body text-muted">{reason.body}</dd>
             </div>

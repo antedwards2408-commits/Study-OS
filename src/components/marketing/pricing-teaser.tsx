@@ -3,7 +3,7 @@ import { LinkButton } from "@/components/ui/button";
 export function PricingTeaser() {
   return (
     <section aria-labelledby="pricing-title" className="border-t border-border py-16 md:py-24 lg:py-32">
-      <div data-reveal className="page">
+      <div data-reveal="heading" className="page">
         <h2 id="pricing-title" className="text-title-1 text-balance text-foreground">
           Start free. Passes from $19.
         </h2>
@@ -11,9 +11,11 @@ export function PricingTeaser() {
           Choose 30, 90 or 180 days to match your exam date. You pay once, at a price set for your
           region. Nothing renews.
         </p>
-        <LinkButton href="/pricing" variant="secondary" size="lg" className="mt-8">
-          See pricing for your country
-        </LinkButton>
+        <div className="mt-8">
+          <LinkButton href="/pricing" variant="secondary" size="lg">
+            See pricing for your country
+          </LinkButton>
+        </div>
       </div>
     </section>
   );

@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { Check } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/button";
@@ -69,7 +70,7 @@ function PlanAction({
 export function FeaturedPlan({ signedIn, ...priced }: PricedPlan & { signedIn: boolean }) {
   const { plan, amountUsd } = priced;
   return (
-    <Card className="sm:p-8">
+    <Card className="lift sm:p-8">
       <h2 className="text-title-2 text-foreground">{plan.name}</h2>
       <p className="mt-1 text-body text-muted">Our suggestion for 6 to 12 weeks of study.</p>
       <p className="mt-6 flex items-baseline gap-3 font-mono text-metric tabular-nums text-foreground">
@@ -84,9 +85,14 @@ export function FeaturedPlan({ signedIn, ...priced }: PricedPlan & { signedIn: b
         <PlanAction plan={plan} signedIn={signedIn} featured />
       </div>
       <ul className="mt-8 grid gap-x-8 gap-y-3 border-t border-border pt-6 sm:grid-cols-2">
-        {plan.features.map((feature) => (
+        {plan.features.map((feature, i) => (
           <li key={feature} className="flex items-start gap-3 text-body text-foreground">
-            <Check className="mt-0.5 h-5 w-5 shrink-0 text-muted" strokeWidth={1.5} aria-hidden />
+            <Check
+              className="play-tick mt-0.5 h-5 w-5 shrink-0 text-muted"
+              style={{ "--at": `${600 + i * 70}ms` } as CSSProperties}
+              strokeWidth={1.5}
+              aria-hidden
+            />
             {feature}
           </li>
         ))}

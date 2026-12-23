@@ -61,7 +61,7 @@ export function QuizRunner({
   }
 
   return (
-    <div>
+    <div data-calm>
       <div
         ref={top}
         tabIndex={-1}

@@ -32,7 +32,7 @@ export function HowItWorks() {
           {STEPS.map((step, i) => (
             <li
               key={step.title}
-              data-reveal
+              data-reveal="rule"
               className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-4 border-t border-border py-8"
             >
               <span aria-hidden className="font-mono text-title-3 tabular-nums text-muted">

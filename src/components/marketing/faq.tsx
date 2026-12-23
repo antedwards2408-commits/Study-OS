@@ -44,7 +44,10 @@ export function Faq() {
       className="border-t border-border bg-surface py-16 md:py-24 lg:py-32"
     >
       <div className="page grid gap-12 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-16">
-        <SectionHeading id="faq-title" title="Questions, answered honestly" />
+        {/* Stays beside the questions while a long answer is open. */}
+        <div className="self-start lg:sticky lg:top-24">
+          <SectionHeading id="faq-title" title="Questions, answered honestly" />
+        </div>
         <FaqList items={FAQS} />
       </div>
     </section>

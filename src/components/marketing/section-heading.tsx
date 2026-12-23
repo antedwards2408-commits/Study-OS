@@ -8,7 +8,7 @@ export function SectionHeading({
   id?: string;
 }) {
   return (
-    <div data-reveal className="max-w-xl">
+    <div data-reveal="heading" className="max-w-xl">
       <h2 id={id} className="text-title-1 text-balance text-foreground">
         {title}
       </h2>

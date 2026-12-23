@@ -8,7 +8,7 @@ import { PricingTeaser } from "@/components/marketing/pricing-teaser";
 import { Faq } from "@/components/marketing/faq";
 import { FinalCta } from "@/components/marketing/final-cta";
 import { SiteFooter } from "@/components/marketing/site-footer";
-import { MotionStyles, RevealObserver } from "@/components/marketing/motion";
+import { RevealObserver } from "@/components/marketing/reveal-observer";
 
 const TITLE = "StudyOS: NCLEX-RN prep for internationally educated nurses";
 const DESCRIPTION =
@@ -42,8 +42,7 @@ export const metadata: Metadata = {
 
 export default function Home() {
   return (
-    <div className="flex flex-1 flex-col overflow-x-clip">
-      <MotionStyles />
+    <div className="public-page flex flex-1 flex-col overflow-x-clip">
       <SiteHeader />
       <main className="flex-1">
         <Hero />

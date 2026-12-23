@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
@@ -25,15 +25,22 @@ export function RangeScale({
 }) {
   const low = clamp01(readiness.low) * 100;
   const high = clamp01(readiness.high) * 100;
+  const span = Math.max(high - low, 1);
+  // The band opens on the whole scale (0-100%) and narrows to the likely range.
+  // This origin is the point that keeps both of its ends on the scale's ends.
+  const narrowing = {
+    "--from": 100 / span,
+    transformOrigin: span < 100 ? `${(low / (100 - span)) * 100}% 50%` : undefined,
+  } as CSSProperties;
   return (
     <div aria-hidden className="mt-4">
       <div className="relative h-2 rounded-full bg-fill-strong">
         <div
-          className="absolute inset-y-0 min-w-1 rounded-full bg-brand/35"
-          style={{ left: `${low}%`, width: `${high - low}%` }}
+          className="gauge-band absolute inset-y-0 min-w-1 rounded-full bg-brand/35"
+          style={{ left: `${low}%`, width: `${high - low}%`, ...narrowing }}
         />
         <div
-          className="absolute -inset-y-1 w-1 -translate-x-1/2 rounded-full bg-brand"
+          className="gauge-mark absolute -inset-y-1 w-1 -translate-x-1/2 rounded-full bg-brand"
           style={{ left: `${clamp01(readiness.probability) * 100}%` }}
         />
       </div>
