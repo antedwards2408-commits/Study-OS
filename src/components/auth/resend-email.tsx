@@ -4,12 +4,21 @@ import { useEffect, useState } from "react";
 import { authErrorMessage } from "@/components/auth/form-field";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
+import { sendPasswordReset } from "@/lib/supabase/password-reset";
 
 /** Supabase refuses a second email to the same address within a minute. */
 const WAIT_SECONDS = 60;
 
-/** Sends the confirmation email again, at most once a minute. */
-export function ResendEmail({ email, justSent = false }: { email: string; justSent?: boolean }) {
+/** Sends the confirmation or password-reset email again, at most once a minute. */
+export function ResendEmail({
+  email,
+  kind = "signup",
+  justSent = false,
+}: {
+  email: string;
+  kind?: "signup" | "recovery";
+  justSent?: boolean;
+}) {
   const [wait, setWait] = useState(justSent ? WAIT_SECONDS : 0);
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
@@ -26,7 +35,10 @@ export function ResendEmail({ email, justSent = false }: { email: string; justSe
     setResult(null);
     let failure: unknown = null;
     try {
-      failure = (await createClient().auth.resend({ type: "signup", email })).error;
+      failure =
+        kind === "recovery"
+          ? await sendPasswordReset(email)
+          : (await createClient().auth.resend({ type: "signup", email })).error;
     } catch (thrown) {
       failure = thrown;
     }
