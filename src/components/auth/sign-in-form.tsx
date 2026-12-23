@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { ResendEmail } from "@/components/auth/resend-email";
@@ -49,6 +50,12 @@ export function SignInForm({ next = "/exam" }: { next?: string }) {
 
       <FormField label="Email" id="email" type="email" autoComplete="email" required />
       <FormField label="Password" id="password" type="password" autoComplete="current-password" required />
+      <Link
+        href="/forgot-password"
+        className="-my-2 flex min-h-11 items-center self-start text-body text-brand-text underline underline-offset-4"
+      >
+        Forgot your password?
+      </Link>
 
       <Button type="submit" aria-disabled={loading} aria-busy={loading} className="mt-2 w-full">
         {loading ? "Signing in…" : "Sign in"}

@@ -85,6 +85,7 @@ export function authErrorMessage(error: unknown): string {
   const code = "code" in error ? error.code : undefined;
   if (code === "invalid_credentials") return "That email and password don't match. Try again.";
   if (code === "email_not_confirmed") return "Confirm your email first. The link is in your inbox.";
+  if (code === "same_password") return "That's your current password. Choose a different one.";
   if (code === "over_email_send_rate_limit") {
     return "We can't send another email yet. Try again later.";
   }
