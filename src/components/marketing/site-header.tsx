@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LinkButton } from "@/components/ui/button";
+import { NavLinks } from "./nav-links";
 
 const NAV = [
   { href: "/#how-it-works", label: "How it works" },
@@ -13,7 +14,7 @@ const linkClass =
 
 export function SiteHeader() {
   return (
-    <header className="bar sticky top-0 z-40 border-b border-border">
+    <header className="bar site-bar sticky top-0 z-40 border-b border-border">
       <div className="page flex h-14 items-center justify-between gap-4">
         <Link
           href="/"
@@ -23,13 +24,7 @@ export function SiteHeader() {
           StudyOS
         </Link>
 
-        <nav aria-label="Main" className="hidden items-center md:flex">
-          {NAV.map((item) => (
-            <Link key={item.href} href={item.href} className={linkClass}>
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+        <NavLinks items={NAV} linkClass={linkClass} />
 
         <div className="flex items-center gap-1">
           <Link href="/sign-in" className={linkClass}>

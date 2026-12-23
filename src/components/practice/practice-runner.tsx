@@ -146,7 +146,7 @@ export function PracticeRunner({
     const selected = selections[question.id] ?? null;
 
     return (
-      <div className="max-w-[720px]">
+      <div data-calm className="max-w-[720px]">
         <div
           ref={top}
           tabIndex={-1}

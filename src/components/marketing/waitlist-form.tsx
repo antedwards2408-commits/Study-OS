@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId } from "react";
+import { useActionState, useId, type CSSProperties } from "react";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { inputBorder, inputClass } from "@/components/ui/field";
@@ -37,8 +37,8 @@ export function WaitlistForm() {
 
   if (state.status === "success") {
     return (
-      <div role="status">
-        <CheckCircle2 className="h-6 w-6 text-success" strokeWidth={1.5} aria-hidden />
+      <div role="status" className="enter" style={{ "--rise": "8px" } as CSSProperties}>
+        <CheckCircle2 className="play-pick h-6 w-6 text-success" strokeWidth={1.5} aria-hidden />
         <p className="mt-4 text-title-2 text-foreground">Thanks, you&apos;re on the list</p>
         <p className="mt-2 text-body text-muted">
           We&apos;ll email you when StudyOS opens in your country.

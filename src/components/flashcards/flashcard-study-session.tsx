@@ -196,7 +196,7 @@ export function FlashcardStudySession({
               <div
                 ref={answerRef}
                 tabIndex={-1}
-                className="mt-8 scroll-mt-24 border-t border-border pt-8 outline-none"
+                className="enter-fade mt-8 scroll-mt-24 border-t border-border pt-8 outline-none"
               >
                 <span className="sr-only">Answer: </span>
                 <p className="max-w-[68ch] text-reading whitespace-pre-line wrap-anywhere text-foreground">

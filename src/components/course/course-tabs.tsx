@@ -41,10 +41,11 @@ export function CourseTabs({ courseId }: { courseId: string }) {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex min-h-11 shrink-0 items-center border-b-2 text-body transition-colors duration-(--dur-fast) focus-visible:-outline-offset-2",
+              "relative flex min-h-11 shrink-0 items-center pb-0.5 text-body transition-colors duration-(--dur-fast) focus-visible:-outline-offset-2",
+              "after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-brand after:transition-[scale,opacity] after:duration-240 after:ease-out motion-reduce:after:transition-none",
               active
-                ? "border-brand font-medium text-foreground"
-                : "border-transparent text-muted hover:text-foreground",
+                ? "font-medium text-foreground"
+                : "text-muted after:scale-x-0 after:opacity-0 hover:text-foreground",
             )}
           >
             {tab.label}

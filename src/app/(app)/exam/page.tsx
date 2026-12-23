@@ -193,14 +193,14 @@ export default async function ExamHomePage() {
               <li key={check.href} className="border-t border-border">
                 <Link
                   href={check.href}
-                  className="press flex min-h-14 items-center justify-between gap-4 py-3 text-body text-foreground hover:text-brand-text"
+                  className="press group flex min-h-14 items-center justify-between gap-4 py-3 text-body text-foreground hover:text-brand-text"
                 >
                   {check.label}
                   <span className="flex items-center gap-2 text-muted">
                     {check.count > 0 && (
                       <span className="font-mono text-small tabular-nums">{check.count} due</span>
                     )}
-                    <ChevronRight className="h-5 w-5" strokeWidth={1.5} aria-hidden />
+                    <ChevronRight className="nudge h-5 w-5" strokeWidth={1.5} aria-hidden />
                   </span>
                 </Link>
               </li>

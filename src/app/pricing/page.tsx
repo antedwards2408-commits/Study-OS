@@ -1,8 +1,10 @@
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { Check } from "lucide-react";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { SiteFooter } from "@/components/marketing/site-footer";
+import { RevealObserver } from "@/components/marketing/reveal-observer";
 import { FaqList, type FaqItem } from "@/components/marketing/faq-list";
 import { FeaturedPlan, PlanRow } from "@/components/billing/plan-card";
 import { PaddleCheckout } from "@/components/billing/paddle-checkout";
@@ -66,6 +68,8 @@ const FAQ: FaqItem[] = [
   },
 ];
 
+const at = (ms: number) => ({ "--at": `${ms}ms` }) as CSSProperties;
+
 function Cell({ value }: { value: string | boolean }) {
   if (value === true) {
     return <Check className="h-5 w-5 text-foreground" strokeWidth={1.5} role="img" aria-label="Included" />;
@@ -85,22 +89,26 @@ export default async function PricingPage() {
   const others = priced.filter((p) => p !== featured);
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="public-page flex flex-1 flex-col">
       <SiteHeader />
       <PaddleCheckout />
       <main className="flex-1">
         <section className="page pt-12 pb-16 md:pt-16 md:pb-24">
-          <h1 className="text-title-1 text-balance text-foreground">
+          <h1 className="enter text-title-1 text-balance text-foreground">
             One payment. Study until exam day.
           </h1>
-          <p className="mt-4 max-w-2xl text-reading text-muted">
+          <p className="enter mt-4 max-w-2xl text-reading text-muted" style={at(90)}>
             A pass removes the free plan&apos;s limit of {FREE_LIMIT} questions a month. You pay once,
             and it never renews by itself.
           </p>
 
           <div className="mt-8 grid items-start gap-8 md:mt-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12">
-            {featured && <FeaturedPlan {...featured} signedIn={signedIn} />}
-            <ul className="border-b border-border">
+            {featured && (
+              <div className="enter" style={at(180)}>
+                <FeaturedPlan {...featured} signedIn={signedIn} />
+              </div>
+            )}
+            <ul className="enter-fade border-b border-border" style={at(420)}>
               {others.map((p) => (
                 <PlanRow key={p.plan.id} {...p} signedIn={signedIn} />
               ))}
@@ -119,9 +127,11 @@ export default async function PricingPage() {
           className="border-t border-border bg-surface py-16 md:py-24"
         >
           <div className="page grid gap-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-16">
-            <h2 id="compare-title" className="text-title-1 text-foreground">
-              Free or a pass
-            </h2>
+            <div data-reveal="heading">
+              <h2 id="compare-title" className="text-title-1 text-foreground">
+                Free or a pass
+              </h2>
+            </div>
             <table className="w-full text-body">
               <thead>
                 <tr className="text-left text-small text-muted">
@@ -160,14 +170,17 @@ export default async function PricingPage() {
           className="border-t border-border py-16 md:py-24"
         >
           <div className="page grid gap-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-16">
-            <h2 id="pricing-faq-title" className="text-title-1 text-foreground">
-              Payment questions
-            </h2>
+            <div data-reveal="heading" className="self-start lg:sticky lg:top-24">
+              <h2 id="pricing-faq-title" className="text-title-1 text-foreground">
+                Payment questions
+              </h2>
+            </div>
             <FaqList items={FAQ} />
           </div>
         </section>
       </main>
       <SiteFooter />
+      <RevealObserver />
     </div>
   );
 }

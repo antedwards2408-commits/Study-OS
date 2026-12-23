@@ -1,16 +1,18 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { SectionHeading } from "./section-heading";
 
-function Mark({ on, round }: { on?: boolean; round?: boolean }) {
+const at = (ms: number) => ({ "--at": `${ms}ms` }) as CSSProperties;
+
+/** `on` is when, in ms, this one gets picked. Leave it out for one that stays empty. */
+function Mark({ on, round }: { on?: number; round?: boolean }) {
+  const shape = round ? "rounded-full" : "rounded-[3px]";
   return (
-    <span
-      className={cn(
-        "inline-block h-3 w-3 shrink-0 border",
-        round ? "rounded-full" : "rounded-[3px]",
-        on ? "border-brand bg-brand" : "border-border-control bg-surface",
+    <span className={cn("relative inline-block h-3 w-3 shrink-0 border border-border-control bg-surface", shape)}>
+      {on !== undefined && (
+        <span className={cn("play-pick absolute -inset-px bg-brand", shape)} style={at(on)} />
       )}
-    />
+    </span>
   );
 }
 
@@ -23,7 +25,7 @@ function Choices({ selected, round }: { selected: number[]; round?: boolean }) {
     <div className="space-y-2">
       {["80%", "60%", "90%", "70%"].map((w, i) => (
         <div key={w} className="flex items-center gap-2">
-          <Mark on={selected.includes(i)} round={round} />
+          <Mark on={selected.includes(i) ? 150 + selected.indexOf(i) * 180 : undefined} round={round} />
           <Line w={w} />
         </div>
       ))}
@@ -53,7 +55,7 @@ const ITEMS: { name: string; body: string; visual: ReactNode }[] = [
           <div key={row} className="contents">
             <Line w="90%" />
             {[0, 1, 2].map((c) => (
-              <Mark key={c} on={c === col} round />
+              <Mark key={c} on={c === col ? 150 + row * 180 : undefined} round />
             ))}
           </div>
         ))}
@@ -69,9 +71,9 @@ const ITEMS: { name: string; body: string; visual: ReactNode }[] = [
           <span className={cn(slot, "bg-fill-strong")} />
           <span className={cn(slot, "bg-fill-strong")} />
         </div>
-        <span className="h-px flex-1 bg-border-control" />
-        <span className={cn(slot, "bg-brand")} />
-        <span className="h-px flex-1 bg-border-control" />
+        <span className="play-draw h-px flex-1 origin-left bg-border-control" style={at(100)} />
+        <span className={cn(slot, "play-pick bg-brand")} style={at(420)} />
+        <span className="play-draw h-px flex-1 origin-right bg-border-control" style={at(100)} />
         <div className="space-y-2">
           <span className={cn(slot, "bg-fill-strong")} />
           <span className={cn(slot, "bg-fill-strong")} />
@@ -89,8 +91,12 @@ const ITEMS: { name: string; body: string; visual: ReactNode }[] = [
             key={w}
             className={cn(
               "flex h-4 items-center rounded-[3px] border px-2",
-              i === 1 ? "translate-x-2 border-brand bg-brand-soft" : "border-border bg-surface",
+              i === 1
+                ? "play-up relative translate-x-2 border-brand bg-brand-soft"
+                : "border-border bg-surface",
+              i === 2 && "play-down",
             )}
+            style={at(150)}
           >
             <Line w={w} />
           </div>
@@ -106,11 +112,11 @@ const ITEMS: { name: string; body: string; visual: ReactNode }[] = [
         <Line w="100%" />
         <div className="flex items-center gap-1">
           <Line w="30%" />
-          <span className="h-2 w-1/2 rounded-[2px] bg-brand" />
+          <span className="play-draw h-2 w-1/2 origin-left rounded-[2px] bg-brand" style={at(150)} />
         </div>
         <Line w="85%" />
         <div className="flex items-center gap-1">
-          <span className="h-2 w-2/5 rounded-[2px] bg-brand" />
+          <span className="play-draw h-2 w-2/5 origin-left rounded-[2px] bg-brand" style={at(560)} />
           <Line w="40%" />
         </div>
       </div>
@@ -145,8 +151,8 @@ export function ItemTypes() {
           {ITEMS.map((item) => (
             <li
               key={item.name}
-              data-reveal
-              className="grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-x-6 gap-y-1 border-t border-border py-6 md:grid-cols-[minmax(0,4fr)_minmax(0,7fr)_8rem] md:gap-x-8"
+              data-play
+              className="replay grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-x-6 gap-y-1 border-t border-border py-6 md:grid-cols-[minmax(0,4fr)_minmax(0,7fr)_8rem] md:gap-x-8"
             >
               <h3 className="text-title-3 text-foreground">{item.name}</h3>
               <p className="col-start-1 text-body text-muted md:col-start-2">{item.body}</p>
@@ -157,8 +163,8 @@ export function ItemTypes() {
           ))}
         </ul>
 
-        <div data-reveal className="mt-16 grid gap-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-16">
-          <div>
+        <div className="mt-16 grid gap-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-16">
+          <div data-reveal="rise">
             <h3 className="text-title-2 text-foreground">Unfolding case studies</h3>
             <p className="mt-2 text-body text-muted">
               Linked questions follow one client as their condition changes. On the exam, case
@@ -167,7 +173,7 @@ export function ItemTypes() {
           </div>
           <ol className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
             {JUDGMENT_STEPS.map((step, i) => (
-              <li key={step} className="flex gap-4 border-t border-border py-4 text-body text-foreground">
+              <li key={step} data-reveal="fade" className="flex gap-4 border-t border-border py-4 text-body text-foreground">
                 <span aria-hidden className="font-mono tabular-nums text-muted">
                   {i + 1}
                 </span>

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 
 /** Page for signing in or up: brand bar, one narrow column, nothing else to click. */
@@ -16,7 +16,9 @@ export function AuthShell({
   return (
     <div className="flex min-h-dvh flex-col">
       <BrandBar />
-      <main className="mx-auto w-full max-w-[416px] flex-1 px-4 pt-8 pb-16 md:pt-24">
+      <main className="enter mx-auto w-full max-w-[416px] flex-1 px-4 pt-8 pb-16 md:pt-24"
+        style={{ "--rise": "8px" } as CSSProperties}
+      >
         <h1 className="text-title-1 text-foreground">{title}</h1>
         <p className="mt-2 text-body wrap-anywhere text-muted">{description}</p>
         {children && <div className="mt-8">{children}</div>}

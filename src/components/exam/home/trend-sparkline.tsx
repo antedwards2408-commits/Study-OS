@@ -17,7 +17,14 @@ const PAD_Y = 8;
  * Readiness over time: line = point estimate, shaded band = low-high range,
  * dashed line = 50%. Renders nothing until there are two estimates.
  */
-export function TrendSparkline({ points }: { points: ReadinessPoint[] }) {
+export function TrendSparkline({
+  points,
+  playOnScroll = false,
+}: {
+  points: ReadinessPoint[];
+  /** Draw it when scrolled to. The page must render `RevealObserver`. */
+  playOnScroll?: boolean;
+}) {
   // Oldest -> newest.
   const series = [...points].sort(
     (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
@@ -46,7 +53,7 @@ export function TrendSparkline({ points }: { points: ReadinessPoint[] }) {
     new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
   return (
-    <div className="mt-6 border-t border-border pt-4">
+    <div data-play={playOnScroll ? "" : undefined} className="mt-6 border-t border-border pt-4">
       <div className="mb-2 flex items-baseline justify-between gap-4 text-small">
         <h3 className="text-muted">Trend, last {n} estimates</h3>
         <span className={`inline-flex items-center gap-1 font-mono tabular-nums ${trendClass}`}>
@@ -57,7 +64,7 @@ export function TrendSparkline({ points }: { points: ReadinessPoint[] }) {
       </div>
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="h-16 w-full"
+        className="play-wipe h-16 w-full"
         preserveAspectRatio="none"
         role="img"
         aria-label={`Readiness went from ${pct(first.probability)} to ${pct(last.probability)} over ${n} estimates`}

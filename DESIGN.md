@@ -91,7 +91,7 @@ Rules:
 - **Section padding:** 64px mobile, 96px tablet, 128px desktop (landing). App views: 32px between groups.
 - **Page gutter:** 16px at 375, 32px at 768, 48px at 1280. Max width 1120px; reading and question views 720px.
 - **Radius:** 8px small controls, 12px inputs and answer choices, 16px cards and sheets, full for buttons and pills.
-- **Depth:** hairlines, not shadows. One shadow token, `0 8px 24px rgb(0 0 0 / 0.08)`, for things that truly float (sheets, dialogs, a dragged item).
+- **Depth:** hairlines, not shadows. One shadow token, `0 8px 24px rgb(0 0 0 / 0.08)`, for things that truly float (sheets, dialogs, a dragged item) and the hover states in section 5.
 
 ## 3. Layout
 
@@ -106,7 +106,7 @@ Rules:
 | Component | Rule |
 |---|---|
 | `Button` | Pill. `sm` 36px, `md` 44px, `lg` 52px high; `sm` gets a 44px hit area on touch. Primary = accent fill, secondary = `--fill`, ghost = text, danger = red text until the confirm step |
-| `Card` | Surface, hairline, 16px radius, 24px padding (16px under 640px), no shadow. Never a card inside a card |
+| `Card` | Surface, hairline, 16px radius, 24px padding (16px under 640px), no shadow at rest. Never a card inside a card |
 | `ProgressBar` | 4px, `--fill-strong` track, one fill colour. Animates `transform: scaleX`, not `width` |
 | `Badge` | Soft tint with matching text, 12px |
 | `EmptyState` | Left-aligned, no dashed box: what belongs here, and one action |
@@ -118,18 +118,35 @@ Rules:
 
 ## 5. Motion
 
+**Motion explains the product, or answers a touch. Otherwise it isn't there.** All of it lives in `src/app/motion.css`; there is no animation library.
+
 | Token | Value | Use |
 |---|---|---|
 | `--ease-out` | `cubic-bezier(0.22, 1, 0.36, 1)` | Everything entering |
-| `--dur-press` | 100ms | Press: `scale(0.97)`, starts on pointer down |
-| `--dur-fast` | 160ms | Hover, selection |
-| `--dur-sheet` | 320ms | Sheets and dialogs |
-| `--dur-reveal` | 600ms | Landing scroll reveal: 16px rise and fade, once |
+| `--dur-press` | 100ms | Press: `scale(0.97)`, starts on pointer down, returns over 240ms |
+| `--dur-fast` | 160ms | Hover colour, selection |
+| `--dur-sheet` | 320ms | Sheets, dialogs, answers unfolding |
+| `--dur-reveal` | 600ms | Default scroll reveal: 16px rise and fade, once |
 
-- Animate `transform` and `opacity` only. Colour may fade.
-- No endless loops, parallax or count-up numbers.
-- **During a timed session, only press feedback moves.** Nothing competes with the question.
-- `prefers-reduced-motion`: no movement; state changes are instant or a short fade.
+Each landing section moves in its own way:
+
+| Section | Behaviour |
+|---|---|
+| Hero | Panel settles while the headline is said word by word, with a beat before "ready."; then text, then buttons. The readiness range narrows from the whole scale to the estimate. The text leaves slightly slower than the panel as it scrolls away |
+| How it works | Each hairline is drawn, then its step appears |
+| Question types | Text is still. Each small diagram answers itself, and again on hover |
+| Built for nurses abroad | A plain fade, no movement |
+| Pricing teaser | Heading, line and button follow each other |
+| FAQ | Rows are still. The heading stays alongside; answers unfold |
+| Waitlist | The form arrives as one object |
+
+- Animate `transform`, `opacity` and `clip-path`. Colour may fade. Two exceptions: the header's nav highlight (its width) and unfolding answers (their height).
+- Elements that arrive together are staggered by 70ms; one arriving alone never waits.
+- Scroll-linked motion uses CSS scroll timelines only, never a scroll listener. Where they are unsupported, nothing moves.
+- One ambient movement on the whole site: the slow light behind the hero cards, from 768px up. No other endless loops (loading spinners aside), and no count-up numbers.
+- Hover: filled and grey buttons grow 2%, row chevrons move 3px, the hero cards and the featured plan gain `--shadow-float`.
+- **During any session (`data-calm`), hover moves nothing and only press feedback moves.** Nothing competes with the question.
+- The finished, static page is the default. Hidden and moving states exist only under `prefers-reduced-motion: no-preference`, so reduced motion, print and no JavaScript all show everything.
 
 ## 6. Core features and their focal point
 
