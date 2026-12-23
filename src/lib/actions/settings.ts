@@ -30,7 +30,8 @@ export async function updateProfile(
     .eq("id", user.id);
 
   if (error) {
-    return { status: "error", message: error.message };
+    console.error("[settings] update failed", error.message);
+    return { status: "error", message: "We couldn't save your name. Please try again." };
   }
 
   revalidatePath("/settings");

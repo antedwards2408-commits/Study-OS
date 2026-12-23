@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { trustedClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { setExamProfile } from "@/lib/exam/queries";
 import { NCLEX_RN_EXAM_ID } from "@/lib/exam/constants";
@@ -218,7 +219,7 @@ export async function gradeReview(input: {
   };
   const next = scheduleReview(card, grade, now);
 
-  const { error: writeError } = await supabase
+  const { error: writeError } = await trustedClient(supabase)
     .from("review_queue")
     .update({
       stability: next.stability,

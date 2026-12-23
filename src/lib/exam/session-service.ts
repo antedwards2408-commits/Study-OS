@@ -3,6 +3,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { z } from "zod";
+import { trustedClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getAccess } from "@/lib/billing/access";
 import { computeReadiness } from "@/lib/exam/readiness";
@@ -87,7 +88,13 @@ export class ApiError extends Error {
   }
 }
 
-export type AuthedContext = { supabase: Client; user: User };
+export type AuthedContext = {
+  /** The learner's own access (RLS applies). */
+  supabase: Client;
+  /** Answer keys and session writes. Skips RLS: always filter by `user.id`. */
+  trusted: Client;
+  user: User;
+};
 
 /**
  * Runs a handler with an authenticated client; maps ApiError / unexpected errors to `{ error }` JSON.
@@ -103,7 +110,7 @@ export async function withAuth(
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) throw new ApiError(401, "Not signed in");
-    res = await fn({ supabase, user });
+    res = await fn({ supabase, trusted: trustedClient(supabase), user });
   } catch (err) {
     if (err instanceof ApiError) {
       res = NextResponse.json({ error: err.message, ...err.extra }, { status: err.status });
@@ -197,7 +204,7 @@ async function saveState(
   state: SessionState,
   extra: Partial<Pick<ExamSessionRow, "ability_estimate">> = {},
 ): Promise<void> {
-  const { error } = await ctx.supabase
+  const { error } = await ctx.trusted
     .from("exam_sessions")
     .update({ result: state, ...extra })
     .eq("id", sessionId)
@@ -451,7 +458,7 @@ export async function createSession(
     answered: [],
   };
 
-  const { data, error } = await ctx.supabase
+  const { data, error } = await ctx.trusted
     .from("exam_sessions")
     .insert({
       user_id: ctx.user.id,
@@ -493,7 +500,7 @@ async function applyAttempt(
   state.answered.push({ q: item.id, c: item.categoryId, s: score.partialScore });
   state.currentItemId = null;
   state.pendingItemId = null;
-  const { data: savedRows, error: saveError } = await ctx.supabase
+  const { data: savedRows, error: saveError } = await ctx.trusted
     .from("exam_sessions")
     .update({ result: state, ability_estimate: state.ability.theta })
     .eq("id", sessionId)
@@ -521,7 +528,7 @@ async function applyAttempt(
 
   if (!score.correct) {
     // Only due_at is written so an existing card keeps its FSRS stats; new cards get column defaults.
-    const { error } = await ctx.supabase
+    const { error } = await ctx.trusted
       .from("review_queue")
       .upsert(
         {
@@ -574,7 +581,7 @@ async function reconcile(ctx: AuthedContext, sessionId: string, state: SessionSt
     const pending = state.pendingItemId;
     state.currentItemId = pending;
     state.pendingItemId = null;
-    const { data, error } = await ctx.supabase
+    const { data, error } = await ctx.trusted
       .from("exam_sessions")
       .update({ result: state })
       .eq("id", sessionId)
@@ -676,7 +683,7 @@ export async function nextItem(ctx: AuthedContext, sessionId: string): Promise<N
   for (let attempt = 0; attempt < 25; attempt++) {
     if (!questionId) questionId = await chooseNextId(ctx, row, state, skip);
     if (!questionId) break;
-    const question = await getLiveQuestion(ctx.supabase, questionId);
+    const question = await getLiveQuestion(ctx.trusted, questionId);
     if (question) {
       if (state.currentItemId !== question.id) {
         state.currentItemId = question.id;
@@ -684,7 +691,7 @@ export async function nextItem(ctx: AuthedContext, sessionId: string): Promise<N
       }
       let caseStudy: CaseStudyPayload | null = null;
       if (question.case_study_id) {
-        const cs = await getCaseStudy(ctx.supabase, question.case_study_id);
+        const cs = await getCaseStudy(ctx.trusted, question.case_study_id);
         if (cs) {
           caseStudy = { id: cs.caseStudy.id, title: cs.caseStudy.title, scenario: cs.caseStudy.scenario };
         }
@@ -742,12 +749,12 @@ export async function answerItem(
     });
   }
 
-  const question = await getLiveQuestion(ctx.supabase, input.questionId);
+  const question = await getLiveQuestion(ctx.trusted, input.questionId);
   if (!question) throw new ApiError(404, "Question not found");
 
   // Claim the item atomically: only one request can move it from current → pending.
   const claimed: SessionState = { ...state, currentItemId: null, pendingItemId: input.questionId };
-  const { data: claimRows, error: claimError } = await ctx.supabase
+  const { data: claimRows, error: claimError } = await ctx.trusted
     .from("exam_sessions")
     .update({ result: claimed })
     .eq("id", sessionId)
@@ -760,7 +767,7 @@ export async function answerItem(
 
   let score: ScoreResult;
   try {
-    ({ score } = await recordAttempt(ctx.supabase, {
+    ({ score } = await recordAttempt(ctx.trusted, {
       userId: ctx.user.id,
       question,
       response,
@@ -773,6 +780,13 @@ export async function answerItem(
     await saveState(ctx, sessionId, { ...claimed, currentItemId: input.questionId, pendingItemId: null }).catch(
       () => undefined,
     );
+    // Parallel answers that passed the check above are stopped by a database trigger (0006).
+    if (err instanceof Error && err.message.includes("free_limit_reached")) {
+      throw new ApiError(402, "free_limit_reached", {
+        questionsUsed: access.freeLimit,
+        freeLimit: access.freeLimit,
+      });
+    }
     throw err;
   }
 
@@ -911,7 +925,7 @@ export async function finishSession(ctx: AuthedContext, sessionId: string): Prom
   const { final, exam, categories } = await computeFinish(ctx, row, state);
   const next: SessionState = { ...state, currentItemId: null, pendingItemId: null, final };
   // Conditional on finished_at IS NULL so concurrent finishes write (and snapshot) once.
-  const { data: updated, error } = await ctx.supabase
+  const { data: updated, error } = await ctx.trusted
     .from("exam_sessions")
     .update({
       finished_at: new Date().toISOString(),

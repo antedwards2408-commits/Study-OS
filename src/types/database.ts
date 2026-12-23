@@ -385,6 +385,7 @@ export interface Database {
         Args: { p_topic_id: string; p_limit?: number };
         Returns: { id: string; material_id: string; content: string }[];
       };
+      take_ai_use: { Args: { p_limit: number }; Returns: boolean };
       is_content_staff: { Args: Record<string, never>; Returns: boolean };
       is_org_member: { Args: { p_org_id: string }; Returns: boolean };
       is_org_admin: { Args: { p_org_id: string }; Returns: boolean };

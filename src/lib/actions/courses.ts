@@ -59,6 +59,17 @@ export async function deleteCourse(formData: FormData) {
     throw new Error("Missing courseId.");
   }
 
+  // Deleting the rows doesn't touch Storage, so note the course's PDFs first.
+  const { data: files, error: filesError } = await supabase
+    .from("materials")
+    .select("storage_path")
+    .eq("course_id", courseId)
+    .eq("user_id", auth.user.id)
+    .not("storage_path", "is", null);
+  if (filesError) {
+    throw new Error(filesError.message);
+  }
+
   const { error } = await supabase
     .from("courses")
     .delete()
@@ -67,6 +78,12 @@ export async function deleteCourse(formData: FormData) {
 
   if (error) {
     throw new Error(error.message);
+  }
+
+  const paths = files.flatMap((f) => (f.storage_path ? [f.storage_path] : []));
+  if (paths.length > 0) {
+    const { error: removeError } = await supabase.storage.from("materials").remove(paths);
+    if (removeError) console.error("[courses] PDFs left in storage", courseId, removeError.message);
   }
 
   revalidatePath("/courses");

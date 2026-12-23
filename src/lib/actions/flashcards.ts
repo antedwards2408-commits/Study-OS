@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { AIError } from "@/lib/ai/groq";
+import { takeAiUse } from "@/lib/ai/limit";
 import { generateFlashcards } from "@/lib/ai/generate";
 import type { Difficulty } from "@/types/database";
 
@@ -75,6 +77,7 @@ export async function generateFlashcardsAction(
     const topics = topicRows ?? [];
     const topicsByLowerName = new Map(topics.map((t) => [t.name.toLowerCase(), t.id]));
 
+    await takeAiUse(supabase);
     const generated = await generateFlashcards({
       materialTitle: material.title,
       chunks,
@@ -98,11 +101,12 @@ export async function generateFlashcardsAction(
 
     const { error: insertError } = await supabase.from("flashcards").insert(rows);
     if (insertError) {
-      return { error: insertError.message };
+      console.error("[flashcards] insert failed", insertError.message);
+      return { error: "We couldn't save your flashcards. Please try again." };
     }
   } catch (err) {
     console.error("[flashcards] generation failed", err);
-    return { error: err instanceof Error ? err.message : "Failed to generate flashcards." };
+    return { error: err instanceof AIError ? err.message : "Failed to generate flashcards." };
   }
 
   revalidatePath(`/courses/${courseId}/flashcards`);

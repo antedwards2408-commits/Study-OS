@@ -3,9 +3,11 @@
 import { createClient } from "@/lib/supabase/server";
 import { askTutor, type TutorMessage } from "@/lib/ai/generate";
 import { AIError } from "@/lib/ai/groq";
+import { takeAiUse } from "@/lib/ai/limit";
 import { toOrSearchQuery } from "@/lib/ai/search-query";
 
 const MAX_HISTORY = 12;
+const MAX_QUESTION_CHARS = 4000;
 
 /**
  * Where a chat turn is grounded: a single material (full-text search scoped
@@ -31,6 +33,9 @@ export async function sendChatMessage(
   const trimmed = question.trim();
   if (!trimmed) {
     return { error: "Ask something first." };
+  }
+  if (trimmed.length > MAX_QUESTION_CHARS) {
+    return { error: `That question is too long. Keep it under ${MAX_QUESTION_CHARS} characters.` };
   }
 
   const supabase = await createClient();
@@ -68,7 +73,10 @@ export async function sendChatMessage(
     .from("chat_messages")
     .select("role, content")
     .eq("course_id", scope.courseId)
-    .order("created_at", { ascending: true });
+    .order("created_at", { ascending: false })
+    // A question and its answer share a timestamp; "assistant" sorts after "user".
+    .order("role", { ascending: false })
+    .limit(MAX_HISTORY);
   historyQuery =
     scope.type === "material"
       ? historyQuery.eq("material_id", scope.materialId)
@@ -77,9 +85,9 @@ export async function sendChatMessage(
   const { data: historyRows } = await historyQuery;
   // Only recent turns: resending an ever-growing transcript blows through
   // the free AI tier's per-minute token limit on long conversations.
-  const history: TutorMessage[] = (historyRows ?? []).slice(-MAX_HISTORY).map((row) => ({
+  const history: TutorMessage[] = (historyRows ?? []).reverse().map((row) => ({
     role: row.role,
-    content: row.content,
+    content: row.content.slice(0, MAX_QUESTION_CHARS),
   }));
 
   const searchQuery = toOrSearchQuery(trimmed);
@@ -114,6 +122,7 @@ export async function sendChatMessage(
 
   let answer: string;
   try {
+    await takeAiUse(supabase);
     answer = await askTutor({
       courseName: course.name,
       materialTitle,
