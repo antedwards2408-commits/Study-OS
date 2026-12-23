@@ -8,6 +8,22 @@ const nextConfig: NextConfig = {
   // per-user content with little to cache across users, so the added
   // ceremony isn't worth it for this MVP - use the traditional dynamic
   // rendering model instead (see caching-without-cache-components.md).
+  poweredByHeader: false,
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          // No other site may show these pages in a frame (clickjacking).
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { trustedClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
 import { getWithheldQuestionIds } from "@/lib/exam/queries";
@@ -124,9 +125,12 @@ export default async function ExamReviewPage({
   const scenarioById = new Map<string, CaseScenario>();
   const categoryName = new Map<string, string>(NCLEX_RN_CATEGORIES.map((c) => [c.id, c.name]));
   if (entries.length > 0) {
-    const { data: rows, error } = await supabase
+    // Every id comes from the learner's own answers, so showing the key is safe.
+    const trusted = trustedClient(supabase);
+    const { data: rows, error } = await trusted
       .from("questions")
       .select("*")
+      .eq("status", "live")
       .in("id", entries.map((e) => e.questionId));
     if (error) throw new Error(`Couldn't load your questions: ${error.message}`);
     const questions = (rows ?? []) as QuestionRow[];
@@ -136,7 +140,7 @@ export default async function ExamReviewPage({
     const [categories, cases] = await Promise.all([
       supabase.from("exam_categories").select("id, name"),
       caseIds.length > 0
-        ? supabase.from("case_studies").select("id, scenario").in("id", caseIds)
+        ? trusted.from("case_studies").select("id, scenario").in("id", caseIds)
         : { data: [] },
     ]);
     for (const c of categories.data ?? []) categoryName.set(c.id, c.name);

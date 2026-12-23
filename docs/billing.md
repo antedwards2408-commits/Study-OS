@@ -56,7 +56,7 @@ queued to start when the current one ends, and `endsAt` reflects the later date.
 | `TRUST_CF_IPCOUNTRY` | no | Set to `true` only when the app sits behind Cloudflare. Otherwise `cf-ipcountry` is ignored (a client could forge it); `x-vercel-ip-country` is always trusted. |
 | `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN` | for the pricing page | Client-side token (`test_…` / `live_…`, Developer tools → Authentication) used by the pricing page to initialise Paddle.js and open the checkout for `?_ptxn=…`. Safe to expose. |
 | `NEXT_PUBLIC_PADDLE_ENV` | for the pricing page | `sandbox` or `production`; passed to `Paddle.Environment.set()` on the client. Keep in step with `PADDLE_ENV`. |
-| `SUPABASE_SERVICE_ROLE_KEY` | yes | Used only by the webhook to write `entitlements`. Never expose to the browser. |
+| `SUPABASE_SERVICE_ROLE_KEY` | yes | Used by the webhook to write `entitlements`, and by exam practice to read answer keys and write sessions, attempts and review cards (required once migration 0006 has run). Never expose to the browser. |
 | `NEXT_PUBLIC_SUPABASE_URL` | yes | Already required by the app. |
 
 A missing price variable for the requested plan/tier also returns `503 billing_not_configured`.

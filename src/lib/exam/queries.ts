@@ -13,7 +13,6 @@ import type {
   PlanTier,
   Question,
   QuestionResponse,
-  QuestionType,
   ScoreResult,
 } from "@/types/exam";
 import { NCLEX_RN_SLUG } from "./constants";
@@ -29,7 +28,9 @@ import { scoreResponse } from "./scoring";
 //   const supabase = await createClient();
 //
 // RLS applies: user-scoped helpers only see/write the signed-in user's rows,
-// and `userId` must equal auth.uid() or the write is rejected.
+// and `userId` must equal auth.uid() or the write is rejected. Helpers that read answer
+// keys or write attempts (getLiveQuestion, getCaseStudy, recordAttempt) need trustedClient()
+// from "@/lib/supabase/admin", which skips RLS.
 //
 // Error convention: "not found" returns null / []; any database error throws.
 
@@ -69,42 +70,6 @@ export async function getExamCategories(
 // ============================================================================
 // Questions
 // ============================================================================
-
-export type LiveQuestionFilter = {
-  categoryId: string;
-  /** Max rows returned (default 20). Order is by created_at; shuffle in the caller. */
-  limit?: number;
-  /** Question ids to skip (e.g. already seen this session). */
-  excludeIds?: string[];
-  /** Restrict to these item types. */
-  types?: QuestionType[];
-  /** Include items that belong to a case study (default false: standalone only). */
-  includeCaseItems?: boolean;
-};
-
-/**
- * Live questions for one category, validated into the typed `Question` union.
- * Rows whose jsonb payload fails validation are skipped (and logged).
- */
-export async function getLiveQuestionsByCategory(
-  supabase: Client,
-  filter: LiveQuestionFilter,
-): Promise<Question[]> {
-  let query = supabase
-    .from("questions")
-    .select("*")
-    .eq("category_id", filter.categoryId)
-    .eq("status", "live")
-    .order("created_at")
-    .limit(filter.limit ?? 20);
-  if (!filter.includeCaseItems) query = query.is("case_study_id", null);
-  if (filter.types?.length) query = query.in("type", filter.types);
-  if (filter.excludeIds?.length) query = query.not("id", "in", `(${filter.excludeIds.join(",")})`);
-
-  const { data, error } = await query;
-  if (error) fail("getLiveQuestionsByCategory", error);
-  return parseRows(data ?? []);
-}
 
 /** One live question by id, or null if missing / not live / invalid. */
 export async function getLiveQuestion(supabase: Client, questionId: string): Promise<Question | null> {

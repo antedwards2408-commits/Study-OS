@@ -10,6 +10,7 @@ against what is written here. If you need a schema change, add a **new** migrati
 | Path | What it is |
 | --- | --- |
 | `supabase/migrations/0003_exam_prep.sql` | Tables, enums, RLS, indexes, NCLEX-RN + 8 category seed rows |
+| `supabase/migrations/0006_security_hardening.sql` | Answer keys and session/attempt/review writes are server-only (`trustedClient()`); daily AI cap. Run after the matching deploy, with `SUPABASE_SERVICE_ROLE_KEY` set |
 | `supabase/seed/nclex_sample.sql` | 40 live sample questions + 1 case study. **Placeholder content pending nurse review.** Not auto-applied: run with psql / service role after the migration. Idempotent. |
 | `src/types/exam.ts` | Enums, row types, jsonb payload types, the `Question` discriminated union |
 | `src/types/database.ts` | `Database` type (now includes every exam-prep table + RPC functions) |

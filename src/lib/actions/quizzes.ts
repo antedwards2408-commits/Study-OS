@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { AIError } from "@/lib/ai/groq";
+import { takeAiUse } from "@/lib/ai/limit";
 import { generateQuiz } from "@/lib/ai/generate";
 import { recomputeTopicMastery } from "@/lib/mastery";
 
@@ -78,6 +80,7 @@ export async function generateQuizAction(
     const topics = topicRows ?? [];
     const topicsByLowerName = new Map(topics.map((t) => [t.name.toLowerCase(), t.id]));
 
+    await takeAiUse(supabase);
     const generated = await generateQuiz({
       materialTitle: material.title,
       chunks,
@@ -101,7 +104,8 @@ export async function generateQuizAction(
       .single();
 
     if (quizError || !quiz) {
-      return { error: quizError?.message ?? "Failed to create quiz." };
+      console.error("[quizzes] insert failed", quizError?.message);
+      return { error: "We couldn't save your quiz. Please try again." };
     }
 
     const questionRows = generated.map((q, index) => ({
@@ -116,13 +120,14 @@ export async function generateQuizAction(
 
     const { error: questionsError } = await supabase.from("quiz_questions").insert(questionRows);
     if (questionsError) {
-      return { error: questionsError.message };
+      console.error("[quizzes] questions insert failed", questionsError.message);
+      return { error: "We couldn't save your quiz. Please try again." };
     }
 
     quizId = quiz.id as string;
   } catch (err) {
     console.error("[quizzes] generation failed", err);
-    return { error: err instanceof Error ? err.message : "Failed to generate quiz." };
+    return { error: err instanceof AIError ? err.message : "Failed to generate quiz." };
   }
 
   revalidatePath(`/courses/${courseId}/quizzes`);

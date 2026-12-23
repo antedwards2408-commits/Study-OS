@@ -3,6 +3,7 @@ import { extractText, getDocumentProxy } from "unpdf";
 import { createClient } from "@/lib/supabase/server";
 import { chunkText } from "@/lib/ai/chunk";
 import { inferTopics } from "@/lib/ai/generate";
+import { takeAiUse } from "@/lib/ai/limit";
 
 // PDF extraction + AI topic inference + DB writes can exceed the default
 // serverless timeout (10s on Vercel Hobby), which kills the function
@@ -20,6 +21,9 @@ interface UploadBody {
 function fail(error: string, status: number) {
   return NextResponse.json({ error }, { status });
 }
+
+/** A processing failure with a message safe to show the student. */
+class MaterialError extends Error {}
 
 interface TopicRef {
   id: string;
@@ -110,7 +114,7 @@ export async function POST(request: Request) {
 
   if (insertError || !material) {
     console.error("[upload] material insert failed", insertError);
-    return fail(insertError?.message ?? "Failed to create material", 500);
+    return fail("We couldn't save this material. Please try again.", 500);
   }
 
   try {
@@ -121,7 +125,8 @@ export async function POST(request: Request) {
         .from("materials")
         .download(storagePath as string);
       if (downloadError || !blob) {
-        throw new Error(`Couldn't read the uploaded PDF: ${downloadError?.message ?? "not found"}`);
+        console.error("[upload] download failed", downloadError?.message);
+        throw new MaterialError("We couldn't read the uploaded PDF. Please upload it again.");
       }
 
       const pdf = await getDocumentProxy(new Uint8Array(await blob.arrayBuffer()));
@@ -129,7 +134,7 @@ export async function POST(request: Request) {
       extractedText = result.text.trim();
 
       if (!extractedText) {
-        throw new Error(
+        throw new MaterialError(
           "No selectable text found in this PDF - it's probably a scanned image. Try a text-based PDF or paste the notes instead.",
         );
       }
@@ -138,12 +143,13 @@ export async function POST(request: Request) {
     }
 
     const chunks = chunkText(extractedText);
-    if (chunks.length === 0) throw new Error("No content left to process after chunking.");
+    if (chunks.length === 0) throw new MaterialError("We couldn't find any text to study in this material.");
 
     // Topic inference is best-effort: chunks stay searchable without topics,
     // so an AI hiccup shouldn't fail the whole upload.
     const topics: TopicRef[] = [];
     try {
+      await takeAiUse(supabase);
       const inferred = await inferTopics({
         courseName: course.name,
         materialTitle: title,
@@ -201,7 +207,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ material: readyMaterial ?? material }, { status: 201 });
   } catch (err) {
     console.error("[upload] processing failed", err);
-    const message = err instanceof Error ? err.message : "Processing failed";
+    const message =
+      err instanceof MaterialError ? err.message : "We couldn't process this material. Please try again.";
     await supabase
       .from("materials")
       .update({ status: "error", error_message: message })

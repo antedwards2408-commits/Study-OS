@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { generatePracticeQuestions } from "@/lib/ai/generate";
 import { AIError } from "@/lib/ai/groq";
+import { takeAiUse } from "@/lib/ai/limit";
 import { getTopicChunks } from "@/lib/ai/topic-chunks";
 import { recomputeTopicMastery } from "@/lib/mastery";
 
@@ -63,6 +64,7 @@ export async function startPracticeSession(
 
   let generated;
   try {
+    await takeAiUse(supabase);
     generated = await generatePracticeQuestions({
       topicName: topic.name,
       chunks,
@@ -93,10 +95,11 @@ export async function startPracticeSession(
     .single();
 
   if (sessionError || !session) {
+    console.error("[practice] session insert failed", sessionError?.message);
     return {
       ok: false,
       error: "generation-failed",
-      message: sessionError?.message ?? "Failed to create practice session.",
+      message: "We couldn't start your practice. Please try again.",
     };
   }
 
@@ -116,10 +119,11 @@ export async function startPracticeSession(
     .order("order_index");
 
   if (questionsError || !insertedQuestions) {
+    console.error("[practice] questions insert failed", questionsError?.message);
     return {
       ok: false,
       error: "generation-failed",
-      message: questionsError?.message ?? "Failed to save practice questions.",
+      message: "We couldn't start your practice. Please try again.",
     };
   }
 
