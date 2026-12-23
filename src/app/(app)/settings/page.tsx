@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/supabase/session-user";
 import { RowLink, RowList, Section } from "@/components/ui/list";
 import { SignOutButton } from "@/components/app-shell/sign-out-button";
 import { ProfileForm } from "@/components/settings/profile-form";
@@ -10,8 +11,7 @@ export const metadata: Metadata = {
 
 export default async function SettingsPage() {
   const supabase = await createClient();
-  const { data: authData } = await supabase.auth.getUser();
-  const user = authData.user;
+  const user = await getSessionUser();
 
   let email = user?.email ?? "";
   let fullName = "";
@@ -49,7 +49,7 @@ export default async function SettingsPage() {
           <li className="flex min-h-14 items-center justify-between gap-4 py-3">
             <div>
               <p className="text-body font-medium text-foreground">Sign out</p>
-              <p className="mt-1 text-small text-muted">Signs you out on all your devices.</p>
+              <p className="mt-1 text-small text-muted">Other devices can take up to an hour to sign out.</p>
             </div>
             <SignOutButton className="min-h-11 shrink-0 font-medium" />
           </li>

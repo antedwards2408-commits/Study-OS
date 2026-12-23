@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/supabase/session-user";
 import { Section } from "@/components/ui/list";
 import { AddMaterialButton } from "@/components/materials/add-material-button";
 import { MaterialList } from "@/components/materials/material-list";
@@ -9,9 +10,7 @@ export default async function MaterialsPage({ params }: PageProps<"/courses/[cou
   const { courseId } = await params;
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) redirect("/sign-in");
 
   const { data: materials } = await supabase

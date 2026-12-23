@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/supabase/session-user";
 import { getWithheldQuestionIds } from "@/lib/exam/queries";
 import { parseCaseScenario, safeParseQuestion } from "@/lib/exam/schemas";
 import { NCLEX_RN_CATEGORIES } from "@/lib/exam/constants";
@@ -112,9 +113,7 @@ export default async function ExamReviewPage({
   const flaggedQuery = typeof query.flagged === "string" ? query.flagged : "";
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) redirect("/sign-in");
 
   const entries = sessionId

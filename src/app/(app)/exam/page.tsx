@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/supabase/session-user";
 import {
   getCategoryMastery,
   getExamBySlug,
@@ -31,9 +32,7 @@ const NO_ID = "00000000-0000-0000-0000-000000000000";
 // here is read fresh on each request (RLS scopes every query to the user).
 export default async function ExamHomePage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   if (!user) {
     return (
@@ -44,7 +43,40 @@ export default async function ExamHomePage() {
     );
   }
 
-  const profile = await getExamProfile(supabase, user.id);
+  const nowIso = new Date().toISOString();
+  const profileLoad = getExamProfile(supabase, user.id);
+  const examIdLoad = profileLoad.then((p) => p?.exam_id || NCLEX_RN_EXAM_ID);
+
+  const [profile, exam, categoriesFromDb, masteryRows, dueCountRes, snapshotsRes, openSessionsRes] = await Promise.all([
+    profileLoad,
+    getExamBySlug(supabase),
+    examIdLoad.then((examId) => getExamCategories(supabase, examId)),
+    getCategoryMastery(supabase, user.id),
+    getWithheldQuestionIds(supabase, user.id).then((withheld) =>
+      supabase
+        .from("review_queue")
+        .select("question_id", { count: "exact", head: true })
+        .eq("user_id", user.id)
+        .lte("due_at", nowIso)
+        .not("question_id", "in", `(${[NO_ID, ...withheld].join(",")})`),
+    ),
+    examIdLoad.then((examId) =>
+      supabase
+        .from("readiness_snapshots")
+        .select("probability, low, high, created_at")
+        .eq("user_id", user.id)
+        .eq("exam_id", examId)
+        .order("created_at", { ascending: false })
+        .limit(30),
+    ),
+    supabase
+      .from("exam_sessions")
+      .select("id, mode, started_at")
+      .eq("user_id", user.id)
+      .is("finished_at", null)
+      .order("started_at", { ascending: false })
+      .limit(3),
+  ]);
 
   if (!profile) {
     return (
@@ -60,37 +92,6 @@ export default async function ExamHomePage() {
       </div>
     );
   }
-
-  const examId = profile.exam_id || NCLEX_RN_EXAM_ID;
-  const nowIso = new Date().toISOString();
-
-  const [exam, categoriesFromDb, masteryRows, dueCountRes, snapshotsRes, openSessionsRes] = await Promise.all([
-    getExamBySlug(supabase),
-    getExamCategories(supabase, examId),
-    getCategoryMastery(supabase, user.id),
-    getWithheldQuestionIds(supabase, user.id).then((withheld) =>
-      supabase
-        .from("review_queue")
-        .select("question_id", { count: "exact", head: true })
-        .eq("user_id", user.id)
-        .lte("due_at", nowIso)
-        .not("question_id", "in", `(${[NO_ID, ...withheld].join(",")})`),
-    ),
-    supabase
-      .from("readiness_snapshots")
-      .select("probability, low, high, created_at")
-      .eq("user_id", user.id)
-      .eq("exam_id", examId)
-      .order("created_at", { ascending: false })
-      .limit(30),
-    supabase
-      .from("exam_sessions")
-      .select("id, mode, started_at")
-      .eq("user_id", user.id)
-      .is("finished_at", null)
-      .order("started_at", { ascending: false })
-      .limit(3),
-  ]);
 
   const passingAbility = exam?.passing_ability ?? 0;
   const categories =

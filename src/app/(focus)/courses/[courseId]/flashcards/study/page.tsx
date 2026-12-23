@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/supabase/session-user";
 import { FlashcardStudySession, type StudyCard } from "@/components/flashcards/flashcard-study-session";
 
 export default async function FlashcardsStudyPage({
@@ -11,9 +12,7 @@ export default async function FlashcardsStudyPage({
   const materialId = typeof sp.materialId === "string" ? sp.materialId : undefined;
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) redirect("/sign-in");
 
   let query = supabase

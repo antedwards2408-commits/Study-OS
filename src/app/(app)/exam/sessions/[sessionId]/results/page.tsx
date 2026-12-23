@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/supabase/session-user";
 import { RangeScale, WIDE_RANGE } from "@/components/exam/home/readiness-gauge";
 import { pct } from "@/components/exam/home/format";
 import { Card } from "@/components/ui/card";
@@ -135,8 +136,7 @@ export default async function ExamSessionResultsPage({
 }) {
   const [{ sessionId }, query] = await Promise.all([params, searchParams]);
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
-  const user = auth.user;
+  const user = await getSessionUser();
   if (!user) redirect("/sign-in");
 
   const { data: session } = await supabase

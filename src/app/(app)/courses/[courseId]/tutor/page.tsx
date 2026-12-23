@@ -1,14 +1,13 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/supabase/session-user";
 import { ChatPanel, type ChatPanelMessage } from "@/components/tutor/chat-panel";
 
 export default async function CourseTutorPage({ params }: PageProps<"/courses/[courseId]/tutor">) {
   const { courseId } = await params;
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) redirect("/sign-in");
 
   const { data: course } = await supabase

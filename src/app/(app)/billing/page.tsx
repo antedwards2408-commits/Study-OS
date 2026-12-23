@@ -7,6 +7,7 @@ import { ProgressBar } from "@/components/ui/progress-bar";
 import { daysLeft, planName } from "@/components/billing/plan-label";
 import { CheckoutButton } from "@/components/billing/checkout-button";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/supabase/session-user";
 import { getAccess } from "@/lib/billing/access";
 import { PLANS, countryFromHeaders, priceFor } from "@/lib/billing/pricing";
 
@@ -25,10 +26,10 @@ function formatDate(iso: string): string {
 
 export default async function BillingPage() {
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) redirect("/sign-in");
+  const user = await getSessionUser();
+  if (!user) redirect("/sign-in");
 
-  const [access, h] = await Promise.all([getAccess(supabase, auth.user.id), headers()]);
+  const [access, h] = await Promise.all([getAccess(supabase, user.id), headers()]);
   const country = countryFromHeaders(h);
   const paidPlans = PLANS.filter((p) => p.id !== "free");
   const remaining = daysLeft(access.endsAt);
