@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/supabase/session-user";
 import { SessionRunner } from "@/components/exam/session-runner";
 
 export default async function ExamSessionPage({
@@ -9,8 +10,7 @@ export default async function ExamSessionPage({
 }) {
   const { sessionId } = await params;
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
-  const user = auth.user;
+  const user = await getSessionUser();
   if (!user) redirect("/sign-in");
 
   const { data: session } = await supabase

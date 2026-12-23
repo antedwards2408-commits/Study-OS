@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/supabase/session-user";
 import { ExamCategories } from "@/components/progress/exam-categories";
 import { MasteryList, answersLabel, type MasteryRow } from "@/components/course/topic-list";
 import { QuizScoreList, type QuizScoreRow } from "@/components/course/quiz-score-list";
@@ -22,8 +23,7 @@ interface ActivityItem {
 // courses. A per-course view lives on each course's Overview tab.
 export default async function ProgressPage() {
   const supabase = await createClient();
-  const { data: authData } = await supabase.auth.getUser();
-  const user = authData.user;
+  const user = await getSessionUser();
 
   if (!user) redirect("/sign-in");
 

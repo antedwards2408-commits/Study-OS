@@ -38,9 +38,13 @@ export async function proxy(request: NextRequest) {
     },
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Refreshes an expired session, then checks the token's signature here rather
+  // than calling Supabase before every page.
+  // A malformed token can throw; treat it as signed out.
+  const user = await supabase.auth.getClaims().then(
+    ({ data }) => data?.claims ?? null,
+    () => null,
+  );
 
   const isPublic = PUBLIC_PATHS.includes(request.nextUrl.pathname);
 

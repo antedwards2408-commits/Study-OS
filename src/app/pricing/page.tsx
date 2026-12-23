@@ -6,7 +6,7 @@ import { SiteFooter } from "@/components/marketing/site-footer";
 import { FaqList, type FaqItem } from "@/components/marketing/faq-list";
 import { FeaturedPlan, PlanRow } from "@/components/billing/plan-card";
 import { PaddleCheckout } from "@/components/billing/paddle-checkout";
-import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/supabase/session-user";
 import {
   FREE_MONTHLY_QUESTION_LIMIT as FREE_LIMIT,
   PLANS,
@@ -77,9 +77,8 @@ export default async function PricingPage() {
   const country = countryFromHeaders(await headers());
   const regional = country ? isRegionalCountry(country) : false;
 
-  const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
-  const signedIn = Boolean(auth.user);
+  const user = await getSessionUser();
+  const signedIn = Boolean(user);
 
   const priced = PLANS.map((plan) => ({ plan, ...priceFor(plan.id, country) }));
   const featured = priced.find(({ plan }) => plan.highlight);

@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/supabase/session-user";
 import { sevenDaysAgoIso } from "@/lib/time";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -19,11 +20,21 @@ const SHORTCUTS = [
 
 export default async function DashboardPage() {
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
-  const user = auth.user;
+  const user = await getSessionUser();
   if (!user) redirect("/sign-in");
 
-  const [{ data: profile }, { data: courses }, { data: materials }] = await Promise.all([
+  const sevenDaysAgo = sevenDaysAgoIso();
+
+  const [
+    { data: profile },
+    { data: courses },
+    { data: materials },
+    { count: quizAttemptCount },
+    { count: flashcardReviewCount },
+    { count: practiceSessionCount },
+    { data: recentAttempts },
+    { data: masteryRows },
+  ] = await Promise.all([
     supabase.from("profiles").select("full_name, email").eq("id", user.id).single(),
     supabase
       .from("courses")
@@ -35,34 +46,6 @@ export default async function DashboardPage() {
       .select("id, course_id, title, type, status, created_at")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false }),
-  ]);
-
-  const rawName = profile?.full_name || profile?.email || user.email || "there";
-  const firstName = rawName.includes("@") ? rawName.split("@")[0] : rawName.split(" ")[0];
-
-  const courseList = courses ?? [];
-  const materialList = materials ?? [];
-
-  const courseNameById = new Map(courseList.map((c) => [c.id, c.name]));
-  const materialCountByCourse = new Map<string, number>();
-  for (const material of materialList) {
-    materialCountByCourse.set(
-      material.course_id,
-      (materialCountByCourse.get(material.course_id) ?? 0) + 1,
-    );
-  }
-
-  const recentMaterials = materialList.slice(0, 5);
-
-  const sevenDaysAgo = sevenDaysAgoIso();
-
-  const [
-    { count: quizAttemptCount },
-    { count: flashcardReviewCount },
-    { count: practiceSessionCount },
-    { data: recentAttempts },
-    { data: masteryRows },
-  ] = await Promise.all([
     supabase
       .from("quiz_attempts")
       .select("id", { count: "exact", head: true })
@@ -92,6 +75,23 @@ export default async function DashboardPage() {
       .order("mastery", { ascending: true })
       .limit(6),
   ]);
+
+  const rawName = profile?.full_name || profile?.email || user.email || "there";
+  const firstName = rawName.includes("@") ? rawName.split("@")[0] : rawName.split(" ")[0];
+
+  const courseList = courses ?? [];
+  const materialList = materials ?? [];
+
+  const courseNameById = new Map(courseList.map((c) => [c.id, c.name]));
+  const materialCountByCourse = new Map<string, number>();
+  for (const material of materialList) {
+    materialCountByCourse.set(
+      material.course_id,
+      (materialCountByCourse.get(material.course_id) ?? 0) + 1,
+    );
+  }
+
+  const recentMaterials = materialList.slice(0, 5);
 
   const quizIds = Array.from(new Set((recentAttempts ?? []).map((a) => a.quiz_id)));
   const topicIds = Array.from(new Set((masteryRows ?? []).map((t) => t.topic_id)));

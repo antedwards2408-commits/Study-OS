@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/supabase/session-user";
 import { MaterialReader } from "@/components/materials/material-reader";
 import { MaterialStatusBadge } from "@/components/materials/status-badge";
 import { ChatPanel, type ChatPanelMessage } from "@/components/tutor/chat-panel";
@@ -10,9 +11,7 @@ export default async function MaterialDetailPage({
   const { courseId, materialId } = await params;
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) redirect("/sign-in");
 
   const { data: material } = await supabase

@@ -1,23 +1,11 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/supabase/session-user";
 import { Sidebar, MobileTabBar } from "@/components/app-shell/sidebar";
 import { SignOutButton } from "@/components/app-shell/sign-out-button";
 
-export default async function AppLayout({ children }: { children: ReactNode }) {
-  const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
-
-  let displayName = auth.user?.email ?? "";
-  if (auth.user) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("full_name, email")
-      .eq("id", auth.user.id)
-      .single();
-    displayName = profile?.full_name || profile?.email || displayName;
-  }
-
+export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh">
       <a
@@ -37,7 +25,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             StudyOS
           </Link>
           <div className="flex min-w-0 items-center gap-4">
-            <span className="truncate text-small text-muted">{displayName}</span>
+            <span className="truncate text-small text-muted">
+              {/* Suspended, so the name never holds up the page or its loading state. */}
+              <Suspense>
+                <DisplayName />
+              </Suspense>
+            </span>
             <SignOutButton className="hidden shrink-0 lg:block" />
           </div>
         </header>
@@ -56,4 +49,16 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       </div>
     </div>
   );
+}
+
+async function DisplayName() {
+  const user = await getSessionUser();
+  if (!user) return null;
+  const supabase = await createClient();
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("full_name, email")
+    .eq("id", user.id)
+    .single();
+  return profile?.full_name || profile?.email || user.email;
 }

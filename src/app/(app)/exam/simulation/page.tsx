@@ -5,14 +5,13 @@ import { StartSessionButton } from "@/components/exam/start-session-button";
 import { getAccess } from "@/lib/billing/access";
 import { getExamBySlug } from "@/lib/exam/queries";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/supabase/session-user";
 
 export const metadata: Metadata = { title: "Exam simulation" };
 
 export default async function SimulationIntroPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   const [access, exam] = await Promise.all([
     user ? getAccess(supabase, user.id) : null,
     getExamBySlug(supabase),

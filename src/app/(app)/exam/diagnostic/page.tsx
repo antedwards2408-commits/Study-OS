@@ -4,6 +4,7 @@ import { SessionIntro } from "@/components/exam/session-intro";
 import { StartSessionButton } from "@/components/exam/start-session-button";
 import { getAccess } from "@/lib/billing/access";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/supabase/session-user";
 
 export const metadata: Metadata = { title: "Diagnostic" };
 
@@ -24,9 +25,7 @@ const FACTS = [
 
 export default async function DiagnosticIntroPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   const access = user ? await getAccess(supabase, user.id) : null;
   const left =
     access && !access.isPaid ? Math.max(0, access.freeLimit - access.questionsUsedThisMonth) : null;
