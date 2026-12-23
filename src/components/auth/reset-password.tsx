@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { AuthLink, AuthShell } from "@/components/auth/auth-shell";
 import { FormError, FormField, authErrorMessage } from "@/components/auth/form-field";
@@ -14,11 +14,39 @@ function subscribeToHash(onChange: () => void) {
   return () => window.removeEventListener("hashchange", onChange);
 }
 
+// The link's tokens, kept in memory only so they can be wiped from the address bar.
+let openedHash = "";
+
+function readHash() {
+  if (window.location.hash) openedHash = window.location.hash;
+  return openedHash;
+}
+
+/** Moves focus to a view that replaced the form, so it is announced. */
+function Focused({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    ref.current?.focus({ preventScroll: true });
+  }, []);
+  return (
+    <div ref={ref} tabIndex={-1} className="outline-none">
+      {children}
+    </div>
+  );
+}
+
 /** Where the emailed link lands: choose a new password, or ask for another link. */
 export function ResetPassword() {
   // The part after # never reaches the server, so it's unknown until the page is running.
-  const hash = useSyncExternalStore(subscribeToHash, () => window.location.hash, () => null);
+  const hash = useSyncExternalStore(subscribeToHash, readHash, () => null);
   const [expired, setExpired] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  // Someone else using this computer mustn't find a working link in the history.
+  useEffect(() => {
+    if (hash) window.history.replaceState(null, "", window.location.pathname);
+  }, [hash]);
 
   if (hash === null) {
     return (
@@ -30,25 +58,52 @@ export function ResetPassword() {
     );
   }
 
-  const link = hash === expired ? null : parseResetLink(hash);
-  if (!link) {
+  if (saved) {
     return (
-      <AuthShell
-        title="This link doesn't work"
-        description="Reset links work once and for a short time. Ask for a new one and use the newest email."
-        footer={<AuthLink href="/sign-in">Back to sign in</AuthLink>}
-      >
-        <LinkButton href="/forgot-password" className="w-full">
-          Get a new link
-        </LinkButton>
-      </AuthShell>
+      <Focused>
+        <AuthShell
+          title="Password saved"
+          description="Sign in with your new password."
+          footer={<AuthLink href="/">Back to the home page</AuthLink>}
+        >
+          <LinkButton href="/sign-in" className="w-full">
+            Sign in
+          </LinkButton>
+        </AuthShell>
+      </Focused>
     );
   }
 
-  return <NewPasswordForm key={hash} link={link} onExpired={() => setExpired(hash)} />;
+  const link = hash === expired ? null : parseResetLink(hash);
+  if (!link) {
+    return (
+      <Focused>
+        <AuthShell
+          title="This link doesn't work"
+          description="Reset links work once and for a short time. Ask for a new one and use the newest email."
+          footer={<AuthLink href="/sign-in">Back to sign in</AuthLink>}
+        >
+          <LinkButton href="/forgot-password" className="w-full">
+            Get a new link
+          </LinkButton>
+        </AuthShell>
+      </Focused>
+    );
+  }
+
+  return <NewPasswordForm key={hash} link={link} onExpired={() => setExpired(hash)} onSaved={() => setSaved(true)} />;
 }
 
-function NewPasswordForm({ link, onExpired }: { link: ResetLink; onExpired: () => void }) {
+function NewPasswordForm({
+  link,
+  onExpired,
+  onSaved,
+}: {
+  link: ResetLink;
+  onExpired: () => void;
+  /** The password was changed, but this browser couldn't be signed in with it. */
+  onSaved: () => void;
+}) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -75,7 +130,7 @@ function NewPasswordForm({ link, onExpired }: { link: ResetLink; onExpired: () =
         refresh_token: link.refreshToken,
       });
       if (linkError || !data.session) {
-        if (linkError?.name === "AuthRetryableFetchError") throw linkError;
+        if (linkError?.name === "AuthRetryableFetchError" || linkError?.status === 429) throw linkError;
         onExpired();
         return;
       }
@@ -87,18 +142,24 @@ function NewPasswordForm({ link, onExpired }: { link: ResetLink; onExpired: () =
       return;
     }
 
-    // The password is saved. Anyone still signed in elsewhere has to use it, and this
-    // browser is signed in; if either fails, signing in by hand still works.
-    let signedIn = false;
+    // The password is saved. Anyone still signed in elsewhere now has to use it.
+    openedHash = "";
+    const browser = createClient().auth;
     try {
-      await auth.signOut({ scope: "others" });
+      const { error: othersError } = await auth.signOut({ scope: "others" });
+      if (othersError) console.error("[reset-password]", othersError.message);
       const { data } = await auth.getSession();
-      if (data.session) signedIn = !(await createClient().auth.setSession(data.session)).error;
+      if (!data.session) throw new Error("no session after reset");
+      const { error: signInError } = await browser.setSession(data.session);
+      if (signInError) throw signInError;
     } catch (thrown) {
       console.error("[reset-password]", thrown);
+      // Whoever was signed in here before may be a different account.
+      await browser.signOut({ scope: "local" }).catch(() => undefined);
+      onSaved();
+      return;
     }
-    // replace: the link in the address bar shouldn't stay in the browser's history.
-    router.replace(signedIn ? DEFAULT_AFTER_AUTH : "/sign-in");
+    router.replace(DEFAULT_AFTER_AUTH);
     router.refresh();
   }
 
