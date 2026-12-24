@@ -160,7 +160,7 @@ StudyOS does one thing: practice for the US civics test, in its 2025 and 2008 ve
 | Landing `/` | Headline and "Start free diagnostic" | One still, real product view, then a sample practice exam result |
 | Exam home `/exam` | Today's plan and one Start button | Readiness beside it as a large number **with its range**; topics as a divided list |
 | Session runner | The question | 720px column; mono timer; no sidebar |
-| Mock interview `/interview/run` | What the officer says | 720px column, no sidebar; one question at a time; the result is one line per part |
+| Mock interview `/interview/run` | What the officer says | 720px column, no sidebar. The voice first, then the caption. One 96px button: tap to record (blue), tap to send (red). Writing has a text box and no microphone. Mute in the top bar. Scorecard: passed or not, then each part with every answer |
 | Reading and writing `/english` | The two practice cards | One filled button; rules and official word lists below |
 | Your state `/state` | The answers | One select; big names; a link to the official site where a name can't be known |
 | Practice exams `/practice-exams` | The numbered exams | One filled button: the exam to go on with. "Work on these first" beside it; results by section, added up, below; 65/20 exams last |

@@ -37,10 +37,12 @@ import {
   SENIOR_RULES,
   questionNumber,
   testByExamId,
+  testByVersion,
   topicWeights,
   type CivicsTest,
   type TestRules,
 } from "./civics";
+import { CIVICS_RULES } from "@/lib/interview/scores";
 import { EXAM_FORMATS, withoutLocal, type PoolItem } from "./exam-sets";
 import { withLocalAnswer } from "./local-answers";
 import { parseResponse, toDeliverable } from "./schemas";
@@ -153,8 +155,8 @@ export const createSessionSchema = z.object({
   senior: z.boolean().optional(),
   /** Practice only: questions not answered yet, or answered wrong last time. */
   show: z.enum(["all", "new", "missed"]).optional(),
-  /** Practice only: the civics part of a mock interview, as many questions as the test asks. */
-  interview: z.boolean().optional(),
+  /** Practice only: the civics part of a mock interview, with questions from this list. */
+  interview: z.enum(["2025", "2008"]).optional(),
 });
 
 export const answerSchema = z.object({
@@ -439,7 +441,7 @@ export async function createSession(
     throw new ApiError(400, "show and senior are only supported for practice sessions");
   }
 
-  const test = await getActiveTest(ctx.supabase, ctx.user.id);
+  const test = input.interview ? testByVersion(input.interview) : await getActiveTest(ctx.supabase, ctx.user.id);
   if (input.categoryId && !test.topics.some((t) => t.id === input.categoryId)) {
     throw new ApiError(400, "Unknown categoryId");
   }
@@ -461,7 +463,7 @@ export async function createSession(
     });
     planned = expandCases(ids, checkable, groups, total);
   } else if (input.interview) {
-    planned = shuffle(samplePlan(withoutLocal(pool, test), new Set(), weights, test.asked));
+    planned = shuffle(samplePlan(withoutLocal(pool, test), new Set(), weights, CIVICS_RULES.asked));
   } else if (input.mode === "practice") {
     const total = input.count ?? PRACTICE_ITEMS;
     const { categoryId, senior, show = "all" } = input;

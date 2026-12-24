@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { EnglishOnly } from "@/components/exam/help-language";
 import { InterviewRunner } from "@/components/interview/interview-runner";
 import { getAccess } from "@/lib/billing/access";
-import { READING, TRIES, WRITING } from "@/lib/exam/english-test";
+import { READING, WRITING } from "@/lib/exam/english-test";
 import { getActiveTest } from "@/lib/exam/queries";
 import { pick, speakingPlan } from "@/lib/interview/script";
 import { createClient } from "@/lib/supabase/server";
@@ -25,9 +25,9 @@ export default async function RunInterviewPage() {
         plan={{
           id: crypto.randomUUID(),
           speaking: speakingPlan().map((q) => q.id),
-          reading: pick(READING, TRIES),
-          writing: pick(WRITING, TRIES),
-          rules: { asked: test.asked, need: test.need },
+          reading: pick(READING, 1)[0],
+          writing: pick(WRITING, 1)[0],
+          test: test.version,
         }}
       />
     </EnglishOnly>

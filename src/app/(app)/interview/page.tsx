@@ -6,9 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { RowList, Section } from "@/components/ui/list";
 import { getAccess } from "@/lib/billing/access";
 import { FULL_ACCESS } from "@/lib/billing/pricing";
-import { getActiveTest } from "@/lib/exam/queries";
-import { SPEAKING_ASKED } from "@/lib/interview/script";
-import { PARTS, PART_NAMES, interviewScoresSchema, passedAll, passedParts } from "@/lib/interview/scores";
+import { CIVICS_RULES, PARTS, PART_NAMES, interviewScoresSchema, passedAll, passedParts } from "@/lib/interview/scores";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
 import { timeAgo } from "@/lib/time";
@@ -21,8 +19,7 @@ export default async function InterviewPage() {
   const user = await getSessionUser();
   if (!user) redirect("/sign-in");
   const supabase = await createClient();
-  const [test, access, { data: rows, error }] = await Promise.all([
-    getActiveTest(supabase, user.id),
+  const [access, { data: rows, error }] = await Promise.all([
     getAccess(supabase, user.id),
     supabase
       .from("mock_interviews")
@@ -42,22 +39,22 @@ export default async function InterviewPage() {
     <div className="flex flex-col gap-12">
       <SessionIntro
         title="Mock interview"
-        lead="A practice officer takes you through the whole naturalization interview, out loud, and scores each part."
+        lead="An AI officer talks to you, listens to your answers and scores each part. About 5 minutes."
         facts={[
           {
-            term: "Speaking",
-            detail: `The oath and ${SPEAKING_ASKED - 2} questions about you and your Form N-400. The officer repeats or explains when you ask.`,
+            term: PART_NAMES.speaking,
+            detail: "Three questions: about you, from your Form N-400, and what a word on it means.",
           },
+          { term: PART_NAMES.reading, detail: "Read one sentence on the screen out loud." },
+          { term: PART_NAMES.writing, detail: "Type one sentence the officer says." },
           {
-            term: "Civics",
-            detail: `Up to ${test.asked} official questions. The officer stops at ${test.need} right or ${test.asked - test.need + 1} wrong, as on the ${test.name}.`,
+            term: PART_NAMES.civics,
+            detail: `${CIVICS_RULES.asked} official questions from the 2025 or the 2008 list. ${CIVICS_RULES.need} right is a pass, the same share as on the real test.`,
           },
-          { term: "Reading", detail: "Read one question out loud. Three tries." },
-          { term: "Writing", detail: "Write one sentence the officer says. Three tries." },
           {
             term: "Your privacy",
             detail:
-              "We never save what you say about yourself. Some answers go to our AI service to check that they are clear, so use made-up details if you like.",
+              "Your recordings go to our AI service (Groq) to be written down and checked. We don't save them, or what you say about yourself. You can use made-up details.",
           },
         ]}
         notice={
@@ -97,7 +94,7 @@ export default async function InterviewPage() {
                       <span className="font-mono tabular-nums">
                         {scores.civics.correct} of {scores.civics.asked}
                       </span>
-                      , speaking{" "}
+                      , your form{" "}
                       <span className="font-mono tabular-nums">
                         {scores.speaking.clear} of {scores.speaking.asked}
                       </span>
@@ -107,7 +104,9 @@ export default async function InterviewPage() {
                       {all ? "" : `. Practice more: ${failed.join(", ")}`}
                     </p>
                   </div>
-                  <Badge tone={all ? "success" : "danger"}>{all ? "All parts passed" : `${4 - failed.length} of 4 passed`}</Badge>
+                  <Badge tone={all ? "success" : "danger"}>
+                    {all ? "All parts passed" : `${4 - failed.length} of 4 passed`}
+                  </Badge>
                 </li>
               );
             })}
@@ -116,8 +115,9 @@ export default async function InterviewPage() {
       )}
 
       <p className="max-w-prose text-small text-muted">
-        The questions are from the USCIS interview video, Form N-400 and the official civics lists. A real officer picks
-        their own and may ask more about your case. This is practice, not USCIS and not legal advice.
+        The questions are from USCIS: the interview video, Form N-400, the vocabulary self-test and the civics lists.
+        The real interview is longer, and the officer may ask more about your case. This is practice, not USCIS and not
+        legal advice.
       </p>
     </div>
   );

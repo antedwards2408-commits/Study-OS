@@ -1,9 +1,11 @@
 // What the officer says in the mock interview. Pure data: safe to import anywhere.
 //
-// Everything asked here is official. The greeting, the oath and the first questions are from the
-// USCIS "Naturalization Interview and Test" video (transcript in the USCIS teacher guide). The
-// others are from Form N-400, edition 01/30/26, part 11, with the item number in `source`. Only
+// Everything asked here is official. The questions about the learner are from the USCIS
+// "Naturalization Interview and Test" video (transcript in the USCIS teacher guide). The form
+// questions are from Form N-400, edition 01/30/26, part 11, with the item number in `source`. Only
 // the "Have you ever" that stands above a list of items on the form is put back in front of them.
+// The words and their meanings are from the USCIS practice test "Vocabulary for the Naturalization
+// Interview: Self-Test 2"; the officer asks "What does ... mean?".
 
 export type SpeakingQuestion = {
   id: string;
@@ -11,29 +13,17 @@ export type SpeakingQuestion = {
   /** Can be answered with yes or no. */
   yesNo: boolean;
   source: string;
+  /** Asks for the meaning of a word: the official one. */
+  meaning?: string;
 };
 
 const VIDEO = "USCIS interview video";
 const form = (item: string) => `Form N-400, part 11, item ${item}`;
 
-export const GREETING = "I’m Officer Taylor. I’ll be conducting your interview today.";
-export const OATH_INTRO =
-  "Before we begin the interview, I’ll need to place you under oath. Please raise your right hand.";
+export const GREETING = "Hello. I’m Officer Taylor. I’ll be conducting your interview today.";
 
-/** Asked in every interview, in this order. */
-const OPENING: readonly SpeakingQuestion[] = [
-  { id: "greeting", text: "How are you doing?", yesNo: false, source: VIDEO },
-  {
-    id: "oath",
-    text: "Do you swear or affirm that the statements you will give today will be the truth, the whole truth, and nothing but the truth?",
-    yesNo: true,
-    source: VIDEO,
-  },
-  { id: "name", text: "What is your name?", yesNo: false, source: VIDEO },
-];
-
-/** Some of these are asked, in this order. */
 const ABOUT_YOU: readonly SpeakingQuestion[] = [
+  { id: "name", text: "What is your name?", yesNo: false, source: VIDEO },
   { id: "other-names", text: "Have you used any other names?", yesNo: true, source: VIDEO },
   { id: "change-name", text: "Do you want to legally change your name?", yesNo: true, source: VIDEO },
   { id: "birth-date", text: "What is your date of birth?", yesNo: false, source: VIDEO },
@@ -142,7 +132,35 @@ const ALLEGIANCE: readonly SpeakingQuestion[] = [
   },
 ];
 
-export const SPEAKING_QUESTIONS: readonly SpeakingQuestion[] = [...OPENING, ...ABOUT_YOU, ...FORM, ...ALLEGIANCE];
+const WORDS: readonly SpeakingQuestion[] = (
+  [
+    ["habitually", "often"],
+    ["verify", "prove something is true"],
+    ["marital status", "married, divorced, single, or widowed"],
+    ["swear", "promise"],
+    ["registered", "signed up"],
+    ["spouse", "husband or wife"],
+    ["current home address", "where you live now"],
+    ["date of birth", "when you were born"],
+    ["advocated", "supported"],
+    ["federal", "U.S. government"],
+    ["exempt", "to not have to do something"],
+    ["prior", "before"],
+    ["member", "someone who belongs to a group"],
+    ["resident", "someone who lives in a place"],
+    ["requested", "asked for"],
+    ["disability", "physical or mental impairment"],
+    ["dependents", "someone you support financially"],
+  ] as const
+).map(([word, meaning]) => ({
+  id: `word-${word.replaceAll(" ", "-")}`,
+  text: `What does “${word}” mean?`,
+  yesNo: false,
+  source: "USCIS vocabulary self-test 2",
+  meaning,
+}));
+
+export const SPEAKING_QUESTIONS: readonly SpeakingQuestion[] = [...ABOUT_YOU, ...FORM, ...ALLEGIANCE, ...WORDS];
 
 const BY_ID = new Map(SPEAKING_QUESTIONS.map((q) => [q.id, q]));
 export const speakingQuestion = (id: string): SpeakingQuestion | undefined => BY_ID.get(id);
@@ -160,18 +178,24 @@ export function pick<T>(items: readonly T[], count: number, random: () => number
     .map((i) => items[i]);
 }
 
-/** Questions of one interview about the learner and their form. */
-export function speakingPlan(random?: () => number): SpeakingQuestion[] {
-  return [...OPENING, ...pick(ABOUT_YOU, 4, random), ...pick(FORM, 4, random), ...pick(ALLEGIANCE, 2, random)];
-}
+/** The three questions of one interview: about the learner, from their form, and a word from it. */
+export const speakingPlan = (random?: () => number): SpeakingQuestion[] => [
+  ...pick(ABOUT_YOU, 1, random),
+  ...pick([...FORM, ...ALLEGIANCE], 1, random),
+  ...pick(WORDS, 1, random),
+];
 
-/** How many questions speakingPlan() asks. */
-export const SPEAKING_ASKED = OPENING.length + 4 + 4 + 2;
-
-/** The learner asks to hear it again: an officer has to repeat, and it costs nothing. */
+/**
+ * The learner asks to hear it again: an officer has to repeat, and it costs nothing. Only clear
+ * requests; "something you repeat many times" is an answer.
+ */
 export const asksToRepeat = (answer: string): boolean =>
-  /\b(repeat|say (that|it) again|one more time|again,? please|pardon|slower|slowly)\b/i.test(answer) ||
-  /^\s*(sorry|excuse me|what|huh)\s*\?*\s*$/i.test(answer);
+  /\b((can|could|would|will) you (please )?(repeat|say)|(say|repeat) (that|it|this|the question)( one more time| again|,? please)|again,? please|speak (more )?(slower|slowly))\b/i.test(
+    answer,
+  ) ||
+  /^\W*(sorry\W+|please\W+)?(repeat( (that|it|the question))?|sorry|pardon( me)?|excuse me|what|huh|again|one more time|(more )?(slower|slowly))(\W+please)?\W*$/i.test(
+    answer,
+  );
 
 /** The learner says they don't understand: the officer has to say it another way. */
 export const asksForHelp = (answer: string): boolean =>
@@ -179,11 +203,36 @@ export const asksForHelp = (answer: string): boolean =>
     answer,
   );
 
+const POLITE = /\b(thank you|sir|ma['’]?am|officer|please)\b/gi;
 const YES_NO =
-  /^(yes|no|yeah|yep|nope|never|not ever|correct|of course)?[,. ]*(i (do|am|have|did|will|swear|affirm|understand|do not|don['’]?t|am not|have not|haven['’]?t|have never|did not|didn['’]?t)|never|not ever|they are( not)?)?[,. ]*(so)?[,. ]*(thank you|sir|ma['’]?am|officer|please)?[,. !]*$/i;
+  /^(yes|no|yeah|yep|nope|never|not ever|correct|of course)?\W*(i (do|am|have|did|will|swear|affirm|understand|do not|don['’]?t|am not|have not|haven['’]?t|have never|did not|didn['’]?t)|never|not ever|they are( not)?)?\W*$/i;
 
 /** Nothing but a yes or no, so there is nothing to check. Anything more goes to the AI. */
-export const isPlainYesNo = (answer: string): boolean => /[a-z]/i.test(answer) && YES_NO.test(answer.trim());
+export const isPlainYesNo = (answer: string): boolean => {
+  const said = answer.replace(POLITE, " ").replace(/^\W+/, "");
+  return /[a-z]/i.test(said) && YES_NO.test(said);
+};
 
-/** Clear answers needed to call the speaking part passed. USCIS sets no number; this is ours. */
-export const SPEAKING_NEEDED = 0.75;
+const plainWords = (text: string): string[] =>
+  text
+    .toLowerCase()
+    .replace(/[’']/g, "")
+    .match(/[a-z0-9]+/g) ?? [];
+
+/** What is left of an answer when the learner said the question first. Some questions contain an answer. */
+export function withoutQuestion(question: string, answer: string): string {
+  const asked = new Set(plainWords(question));
+  const said = new Set(plainWords(answer));
+  const share = [...asked].filter((w) => said.has(w)).length / asked.size;
+  return share < 0.7
+    ? answer
+    : plainWords(answer)
+        .filter((w) => !asked.has(w))
+        .join(" ");
+}
+
+/** The learner gives up on a question. */
+export const givesUp = (answer: string): boolean =>
+  /^\W*(sorry\W+)?(i('m| am) not sure|i (do not|don['’]?t) (know|remember)( (it|the answer|that))?|no idea|pass|skip)\W*(sorry)?\W*$/i.test(
+    answer,
+  );

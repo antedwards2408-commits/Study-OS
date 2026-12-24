@@ -11,7 +11,7 @@ const STEPS = [
   },
   {
     title: "Rehearse the real thing",
-    body: "Take practice exams at the real length, then sit a mock interview: the oath, your form, civics, reading and writing. You see which part still needs work.",
+    body: "Take practice exams at the real length, then sit a mock interview out loud: your form, reading, writing and civics. You see which part still needs work.",
   },
 ];
 

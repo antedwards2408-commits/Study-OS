@@ -73,7 +73,7 @@ const FAQ: FaqItem[] = [
   },
   {
     q: "Is the mock interview like the real one?",
-    a: "It has the same parts in the same order: the oath, questions about you and your Form N-400, then civics, reading and writing with the official pass marks. The officer is a computer voice, not USCIS. A real officer picks their own questions and can ask more about your case.",
+    a: "It has the same four parts, in about 5 minutes: questions about you and your Form N-400, reading, writing and civics. You answer out loud and the officer replies. The real interview is longer, with more questions, and the officer can ask about your own case. Ours is a computer, not USCIS.",
   },
   {
     q: "Is everything in Spanish too?",
@@ -119,7 +119,7 @@ export default async function PricingPage() {
             All {CIVICS_2025.bank} official questions, and every practice exam, for ${FULL_ACCESS.usd}
           </h1>
           <p className="enter mt-4 max-w-2xl text-reading text-muted" style={at(90)}>
-            Everything the officer can ask on the civics test, plus mock interviews to practice the whole appointment. You pay once, and nothing renews.
+            Everything the officer can ask on the civics test, plus mock interviews to practice answering out loud. You pay once, and nothing renews.
           </p>
 
           <div className="mt-8 grid items-start gap-12 md:mt-12 lg:grid-cols-2 lg:gap-16">

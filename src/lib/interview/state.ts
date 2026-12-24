@@ -1,153 +1,140 @@
-import type { InterviewScores } from "./scores";
-import { civicsOver } from "./scores";
+import type { CivicsVersion } from "@/lib/exam/civics";
+import { CIVICS_RULES, PARTS, type InterviewPart, type InterviewScores } from "./scores";
 
-// Where a mock interview is. Pure, and holds no answers about the learner's own application,
-// so it can be kept in the browser tab when the page reloads.
-
-export type Phase = "speaking" | "civics" | "reading" | "writing" | "done";
+// Where a mock interview is. Pure. See `forStorage` for what may stay in the browser tab.
 
 export type InterviewPlan = {
   id: string;
-  /** Ids of speaking questions. */
+  /** Ids of the questions about the learner and their form. */
   speaking: string[];
-  reading: string[];
-  writing: string[];
-  rules: { asked: number; need: number };
+  reading: string;
+  writing: string;
+  /** Which civics list the questions come from. */
+  test: CivicsVersion;
 };
 
-/** A civics answer the check didn't match; the learner may count it at the end. */
-export type MissedAnswer = {
-  questionId: string;
-  stem: string;
-  answers: string[];
-  accepted: string[];
-  note?: string;
-  need: number;
+/** One finished question, for the scorecard. */
+export type TurnResult = {
+  part: InterviewPart;
+  question: string;
+  passed: boolean;
+  /** What the learner said or wrote. */
+  heard?: string;
+  /** What was good, or how to do better. */
+  feedback?: string;
+  /** Counted as clear although the AI was not available to check. */
+  unchecked?: boolean;
+  /** Civics and words: the official answers. */
+  official?: { accepted: string[]; note?: string; need: number };
+  questionId?: string;
 };
 
 export type InterviewState = {
   plan: InterviewPlan;
-  phase: Phase;
-  /** Question or sentence of the current part. */
+  phase: InterviewPart | "done";
+  /** Question of the current part. */
   index: number;
-  /** Times the current speaking question was not understood. */
-  unclear: number;
-  clear: number;
-  /** Counted as clear although the AI was not available to check. */
-  unchecked: number;
+  /** Times the officer has said the current question another way. */
+  repeated: number;
   sessionId: string | null;
-  correct: number;
-  wrong: number;
-  missed: MissedAnswer[];
-  reading: { passed: boolean; tries: number };
-  writing: { passed: boolean; tries: number };
+  turns: TurnResult[];
   /** What the officer says before the next question. */
   said: string;
+  /** What was heard last, so the learner can see it. */
+  heard: string;
 };
 
 /** Times an officer says a question another way before going on. */
-export const REPHRASES = 2;
+export const REPEATS = 2;
 
 export const startState = (plan: InterviewPlan): InterviewState => ({
   plan,
   phase: "speaking",
   index: 0,
-  unclear: 0,
-  clear: 0,
-  unchecked: 0,
+  repeated: 0,
   sessionId: null,
-  correct: 0,
-  wrong: 0,
-  missed: [],
-  reading: { passed: false, tries: 0 },
-  writing: { passed: false, tries: 0 },
+  turns: [],
   said: "",
+  heard: "",
 });
 
 export type InterviewEvent =
-  /** The officer understood the answer, or not and says the question another way. */
-  | { type: "spoke"; clear: boolean; reply: string; unchecked?: boolean }
+  /** Not answered yet: the officer says it another way. */
+  | { type: "again"; reply: string; heard: string }
+  | { type: "answered"; turn: TurnResult; reply: string }
   | { type: "session"; sessionId: string }
-  | { type: "civics"; correct: boolean; missed?: MissedAnswer }
-  /** What the server has, after a reload or a lost reply. */
-  | { type: "civics-sync"; correct: number; wrong: number; missed: MissedAnswer[] }
-  /** There is no question left to ask. */
+  /** The civics answers the server has, after a reload or a lost reply. */
+  | { type: "civics-sync"; turns: TurnResult[] }
+  /** There is no civics question left to ask. */
   | { type: "civics-over" }
-  | { type: "sentence"; passed: boolean }
-  /** The learner counts one of their own civics answers. */
-  | { type: "accept"; questionId: string };
+  /** The learner counts one of their own answers. */
+  | { type: "accept"; turn: TurnResult };
 
-export const TO_CIVICS = "Okay, now we’re going to move to the civics and reading and writing tests.";
+const LENGTH: Record<InterviewPart, number> = { speaking: 3, reading: 1, writing: 1, civics: CIVICS_RULES.asked };
 
-const TO_READING = "Now is the reading test.";
+/** Questions in one interview, for the progress bar. */
+export const TOTAL = PARTS.reduce((n, p) => n + LENGTH[p], 0);
+export const asked = (s: InterviewState): number =>
+  s.phase === "done" ? TOTAL : PARTS.slice(0, PARTS.indexOf(s.phase)).reduce((n, p) => n + LENGTH[p], 0) + s.index;
+export const partLength = (part: InterviewPart): number => LENGTH[part];
+
+const nextPart = (s: InterviewState): InterviewState => ({
+  ...s,
+  phase: s.phase === "done" ? "done" : (PARTS[PARTS.indexOf(s.phase) + 1] ?? "done"),
+  index: 0,
+  repeated: 0,
+});
 
 export function step(s: InterviewState, e: InterviewEvent): InterviewState {
+  if (e.type === "accept")
+    return {
+      ...s,
+      turns: s.turns.map((t) => (t === e.turn ? { ...t, passed: true, feedback: "You counted this one." } : t)),
+    };
+  if (e.type === "session") return { ...s, sessionId: e.sessionId };
+  if (s.phase === "done") return s;
   switch (e.type) {
-    case "spoke": {
-      if (s.phase !== "speaking") return s;
-      if (!e.clear && s.unclear < REPHRASES) return { ...s, unclear: s.unclear + 1, said: e.reply };
+    case "again":
+      return { ...s, repeated: s.repeated + 1, said: e.reply, heard: e.heard };
+    case "answered": {
+      if (e.turn.part !== s.phase) return s;
       const next = {
         ...s,
-        clear: s.clear + (e.clear ? 1 : 0),
-        unchecked: s.unchecked + (e.unchecked ? 1 : 0),
-        unclear: 0,
-        said: e.clear ? e.reply : "That’s okay. Let’s go on.",
+        turns: [...s.turns, e.turn],
+        said: e.reply,
+        heard: s.phase === "writing" ? "" : (e.turn.heard ?? ""),
       };
-      return s.index + 1 < s.plan.speaking.length
-        ? { ...next, index: s.index + 1 }
-        : { ...next, phase: "civics", index: 0, said: TO_CIVICS };
-    }
-    case "session":
-      return { ...s, sessionId: e.sessionId };
-    case "civics": {
-      if (s.phase !== "civics") return s;
-      const next = {
-        ...s,
-        index: s.index + 1,
-        correct: s.correct + (e.correct ? 1 : 0),
-        wrong: s.wrong + (e.correct ? 0 : 1),
-        missed: e.missed ? [...s.missed, e.missed] : s.missed,
-        said: e.correct ? "Correct." : "That’s okay.",
-      };
-      return civicsOver(s.plan.rules, next.correct, next.wrong)
-        ? { ...next, phase: "reading", index: 0, said: TO_READING }
-        : next;
+      return s.index + 1 < LENGTH[s.phase] ? { ...next, index: s.index + 1, repeated: 0 } : nextPart(next);
     }
     case "civics-sync": {
-      const { correct, wrong, missed } = e;
-      if (s.phase !== "civics" || correct + wrong <= s.correct + s.wrong) return s;
-      const next = { ...s, index: correct + wrong, correct, wrong, missed };
-      return civicsOver(s.plan.rules, correct, wrong)
-        ? { ...next, phase: "reading", index: 0, said: TO_READING }
-        : next;
+      if (s.phase !== "civics" || e.turns.length <= s.index) return s;
+      const next = { ...s, turns: [...s.turns.filter((t) => t.part !== "civics"), ...e.turns], said: "", heard: "" };
+      return e.turns.length < LENGTH.civics ? { ...next, index: e.turns.length, repeated: 0 } : nextPart(next);
     }
     case "civics-over":
-      return s.phase === "civics" ? { ...s, phase: "reading", index: 0, said: TO_READING } : s;
-    case "sentence": {
-      if (s.phase !== "reading" && s.phase !== "writing") return s;
-      const part = s.phase;
-      const next = { ...s, [part]: { passed: e.passed, tries: s[part].tries + 1 } };
-      if (!e.passed && next[part].tries < s.plan[part].length)
-        return { ...next, index: s.index + 1, said: "Okay, let’s try another one." };
-      return part === "reading"
-        ? { ...next, phase: "writing", index: 0, said: e.passed ? "Good." : "That’s okay." }
-        : { ...next, phase: "done", index: 0, said: "" };
-    }
-    case "accept":
-      return s.missed.some((m) => m.questionId === e.questionId)
-        ? {
-            ...s,
-            correct: s.correct + 1,
-            wrong: s.wrong - 1,
-            missed: s.missed.filter((m) => m.questionId !== e.questionId),
-          }
-        : s;
+      return s.phase === "civics" ? nextPart(s) : s;
   }
 }
 
-export const scoresOf = (s: InterviewState): InterviewScores => ({
-  speaking: { clear: s.clear, asked: s.plan.speaking.length, unchecked: s.unchecked },
-  civics: { correct: s.correct, asked: s.correct + s.wrong, need: s.plan.rules.need },
-  reading: s.reading,
-  writing: s.writing,
+export function scoresOf(s: InterviewState): InterviewScores {
+  const of = (part: InterviewPart) => s.turns.filter((t) => t.part === part);
+  const right = (part: InterviewPart) => of(part).filter((t) => t.passed).length;
+  return {
+    speaking: {
+      clear: right("speaking"),
+      asked: s.plan.speaking.length,
+      unchecked: of("speaking").filter((t) => t.unchecked && t.passed).length,
+    },
+    reading: { passed: right("reading") > 0, tries: 1 },
+    writing: { passed: right("writing") > 0, tries: 1 },
+    civics: { correct: right("civics"), asked: CIVICS_RULES.asked, need: CIVICS_RULES.need },
+  };
+}
+
+/** What the browser tab keeps for a reload: nothing the learner said about themselves. */
+export const forStorage = (s: InterviewState): InterviewState => ({
+  ...s,
+  said: "",
+  heard: "",
+  turns: s.turns.map((t) => (t.part === "speaking" ? { ...t, heard: undefined, feedback: undefined } : t)),
 });

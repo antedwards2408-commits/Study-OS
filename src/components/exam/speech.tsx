@@ -34,6 +34,14 @@ const canListen = () => recognitionClass() !== undefined;
 export const useCanDictate = () => useSupported(canListen);
 export const useCanSpeak = () => useSupported(canSpeak);
 
+/** Kept while it is spoken: Chrome can drop it otherwise, and then never says that it ended. */
+let speaking: SpeechSynthesisUtterance | null = null;
+
+/** iPhones only speak after a tap. Call this in the tap that starts something which speaks later. */
+export function unlockVoice() {
+  if (canSpeak()) window.speechSynthesis.speak(new SpeechSynthesisUtterance(""));
+}
+
 /** Says something out loud, after stopping what was being said. Does nothing without a voice. */
 export function speak(text: string, { rate = 0.9, onEnd }: { rate?: number; onEnd?: () => void } = {}) {
   if (!canSpeak()) return;
@@ -41,7 +49,11 @@ export function speak(text: string, { rate = 0.9, onEnd }: { rate?: number; onEn
   const speech = new SpeechSynthesisUtterance(text);
   speech.lang = "en-US";
   speech.rate = rate;
-  speech.onend = speech.onerror = () => onEnd?.();
+  speech.onend = speech.onerror = () => {
+    if (speaking === speech) speaking = null;
+    onEnd?.();
+  };
+  speaking = speech;
   window.speechSynthesis.speak(speech);
 }
 

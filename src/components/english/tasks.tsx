@@ -59,37 +59,46 @@ export function ReadingTask({ sentence, onResult }: Props) {
 }
 
 /** The learner hears the sentence and writes it. */
-export function WritingTask({ sentence, onResult }: Props) {
+export function WritingTask({
+  sentence,
+  onResult,
+  onPeek,
+}: Props & { /** Looked at the sentence. */ onPeek?: () => void }) {
   const id = useId();
   const canSpeak = useCanSpeak();
   const [text, setText] = useState("");
-  // Without a voice: look at the sentence first, then write it from memory.
-  const [shown, setShown] = useState(true);
+  // Without a voice, or when it can't be understood: look at the sentence, then write it from memory.
+  const [shown, setShown] = useState(false);
 
   return (
     <form
       className="flex flex-col gap-6"
       onSubmit={(e) => {
         e.preventDefault();
-        if (text.trim()) onResult(checkWriting(sentence, text), text.trim());
+        if (text.trim() && !shown) onResult(checkWriting(sentence, text), text.trim());
       }}
     >
-      {canSpeak ? (
-        <div className="flex flex-wrap gap-x-6">
-          <HearButton text={sentence} label="Hear the sentence" />
-          <HearButton text={sentence} label="Slower" rate={0.6} />
-        </div>
-      ) : (
-        <div className="flex flex-col items-start gap-3">
-          <p className="text-body text-muted">
-            Your browser can&apos;t read out loud. Read the sentence, hide it, then write it.
-          </p>
-          {shown && <p className="text-title-3 text-foreground">{sentence}</p>}
-          <Button type="button" variant="secondary" size="sm" onClick={() => setShown((s) => !s)}>
-            {shown ? "Hide it" : "Show it again"}
-          </Button>
-        </div>
-      )}
+      <div className="flex flex-col items-start gap-3">
+        {canSpeak && (
+          <div className="flex flex-wrap gap-x-6">
+            <HearButton text={sentence} label="Hear the sentence" />
+            <HearButton text={sentence} label="Slower" rate={0.6} />
+          </div>
+        )}
+        {shown && <p className="text-title-3 text-foreground">{sentence}</p>}
+        <Button
+          type="button"
+          variant={canSpeak ? "ghost" : "secondary"}
+          size="sm"
+          className={canSpeak ? "-ml-4 text-brand-text" : undefined}
+          onClick={() => {
+            if (!shown) onPeek?.();
+            setShown(!shown);
+          }}
+        >
+          {shown ? "Hide it and write" : canSpeak ? "I can’t understand it, show me" : "Show the sentence"}
+        </Button>
+      </div>
       <div>
         <label htmlFor={id} className="mb-2 block text-small font-medium text-foreground">
           Write the sentence
@@ -99,17 +108,18 @@ export function WritingTask({ sentence, onResult }: Props) {
           type="text"
           value={text}
           onChange={(e) => setText(e.target.value)}
+          disabled={shown}
           maxLength={300}
           autoComplete="off"
           autoCorrect="off"
           autoCapitalize="off"
           spellCheck={false}
-          className={cn(inputClass, inputBorder(false))}
+          className={cn(inputClass, inputBorder(false), "disabled:opacity-50")}
         />
         <p className="mt-2 text-small text-muted">Small spelling mistakes are fine. Don&apos;t shorten words.</p>
       </div>
-      <Button type="submit" disabled={!text.trim()} className="self-start">
-        Check
+      <Button type="submit" disabled={!text.trim() || shown} className="self-start">
+        {onPeek ? "Send" : "Check"}
       </Button>
     </form>
   );
