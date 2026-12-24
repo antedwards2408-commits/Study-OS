@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { Database } from "@/types/database";
 import type { QuestionType } from "@/types/exam";
+import { isCareQaQuestion } from "./constants";
 import { getWithheldQuestionIds } from "./queries";
 
 type Client = SupabaseClient<Database>;
@@ -18,9 +19,6 @@ export interface BankCount {
   progress: QuestionProgress;
   count: number;
 }
-
-/** Ids in supabase/seed/careqa start with this. Their licence requires a visible credit. */
-const CAREQA_ID_PREFIX = "d1000000-";
 
 /** Answers looked at, newest first. */
 const ATTEMPTS_READ = 10_000;
@@ -82,6 +80,6 @@ export async function getBankCounts(
   }
   return {
     counts: [...counts.values()],
-    hasCareQa: questions.some((q) => q.id.startsWith(CAREQA_ID_PREFIX)),
+    hasCareQa: questions.some((q) => isCareQaQuestion(q.id)),
   };
 }

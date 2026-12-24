@@ -12,8 +12,8 @@
 --          used US drug names (acetaminophen, epinephrine, acyclovir). The source has no
 --          explanations, so rationale is empty.
 --
--- status = 'review', so learners do not see them. A licensed RN must check each one against
--- US practice first. To publish the approved ones, set status to 'live'.
+-- status = 'review', so learners do not see them. No nurse has checked them. publish.sql sets
+-- the ones that passed an AI check to 'live'.
 --
 -- Requires 0003_exam_prep.sql. Safe to run twice (fixed ids, on conflict do nothing).
 -- Difficulty is unknown, so it starts at 0.

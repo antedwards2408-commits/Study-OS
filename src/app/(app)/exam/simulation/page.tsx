@@ -3,6 +3,7 @@ import { LinkButton } from "@/components/ui/button";
 import { SessionIntro } from "@/components/exam/session-intro";
 import { StartSessionButton } from "@/components/exam/start-session-button";
 import { getAccess } from "@/lib/billing/access";
+import { CAREQA_FIRST, CAREQA_LAST } from "@/lib/exam/constants";
 import { getExamBySlug } from "@/lib/exam/queries";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
@@ -25,6 +26,8 @@ export default async function SimulationIntroPage() {
         .select("id", { count: "exact", head: true })
         .eq("exam_id", exam.id)
         .eq("status", "live")
+        // CareQA questions (see isCareQaQuestion) are never used in a simulation.
+        .or(`id.lt.${CAREQA_FIRST},id.gt.${CAREQA_LAST}`)
     : { count: null };
 
   const left =

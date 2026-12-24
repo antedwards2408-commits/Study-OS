@@ -84,7 +84,7 @@ export default async function QuestionBankPage() {
                     />
                   </div>
                   {size > 0 && access.canAnswer && (
-                    <StartSessionButton mode="practice" categoryId={category.id} variant="secondary" size="sm">
+                    <StartSessionButton mode="practice" bank categoryId={category.id} variant="secondary" size="sm">
                       Practice<span className="sr-only"> {category.name}</span>
                     </StartSessionButton>
                   )}
@@ -97,7 +97,8 @@ export default async function QuestionBankPage() {
 
       {hasCareQa && (
         <p className="max-w-prose text-small text-muted">
-          Some questions come from Spain&apos;s official nursing specialist exams, not the NCLEX. Source:{" "}
+          Some questions come from Spain&apos;s official nursing specialist exams, not the NCLEX. They were
+          checked by AI, not by a nurse, have no explanations, and don&apos;t change your readiness score. Source:{" "}
           <a
             href="https://huggingface.co/datasets/HPAI-BSC/CareQA"
             target="_blank"
