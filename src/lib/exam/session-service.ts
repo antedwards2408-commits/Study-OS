@@ -5,6 +5,7 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { z } from "zod";
 import { trustedClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { getAccess } from "@/lib/billing/access";
 import { computeReadiness } from "@/lib/exam/readiness";
 import type { Database } from "@/types/database";
@@ -16,8 +17,10 @@ import type {
   ExamSessionMode,
   ExamSessionRow,
   QuestionAnswer,
+  QuestionType,
   ScoreResult,
 } from "@/types/exam";
+import { QUESTION_TYPES } from "@/types/exam";
 import {
   buildDiagnosticBlueprint,
   estimateAbility,
@@ -36,6 +39,7 @@ import {
   recordAttempt,
   upsertCategoryMastery,
 } from "./queries";
+import { loadLatestResults } from "./bank";
 import { parseResponse, toDeliverable } from "./schemas";
 
 // Exam-session service behind the /api/exam/sessions route handlers.
@@ -57,6 +61,7 @@ type Client = SupabaseClient<Database>;
 type Ability = { theta: number; se: number; n: number };
 type PoolItem = {
   id: string;
+  type: QuestionType;
   categoryId: string;
   difficulty: number;
   discrimination: number;
@@ -149,6 +154,10 @@ export const createSessionSchema = z.object({
   categoryId: z.guid().optional(),
   /** Item count for practice / daily (default 10 / 20). */
   count: z.number().int().min(5).max(60).optional(),
+  /** Practice only: question types to draw from. */
+  types: z.array(z.enum(QUESTION_TYPES)).min(1).optional(),
+  /** Practice only: questions not answered yet, or answered wrong last time. */
+  show: z.enum(["all", "new", "missed"]).optional(),
 });
 
 export const answerSchema = z.object({
@@ -229,15 +238,20 @@ async function getExamById(supabase: Client, examId: string): Promise<ExamRow> {
 
 /** Item metadata (no keys) for every live question of the exam. */
 async function loadPool(supabase: Client, examId: string): Promise<PoolItem[]> {
-  const { data, error } = await supabase
-    .from("questions")
-    .select("id, category_id, difficulty, discrimination, case_study_id, case_position")
-    .eq("exam_id", examId)
-    .eq("status", "live")
-    .limit(POOL_LIMIT);
-  if (error) throw new Error(`loadPool: ${error.message}`);
-  return (data ?? []).map((r) => ({
+  const rows = await fetchAll(
+    (from, to) =>
+      supabase
+        .from("questions")
+        .select("id, type, category_id, difficulty, discrimination, case_study_id, case_position")
+        .eq("exam_id", examId)
+        .eq("status", "live")
+        .order("id")
+        .range(from, to),
+    POOL_LIMIT,
+  );
+  return rows.map((r) => ({
     id: r.id,
+    type: r.type,
     categoryId: r.category_id,
     difficulty: Number(r.difficulty),
     discrimination: Number(r.discrimination),
@@ -265,14 +279,18 @@ async function getItemParams(supabase: Client, questionId: string): Promise<Item
 }
 
 async function loadAttemptedIds(ctx: AuthedContext): Promise<Set<string>> {
-  const { data, error } = await ctx.supabase
-    .from("attempts")
-    .select("question_id")
-    .eq("user_id", ctx.user.id)
-    .order("created_at", { ascending: false })
-    .limit(POOL_LIMIT);
-  if (error) throw new Error(`loadAttemptedIds: ${error.message}`);
-  return new Set((data ?? []).map((r) => r.question_id));
+  const rows = await fetchAll(
+    (from, to) =>
+      ctx.supabase
+        .from("attempts")
+        .select("question_id")
+        .eq("user_id", ctx.user.id)
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, to),
+    POOL_LIMIT,
+  );
+  return new Set(rows.map((r) => r.question_id));
 }
 
 async function findSessionAttempt(ctx: AuthedContext, sessionId: string, questionId: string) {
@@ -387,6 +405,10 @@ export async function createSession(
     throw new ApiError(400, "count is only supported for practice and daily sessions");
   }
 
+  if ((input.types || input.show) && input.mode !== "practice") {
+    throw new ApiError(400, "types and show are only supported for practice sessions");
+  }
+
   const exam = await getExamBySlug(ctx.supabase);
   if (!exam) throw new ApiError(500, "Exam is not configured");
   const [categories, pool] = await Promise.all([
@@ -410,15 +432,20 @@ export async function createSession(
     planned = expandCases(ids, pool, groups, DIAGNOSTIC_ITEMS);
   } else if (input.mode === "practice") {
     const total = input.count ?? PRACTICE_ITEMS;
-    const seen = await loadAttemptedIds(ctx);
-    planned = input.categoryId
-      ? samplePlan(
-          pool.filter((p) => p.categoryId === input.categoryId),
-          seen,
-          { [input.categoryId]: 1 },
-          total,
-        )
-      : samplePlan(pool, seen, weights, total);
+    const { categoryId, types, show = "all" } = input;
+    const results = await loadLatestResults(ctx.supabase, ctx.user.id);
+    const matching = pool.filter(
+      (p) =>
+        (!categoryId || p.categoryId === categoryId) &&
+        (!types || types.includes(p.type)) &&
+        (show === "all" || (show === "new" ? !results.has(p.id) : results.get(p.id) === false)),
+    );
+    planned = samplePlan(
+      matching,
+      new Set(results.keys()),
+      categoryId ? { [categoryId]: 1 } : weights,
+      total,
+    );
   } else if (input.mode === "daily") {
     const total = input.count ?? DAILY_ITEMS;
     const [seen, mastery] = await Promise.all([

@@ -96,8 +96,8 @@ Rules:
 ## 3. Layout
 
 - **Top bar:** 56px, sticky, `rgb(250 250 250 / 0.8)` with `backdrop-filter: blur(20px) saturate(180%)` and a hairline. Solid `--background` when `backdrop-filter` is unsupported or `prefers-reduced-transparency` is set.
-- **App, 1024px and up:** 232px sidebar on the canvas colour with a hairline. Exam prep, Progress and Tutor at the top; Billing and Settings at the bottom.
-- **App, below 1024px:** bottom bar with Exam prep, Progress, Tutor and More (a sheet with Billing, Settings and Sign out). Respects the safe-area inset.
+- **App, 1024px and up:** 232px sidebar on the canvas colour with a hairline. Exam prep, Question bank, Progress and Tutor at the top; Billing and Settings at the bottom.
+- **App, below 1024px:** bottom bar with Exam prep, Questions, Progress, Tutor and More (a sheet with Billing, Settings and Sign out). Respects the safe-area inset.
 - **No default three-card row.** Group with space and hairlines first; use a card only when the content is a separate object. Prefer asymmetric splits (7/5, 8/4), divided lists and one large number.
 - **One focal point per screen**, visible at 375px without scrolling.
 
@@ -160,6 +160,7 @@ StudyOS does one thing: NCLEX-RN prep. The general study tools (dashboard, cours
 | Results | Outcome sentence, then range | Review mistakes is the primary action |
 | Review (spaced repetition) | One card | Recall buttons show their shortcut keys on desktop |
 | Category progress ("syllabus tracker") | Weakest category | All 8 NCLEX categories with test-plan weight |
+| Question bank | "Make a practice set" | Filters show how many questions match before starting. Categories beside it as a divided list |
 | Tutor | The conversation | 720px column that fills the screen; NCLEX-RN only |
 | Pricing and billing | Current plan or recommended plan | Not three equal cards |
 

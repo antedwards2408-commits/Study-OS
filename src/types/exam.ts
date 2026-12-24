@@ -5,6 +5,9 @@
 // Enums
 // ============================================================================
 export type QuestionType = "mcq" | "sata" | "matrix" | "bowtie" | "drag_drop" | "highlight";
+
+/** Which bank questions a practice set draws from, by the learner's latest answer. */
+export type BankFilter = "all" | "new" | "missed";
 export type QuestionStatus = "draft" | "review" | "live" | "retired";
 export type ExamSessionMode = "diagnostic" | "daily" | "simulation" | "practice";
 export type ReviewDecision = "approve" | "request_changes" | "reject";
