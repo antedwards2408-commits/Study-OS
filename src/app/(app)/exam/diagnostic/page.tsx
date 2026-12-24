@@ -3,19 +3,13 @@ import { LinkButton } from "@/components/ui/button";
 import { SessionIntro } from "@/components/exam/session-intro";
 import { StartSessionButton } from "@/components/exam/start-session-button";
 import { getAccess } from "@/lib/billing/access";
+import { diagnosticLength } from "@/lib/billing/pricing";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
 
 export const metadata: Metadata = { title: "Diagnostic" };
 
-/** Matches DIAGNOSTIC_ITEMS in the session service. */
-const DIAGNOSTIC_QUESTIONS = 20;
-
 const FACTS = [
-  {
-    term: `${DIAGNOSTIC_QUESTIONS} questions`,
-    detail: "Official questions from every topic, one at a time.",
-  },
   { term: "No time limit", detail: "Leave whenever you need to. Submitted answers are saved." },
   {
     term: "Results at the end",
@@ -29,13 +23,17 @@ export default async function DiagnosticIntroPage() {
   const access = user ? await getAccess(supabase, user.id) : null;
   const left =
     access && !access.isPaid ? Math.max(0, access.freeLimit - access.questionsUsedThisMonth) : null;
-  const short = left !== null && left < DIAGNOSTIC_QUESTIONS;
+  const questions = diagnosticLength(access?.isPaid ?? false);
+  const short = left !== null && left < questions;
 
   return (
     <SessionIntro
       title="Diagnostic"
       lead="Find out where you stand against the passing standard, and which topics to work on first."
-      facts={FACTS}
+      facts={[
+        { term: `${questions} questions`, detail: "Official questions from all over the list, one at a time." },
+        ...FACTS,
+      ]}
       notice={
         short ? (
           <p>

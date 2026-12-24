@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Lock } from "lucide-react";
 import { DomainBreakdown, weakestTopics } from "@/components/exam/practice/domain-breakdown";
 import { StartExamButton } from "@/components/exam/practice/start-exam-button";
 import { StartSessionButton } from "@/components/exam/start-session-button";
 import { Badge } from "@/components/ui/badge";
+import { LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Section } from "@/components/ui/list";
 import { getAccess } from "@/lib/billing/access";
+import { FULL_ACCESS } from "@/lib/billing/pricing";
 import { SENIOR_RULES, topicById } from "@/lib/exam/civics";
 import { examTitle, getPracticeExams, type PracticeExamStatus } from "@/lib/exam/practice-exams";
 import { getActiveTest } from "@/lib/exam/queries";
@@ -17,9 +20,23 @@ import { getSessionUser } from "@/lib/supabase/session-user";
 
 export const metadata: Metadata = { title: "Practice exams - StudyOS" };
 
-function ExamRow({ format, exam, primary }: { format: ExamFormat; exam: PracticeExamStatus; primary: boolean }) {
+function ExamRow({
+  format,
+  exam,
+  primary,
+  freeLeft,
+}: {
+  format: ExamFormat;
+  exam: PracticeExamStatus;
+  primary: boolean;
+  /** Free questions left this month; null with full access. */
+  freeLeft: number | null;
+}) {
   const title = examTitle(format, exam.number);
   const { last, openSessionId } = exam;
+  const locked = freeLeft !== null && freeLeft < exam.questions && !openSessionId;
+  const variant = primary ? "primary" : "secondary";
+  const size = primary ? "md" : "sm";
   return (
     <li className="flex items-center justify-between gap-4 border-t border-border py-4">
       <div className="min-w-0">
@@ -47,15 +64,18 @@ function ExamRow({ format, exam, primary }: { format: ExamFormat; exam: Practice
           )}
         </p>
       </div>
-      <StartExamButton
-        format={format}
-        number={exam.number}
-        title={title}
-        variant={primary ? "primary" : "secondary"}
-        size={primary ? "md" : "sm"}
-      >
-        {openSessionId ? "Resume" : last ? "Retake" : "Start"}
-      </StartExamButton>
+      {locked ? (
+        <LinkButton href="/pricing" variant={variant} size={size}>
+          <Lock className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+          <span>
+            Unlock<span className="sr-only"> {title}</span>
+          </span>
+        </LinkButton>
+      ) : (
+        <StartExamButton format={format} number={exam.number} title={title} variant={variant} size={size}>
+          {openSessionId ? "Resume" : last ? "Retake" : "Start"}
+        </StartExamButton>
+      )}
     </li>
   );
 }
@@ -88,7 +108,10 @@ export default async function PracticeExamsPage() {
         {left !== null && (
           <p className="mt-2 max-w-prose text-small text-muted">
             Free plan: <span className="font-mono tabular-nums">{left}</span> of {access.freeLimit} questions left this
-            month. A practice exam uses {test.asked}.
+            month.{" "}
+            {test.asked > access.freeLimit
+              ? `The full practice exams have ${test.asked} questions and come with full access, $${FULL_ACCESS.usd} once. The 65/20 exams below have ${SENIOR_RULES.asked}.`
+              : `A practice exam uses ${test.asked}.`}
           </p>
         )}
       </div>
@@ -98,7 +121,7 @@ export default async function PracticeExamsPage() {
           {exams.standard.length > 0 ? (
             <ol className="border-b border-border">
               {exams.standard.map((exam) => (
-                <ExamRow key={exam.number} format="standard" exam={exam} primary={exam === next} />
+                <ExamRow key={exam.number} format="standard" exam={exam} primary={exam === next} freeLeft={left} />
               ))}
             </ol>
           ) : (
@@ -163,7 +186,7 @@ export default async function PracticeExamsPage() {
         >
           <ol className="border-b border-border">
             {exams.senior.map((exam) => (
-              <ExamRow key={exam.number} format="senior" exam={exam} primary={false} />
+              <ExamRow key={exam.number} format="senior" exam={exam} primary={false} freeLeft={left} />
             ))}
           </ol>
         </Section>

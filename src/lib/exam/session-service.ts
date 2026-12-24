@@ -6,7 +6,8 @@ import { z } from "zod";
 import { trustedClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
-import { getAccess } from "@/lib/billing/access";
+import { getAccess, getPaidWindow } from "@/lib/billing/access";
+import { diagnosticLength } from "@/lib/billing/pricing";
 import { computeReadiness, passEstimate, passingAbility } from "@/lib/exam/readiness";
 import type { Database } from "@/types/database";
 import type {
@@ -64,7 +65,6 @@ export type ItemParams = { id: string; categoryId: string; difficulty: number; d
 
 export const SESSION_MODES = ["diagnostic", "simulation", "practice", "daily"] as const;
 
-const DIAGNOSTIC_ITEMS = 20;
 const PRACTICE_ITEMS = 10;
 const DAILY_ITEMS = 20;
 /** Answers looked at, newest first, to avoid repeating questions. */
@@ -446,13 +446,14 @@ export async function createSession(
 
   if (input.mode === "diagnostic") {
     const checkable = withoutLocal(pool, test);
+    const total = diagnosticLength((await getPaidWindow(ctx.supabase, ctx.user.id)).isPaid);
     const groups = caseGroups(checkable);
     const ids = buildDiagnosticBlueprint({
       pool: shuffle(selectablePool(checkable, groups)),
       categoryWeights: weights,
-      total: DIAGNOSTIC_ITEMS,
+      total,
     });
-    planned = expandCases(ids, checkable, groups, DIAGNOSTIC_ITEMS);
+    planned = expandCases(ids, checkable, groups, total);
   } else if (input.mode === "practice") {
     const total = input.count ?? PRACTICE_ITEMS;
     const { categoryId, senior, show = "all" } = input;
