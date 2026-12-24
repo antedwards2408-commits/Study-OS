@@ -1,4 +1,5 @@
 import Groq from "groq-sdk";
+import { z } from "zod";
 
 let client: Groq | null = null;
 
@@ -39,10 +40,14 @@ export interface ChatMessage {
 
 /** Errors where a different model might succeed (retired, missing, rate-limited, too large, overloaded). */
 function isModelSpecific(err: unknown): boolean {
+  // An empty or unreadable answer.
+  if (err instanceof AIError) return true;
+  // Too slow, or no connection.
+  if (err instanceof Groq.APIConnectionError) return true;
   if (!(err instanceof Groq.APIError)) return false;
   const status = err.status ?? 0;
   if ([404, 413, 429, 498, 500, 502, 503].includes(status)) return true;
-  return status === 400 && /model|decommission|context|token/i.test(err.message);
+  return status === 400 && /model|decommission|context|token|json/i.test(err.message);
 }
 
 function friendlyMessage(err: unknown): string {
@@ -58,32 +63,114 @@ function friendlyMessage(err: unknown): string {
   return "The AI service had a problem - please try again.";
 }
 
-/** Runs a chat completion, falling back through MODEL_CHAIN; returns the assistant text. */
-export async function complete(
-  messages: ChatMessage[],
-  options?: { maxTokens?: number },
-): Promise<string> {
-  const groq = getGroqClient();
-  let lastError: unknown;
+/** Models Groq doesn't have any more are left out for a while, so they don't slow down every request. */
+const GONE_MS = 60 * 60 * 1000;
+const goneSince = new Map<string, number>();
+const isGone = (err: unknown) =>
+  err instanceof Groq.APIError && (err.status === 404 || (err.status === 400 && /decommission/i.test(err.message)));
 
-  for (const model of MODEL_CHAIN) {
+/** For the log. Groq's own message can quote what the AI was writing, and so what the person said. */
+const describe = (err: unknown): string =>
+  err instanceof Groq.APIError
+    ? `${err.name} ${err.status ?? ""} ${/"code":\s*"(\w+)"/.exec(JSON.stringify(err.error ?? ""))?.[1] ?? ""}`.trim()
+    : err instanceof AIError
+      ? err.message
+      : "unexpected error";
+
+/** Runs `request` with one model after another until one works. Starts no new one after `patience`. */
+async function firstWorking<T>(
+  models: readonly string[],
+  request: (model: string) => Promise<T>,
+  patience = 30_000,
+): Promise<T> {
+  const started = Date.now();
+  const present = models.filter((m) => Date.now() - (goneSince.get(m) ?? 0) > GONE_MS);
+  let lastError: unknown;
+  for (const model of present.length > 0 ? present : models) {
     try {
-      const response = await groq.chat.completions.create({
-        model,
-        messages,
-        max_tokens: options?.maxTokens ?? 2000,
-        temperature: 0.4,
-      });
-      const text = response.choices[0]?.message?.content?.trim();
-      if (!text) throw new AIError("The AI returned an empty response - please try again.");
-      return text;
+      return await request(model);
     } catch (err) {
       lastError = err;
-      console.error(`[ai] ${model} failed`, err instanceof Error ? err.message : err);
-      if (!isModelSpecific(err)) break;
+      console.error(`[ai] ${model} failed`, describe(err));
+      if (isGone(err)) goneSince.set(model, Date.now());
+      if (!isModelSpecific(err) || Date.now() - started > patience) break;
     }
   }
-
   if (lastError instanceof AIError) throw lastError;
   throw new AIError(friendlyMessage(lastError));
+}
+
+/** Runs a chat completion, falling back through MODEL_CHAIN; returns the assistant text. */
+export async function complete(messages: ChatMessage[], options?: { maxTokens?: number }): Promise<string> {
+  const groq = getGroqClient();
+  return firstWorking(MODEL_CHAIN, async (model) => {
+    const response = await groq.chat.completions.create({
+      model,
+      messages,
+      max_tokens: options?.maxTokens ?? 2000,
+      temperature: 0.4,
+    });
+    const text = response.choices[0]?.message?.content?.trim();
+    if (!text) throw new AIError("The AI returned an empty response - please try again.");
+    return text;
+  });
+}
+
+/** Somebody is waiting for the officer to speak: move on to the next model instead of waiting long. */
+const LIVE = { timeout: 9_000, maxRetries: 0 };
+/** Listening and answering together stay well under the 60 seconds a request may take. */
+const LIVE_PATIENCE = 12_000;
+
+/** Like `complete`, for an answer in JSON that has to fit `schema`. The prompt must ask for JSON. */
+export async function completeJson<T>(messages: ChatMessage[], schema: z.ZodType<T>): Promise<T> {
+  const groq = getGroqClient();
+  return firstWorking(
+    MODEL_CHAIN,
+    async (model) => {
+      const response = await groq.chat.completions.create(
+        {
+          model,
+          messages,
+          // Models that think first need room for that too.
+          max_tokens: 1200,
+          temperature: 0.3,
+          response_format: { type: "json_object" },
+          ...(model.startsWith("openai/gpt-oss") && { reasoning_effort: "low" as const }),
+        },
+        LIVE,
+      );
+      const text = response.choices[0]?.message?.content ?? "";
+      try {
+        return schema.parse(JSON.parse(text));
+      } catch {
+        throw new AIError("The AI's answer could not be read.");
+      }
+    },
+    LIVE_PATIENCE,
+  );
+}
+
+const SPEECH_MODELS = ["whisper-large-v3-turbo", "whisper-large-v3"] as const;
+
+const transcriptSchema = z.object({
+  text: z.string(),
+  segments: z.array(z.object({ no_speech_prob: z.number(), avg_logprob: z.number() })).optional(),
+});
+
+/** Turns recorded English into text. Empty when nobody spoke. */
+export async function transcribe(file: File): Promise<string> {
+  const groq = getGroqClient();
+  const raw = await firstWorking(
+    SPEECH_MODELS,
+    (model) =>
+      groq.audio.transcriptions.create(
+        { model, file, language: "en", response_format: "verbose_json", temperature: 0 },
+        LIVE,
+      ),
+    LIVE_PATIENCE,
+  );
+  const { text, segments = [] } = transcriptSchema.parse(raw);
+  // Whisper makes up words such as "Thank you." for silence, but says that it isn't sure.
+  const silent = segments.length > 0 && segments.every((s) => s.no_speech_prob > 0.6 && s.avg_logprob < -0.4);
+  return silent || !/[a-z0-9]/i.test(text) ? "" : text.trim();
 }

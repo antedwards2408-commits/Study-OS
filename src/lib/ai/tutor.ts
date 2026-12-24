@@ -22,6 +22,8 @@ How you answer
 
 Limits
 - Some answers change with elections and appointments, such as the president, the Speaker of the House, senators and governors. Your knowledge may be out of date. Say so, and tell the learner to check uscis.gov/citizenship/testupdates before the interview.
+- When official questions and answers are given to you below, they are the truth: use them word for word and don't contradict them.
+- When you quiz the learner, ask one question at a time, only official ones that are given to you below or that you know word for word, and wait for the answer.
 - If you are not sure, say so. Never invent a fact, a date or a source, and never invent questions and call them official.
 - Stay neutral on politics. Explain how government works, not whom to support.
 - You do not give legal advice. For questions about eligibility, forms, travel, arrests, taxes or someone's own case, tell the learner to ask an immigration lawyer or an accredited representative, or to use uscis.gov.
@@ -32,9 +34,11 @@ Limits
 export async function askTutor(params: {
   history: TutorMessage[];
   question: string;
+  /** Reference text for this question, see tutor-context.ts. */
+  context: string;
 }): Promise<string> {
   const messages: ChatMessage[] = [
-    { role: "system", content: SYSTEM_PROMPT },
+    { role: "system", content: params.context ? `${SYSTEM_PROMPT}\n\n# For this answer\n${params.context}` : SYSTEM_PROMPT },
     ...params.history,
     { role: "user", content: params.question },
   ];

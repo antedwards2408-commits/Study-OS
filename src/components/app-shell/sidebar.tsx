@@ -10,6 +10,9 @@ import {
   ListChecks,
   ClipboardCheck,
   MessageCircle,
+  Landmark,
+  Mic,
+  PencilLine,
   CreditCard,
   Ellipsis,
   type LucideIcon,
@@ -33,17 +36,20 @@ const EXAMS: NavItem = {
   shortLabel: "Exams",
   icon: ClipboardCheck,
 };
+const INTERVIEW: NavItem = { href: "/interview", label: "Mock interview", icon: Mic };
+const ENGLISH: NavItem = { href: "/english", label: "Reading and writing", icon: PencilLine };
+const STATE: NavItem = { href: "/state", label: "Your state", icon: Landmark };
 const PROGRESS: NavItem = { href: "/progress", label: "Progress", icon: LineChart };
 const TUTOR: NavItem = { href: "/tutor", label: "Tutor", icon: MessageCircle };
 const BILLING: NavItem = { href: "/billing", label: "Billing", icon: CreditCard };
 const SETTINGS: NavItem = { href: "/settings", label: "Settings", icon: Settings };
 
-const MAIN = [EXAM, EXAMS, QUESTIONS, PROGRESS, TUTOR];
+const MAIN = [EXAM, EXAMS, INTERVIEW, QUESTIONS, ENGLISH, STATE, TUTOR, PROGRESS];
 /** At the bottom of the sidebar on desktop. */
 const ACCOUNT = [BILLING, SETTINGS];
 /** Phones have room for four tabs; the rest is in the "More" sheet. */
 const TABS = [EXAM, EXAMS, QUESTIONS, TUTOR];
-const MORE = [PROGRESS, ...ACCOUNT];
+const MORE = [INTERVIEW, ENGLISH, STATE, PROGRESS, ...ACCOUNT];
 
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(href + "/");

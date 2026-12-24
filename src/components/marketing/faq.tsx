@@ -5,7 +5,7 @@ import { SectionHeading } from "./section-heading";
 const FAQS: FaqItem[] = [
   {
     q: "Which test does StudyOS prepare me for?",
-    a: "The civics test, which is part of the interview to become a US citizen. You can choose the 2025 test, for Form N-400 filed on or after October 20, 2025, or the 2008 test for earlier applications. The interview also checks your English speaking, reading and writing. StudyOS does not cover those yet.",
+    a: "The civics test, which is part of the interview to become a US citizen. You can choose the 2025 test, for Form N-400 filed on or after October 20, 2025, or the 2008 test for earlier applications. The interview also checks your English speaking, reading and writing. StudyOS has practice for those too, and a mock interview that puts everything together.",
   },
   {
     q: "Where do the questions come from?",
@@ -21,7 +21,7 @@ const FAQS: FaqItem[] = [
   },
   {
     q: "What about questions with answers that change?",
-    a: "Some answers depend on who is in office or where you live, such as your senators. For those we tell you where to check. Always look them up again shortly before your interview.",
+    a: "Some answers depend on who is in office or where you live, such as your senators. Pick your state and we show your governor, senators and capital, looked up every day from official lists. Always check them again shortly before your interview.",
   },
   {
     q: "What does the readiness score mean?",

@@ -3,12 +3,15 @@
 import { createClient } from "@/lib/supabase/server";
 import { askTutor, type TutorMessage } from "@/lib/ai/tutor";
 import { AIError } from "@/lib/ai/groq";
-import { takeAiUse } from "@/lib/ai/limit";
+import { AILimitError, DAILY_AI_LIMIT, FREE_DAILY_AI_LIMIT, takeAiUse } from "@/lib/ai/limit";
+import { tutorContext } from "@/lib/ai/tutor-context";
+import { getPaidWindow } from "@/lib/billing/access";
+import { getActiveTest } from "@/lib/exam/queries";
 
 const MAX_HISTORY = 12;
 const MAX_QUESTION_CHARS = 4000;
 
-export type SendChatMessageResult = { answer: string } | { error: string };
+export type SendChatMessageResult = { answer: string } | { error: string; /** Full access would help. */ upgrade?: boolean };
 
 /**
  * Asks the civics tutor and saves the question and its answer to
@@ -49,9 +52,16 @@ export async function sendChatMessage(question: string): Promise<SendChatMessage
   }));
 
   let answer: string;
+  let isPaid = false;
   try {
-    await takeAiUse(supabase);
-    answer = await askTutor({ history, question: trimmed });
+    ({ isPaid } = await getPaidWindow(supabase, user.id));
+    await takeAiUse(supabase, isPaid ? DAILY_AI_LIMIT : FREE_DAILY_AI_LIMIT);
+    const test = await getActiveTest(supabase, user.id);
+    // The last question gives a follow-up such as "why?" something to match on.
+    const last = history.findLast((m) => m.role === "user")?.content ?? "";
+    const about = trimmed.split(/\s+/).length < 6 ? `${trimmed} ${last}` : trimmed;
+    const context = await tutorContext(supabase, user.id, test, about, isPaid);
+    answer = await askTutor({ history, question: trimmed, context });
   } catch (err) {
     console.error("[chat] askTutor failed", err);
     return {
@@ -59,6 +69,7 @@ export async function sendChatMessage(question: string): Promise<SendChatMessage
         err instanceof AIError
           ? err.message
           : "The AI tutor couldn't answer that - please try again.",
+      upgrade: err instanceof AILimitError && !isPaid,
     };
   }
 

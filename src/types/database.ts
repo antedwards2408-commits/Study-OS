@@ -28,6 +28,25 @@ export type MaterialStatus = "pending" | "processing" | "ready" | "error";
 export type Difficulty = "easy" | "medium" | "hard";
 export type ChatRole = "user" | "assistant";
 
+type LearnerSettingsRow = {
+  user_id: string;
+  home_state: string | null;
+  language: "en" | "es";
+  email_reminders: boolean;
+  last_reminder_on: string | null;
+  updated_at: string;
+};
+
+type MockInterviewRow = {
+  id: string;
+  user_id: string;
+  exam_id: string;
+  session_id: string | null;
+  /** InterviewScores, see src/lib/interview/scores.ts. */
+  scores: Record<string, unknown>;
+  created_at: string;
+};
+
 /** Generic table definition: Insert requires `R` keys, everything else optional. */
 type TableDef<Row, R extends keyof Row> = {
   Row: Row;
@@ -38,6 +57,9 @@ type TableDef<Row, R extends keyof Row> = {
 
 /** Tables from supabase/migrations/0003_exam_prep.sql (see docs/exam-prep-contract.md). */
 type ExamPrepTables = {
+  /** Migration 0010. */
+  learner_settings: TableDef<LearnerSettingsRow, "user_id">;
+  mock_interviews: TableDef<MockInterviewRow, "user_id" | "exam_id" | "scores">;
   exams: TableDef<ExamRow, "slug" | "name" | "min_items" | "max_items">;
   exam_categories: TableDef<ExamCategoryRow, "exam_id" | "slug" | "name" | "weight">;
   case_studies: TableDef<CaseStudyRow, "exam_id" | "title">;

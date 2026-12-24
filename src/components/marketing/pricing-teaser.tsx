@@ -11,7 +11,7 @@ export function PricingTeaser() {
         </h2>
         <p className="mt-4 max-w-2xl text-reading text-muted">
           All {CIVICS_2025.bank} official questions of the 2025 test, the {CIVICS_2008.bank} of the 2008
-          test, and every practice exam. You pay once and nothing renews.
+          test, every practice exam, mock interviews and a tutor that knows your results. You pay once and nothing renews.
         </p>
         <div className="mt-8">
           <LinkButton href="/pricing" variant="secondary" size="lg">

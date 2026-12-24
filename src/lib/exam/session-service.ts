@@ -37,11 +37,14 @@ import {
   SENIOR_RULES,
   questionNumber,
   testByExamId,
+  testByVersion,
   topicWeights,
   type CivicsTest,
   type TestRules,
 } from "./civics";
+import { CIVICS_RULES } from "@/lib/interview/scores";
 import { EXAM_FORMATS, withoutLocal, type PoolItem } from "./exam-sets";
+import { withLocalAnswer } from "./local-answers";
 import { parseResponse, toDeliverable } from "./schemas";
 import { isBlank } from "./short-answer";
 
@@ -152,6 +155,8 @@ export const createSessionSchema = z.object({
   senior: z.boolean().optional(),
   /** Practice only: questions not answered yet, or answered wrong last time. */
   show: z.enum(["all", "new", "missed"]).optional(),
+  /** Practice only: the civics part of a mock interview, with questions from this list. */
+  interview: z.enum(["2025", "2008"]).optional(),
 });
 
 export const answerSchema = z.object({
@@ -436,9 +441,12 @@ export async function createSession(
     throw new ApiError(400, "show and senior are only supported for practice sessions");
   }
 
-  const test = await getActiveTest(ctx.supabase, ctx.user.id);
+  const test = input.interview ? testByVersion(input.interview) : await getActiveTest(ctx.supabase, ctx.user.id);
   if (input.categoryId && !test.topics.some((t) => t.id === input.categoryId)) {
     throw new ApiError(400, "Unknown categoryId");
+  }
+  if (input.interview && (input.mode !== "practice" || !(await getPaidWindow(ctx.supabase, ctx.user.id)).isPaid)) {
+    throw new ApiError(402, "The mock interview comes with full access.");
   }
   const pool = await loadPool(ctx.supabase, test);
   const weights = topicWeights(test);
@@ -454,6 +462,8 @@ export async function createSession(
       total,
     });
     planned = expandCases(ids, checkable, groups, total);
+  } else if (input.interview) {
+    planned = shuffle(samplePlan(withoutLocal(pool, test), new Set(), weights, CIVICS_RULES.asked));
   } else if (input.mode === "practice") {
     const total = input.count ?? PRACTICE_ITEMS;
     const { categoryId, senior, show = "all" } = input;
@@ -794,8 +804,9 @@ export async function answerItem(
     });
   }
 
-  const question = await getLiveQuestion(ctx.trusted, input.questionId);
-  if (!question) throw new ApiError(404, "Question not found");
+  const found = await getLiveQuestion(ctx.trusted, input.questionId);
+  if (!found) throw new ApiError(404, "Question not found");
+  const question = await withLocalAnswer(found);
 
   // Claim the item atomically: only one request can move it from current → pending.
   const claimed: SessionState = { ...state, currentItemId: null, pendingItemId: input.questionId };

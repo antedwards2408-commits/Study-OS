@@ -10,8 +10,8 @@ const STEPS = [
     body: "Each day you get a session built from your weak topics and sized to the minutes you have. Past mistakes come back before you forget them.",
   },
   {
-    title: "Take practice exams",
-    body: "Test yourself at the real length. Your results show which topics cost you points, and your estimated chance of passing updates.",
+    title: "Rehearse the real thing",
+    body: "Take practice exams at the real length, then sit a mock interview out loud: your form, reading, writing and civics. You see which part still needs work.",
   },
 ];
 
