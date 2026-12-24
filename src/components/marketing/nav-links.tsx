@@ -55,7 +55,7 @@ export function NavLinks({
             href={item.href}
             aria-current={current ? "page" : undefined}
             onPointerEnter={follow}
-            className={cn(linkClass, "relative aria-[current=page]:text-foreground")}
+            className={cn(linkClass, "relative aria-[current=page]:text-brand-text")}
           >
             {item.label}
           </Link>

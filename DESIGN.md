@@ -61,7 +61,7 @@ Recommendation: **A**. It is closest to the brief, loads nothing new, and a sans
 
 Rules:
 - `#0071e3` is only 4.5:1 on the canvas and drops below AA on tints. Use it for fills with white text; use `--brand-text` for words.
-- At most one primary (filled) button per view.
+- At most one primary (filled) button per view. The public header is the exception: "Start free" is always filled so people notice it.
 - Status colours mean status only, and always come with an icon or a word.
 - **Banned:** purple/indigo, gradients on text or surfaces, glows, blurred blobs, raw Tailwind palette classes (`slate-*`, `red-*`...), hex values in components.
 - Light theme only.
