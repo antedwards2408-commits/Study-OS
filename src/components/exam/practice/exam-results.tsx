@@ -1,0 +1,130 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Check, ChevronDown, X } from "lucide-react";
+import { AcceptAnswer, postAccept } from "@/components/exam/accept-answer";
+import { OfficialAnswers } from "@/components/exam/items/short-answer";
+import { isBlank } from "@/lib/exam/short-answer";
+import { cn } from "@/lib/utils";
+
+export type ExamAnswerView = {
+  questionId: string;
+  stem: string;
+  topic: string;
+  answers: string[];
+  correct: boolean;
+  marked: boolean;
+  accepted: string[];
+  note?: string;
+  need: number;
+  explanation: string;
+};
+
+const FILTERS = [
+  { id: "wrong", label: "Mistakes" },
+  { id: "all", label: "All" },
+  { id: "marked", label: "Marked" },
+] as const;
+type Filter = (typeof FILTERS)[number]["id"];
+
+/** Every question of a finished practice exam with the learner's and the official answers. */
+export function ExamAnswers({ sessionId, items }: { sessionId: string; items: ExamAnswerView[] }) {
+  const router = useRouter();
+  const [filter, setFilter] = useState<Filter>(items.some((i) => !i.correct) ? "wrong" : "all");
+  const shown = items
+    .map((item, i) => ({ ...item, number: i + 1 }))
+    .filter((i) => filter === "all" || (filter === "wrong" ? !i.correct : i.marked));
+  const filters = FILTERS.filter((f) => f.id !== "marked" || items.some((i) => i.marked));
+
+  return (
+    <div>
+      <div role="group" aria-label="Which questions to show" className="flex flex-wrap gap-2">
+        {filters.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            aria-pressed={filter === f.id}
+            onClick={() => setFilter(f.id)}
+            className={cn(
+              "press min-h-11 rounded-full border px-4 text-small",
+              filter === f.id
+                ? "border-brand bg-brand-soft font-medium text-foreground"
+                : "border-border-control bg-surface text-foreground hover:bg-fill",
+            )}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      {shown.length === 0 ? (
+        <p className="mt-6 text-body text-muted">
+          {filter === "wrong" ? "You got every question right." : "Nothing here."}
+        </p>
+      ) : (
+        <ul className="mt-6 border-b border-border">
+          {shown.map((item) => {
+            const blank = isBlank(item.answers);
+            return (
+              <li key={item.questionId} className="border-t border-border">
+                <details className="group">
+                  <summary className="flex min-h-14 cursor-pointer list-none items-start gap-3 py-4 [&::-webkit-details-marker]:hidden">
+                    <span className="mt-0.5 w-6 shrink-0 font-mono text-small tabular-nums text-muted">{item.number}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-body text-foreground">{item.stem}</span>
+                      <span
+                        className={cn(
+                          "mt-1 flex items-center gap-1 text-small",
+                          item.correct ? "text-success" : "text-danger",
+                        )}
+                      >
+                        {item.correct ? (
+                          <Check className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden />
+                        ) : (
+                          <X className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden />
+                        )}
+                        {item.correct ? "Correct" : blank ? "Not answered" : "Incorrect"}
+                        <span className="ml-1 text-muted">{item.topic}</span>
+                      </span>
+                    </span>
+                    <ChevronDown
+                      className="mt-1 h-5 w-5 shrink-0 text-muted transition-transform duration-(--dur-fast) group-open:rotate-180 motion-reduce:transition-none"
+                      strokeWidth={1.5}
+                      aria-hidden
+                    />
+                  </summary>
+                  <div className="flex flex-col gap-4 pb-6 pl-9">
+                    {!blank && (
+                      <div>
+                        <h3 className="text-small font-medium text-muted">Your answer</h3>
+                        <p className="mt-1 text-body wrap-anywhere text-foreground">
+                          {item.answers.filter((a) => a.trim()).join("; ")}
+                        </p>
+                      </div>
+                    )}
+                    <OfficialAnswers accepted={item.accepted} note={item.note} need={item.need} />
+                    {item.explanation && (
+                      <div>
+                        <h3 className="text-small font-medium text-muted">Explanation</h3>
+                        <p className="mt-1 max-w-[68ch] whitespace-pre-line text-body text-foreground">{item.explanation}</p>
+                      </div>
+                    )}
+                    {!item.correct && !blank && (
+                      <AcceptAnswer
+                        onAccept={async () => {
+                          await postAccept(sessionId, item.questionId);
+                          router.refresh();
+                        }}
+                      />
+                    )}
+                  </div>
+                </details>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}

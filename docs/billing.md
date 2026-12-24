@@ -1,6 +1,6 @@
 # Billing (Paddle Billing, one-time passes)
 
-Study-OS sells NCLEX-RN access as **one-time, time-boxed passes** (no subscriptions).
+StudyOS sells full access as **one-time, time-boxed passes** (no subscriptions).
 Paddle Billing is the merchant of record (it collects tax/VAT and handles invoices and refunds).
 All Paddle calls use plain `fetch` against the v1 API; there is no Paddle SDK dependency.
 
@@ -64,7 +64,7 @@ A missing price variable for the requested plan/tier also returns `503 billing_n
 ## Paddle setup
 
 1. Create a Paddle **sandbox** account. In *Catalog → Products* create one product per pass
-   (e.g. "NCLEX-RN 30-day pass"), each with two **one-time** USD prices (standard and regional).
+   (e.g. "StudyOS 30-day pass"), each with two **one-time** USD prices (standard and regional).
    Copy the six `pri_…` ids into the env vars above.
 2. *Checkout → Checkout settings*: set a **default payment link** (a page of this site that
    loads Paddle.js, e.g. `/pricing`) and add the domain to approved domains. Paddle appends

@@ -20,12 +20,11 @@ export const FREE_MONTHLY_QUESTION_LIMIT = 50;
 
 /** Every paid pass includes all of these; passes differ only in length and price. */
 const PAID_FEATURES = [
-  "Unlimited practice questions",
-  "All NGN question types with rationales",
-  "Adaptive study plan",
+  "Unlimited questions",
+  "Every practice exam, with results by topic",
+  "Daily study plan",
   "Readiness score",
-  "Full-length exam simulations",
-  "Spaced-repetition review queue",
+  "Mistake review",
   "One-time payment, no subscription",
 ];
 
@@ -36,7 +35,7 @@ export const PLANS: Plan[] = [
     days: null,
     standardUsd: 0,
     regionalUsd: 0,
-    features: ["Every question type and study tool", `${FREE_MONTHLY_QUESTION_LIMIT} answered questions per month`],
+    features: ["Every study tool", `${FREE_MONTHLY_QUESTION_LIMIT} answered questions per month`],
   },
   {
     id: "pass_30",

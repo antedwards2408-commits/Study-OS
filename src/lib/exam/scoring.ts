@@ -1,4 +1,5 @@
 import type { Question, QuestionResponse, ScoreResult } from "@/types/exam";
+import { countMatches } from "./short-answer";
 
 // NCSBN-style scoring for Next Generation NCLEX item types. Pure: no I/O.
 //
@@ -11,6 +12,7 @@ import type { Question, QuestionResponse, ScoreResult } from "@/types/exam";
 //              parameters (extra picks beyond the slot count are ignored)
 //   drag_drop  0/1 per target
 //   highlight  +/-  (same rule as sata, over selectable segments)
+//   short_answer  different official answers given / answers asked for (civics test)
 //
 // partialScore = points earned / points available (0..1).
 // correct      = full credit (partialScore === 1).
@@ -100,6 +102,12 @@ export function scoreResponse(question: Question, response: QuestionResponse): S
       const key = question.answer.correct;
       return result(plusMinus(r.selected, key), new Set(key).size);
     }
+
+    case "short_answer": {
+      const r = response as Extract<QuestionResponse, { type: "short_answer" }>;
+      const { need } = question.options;
+      return result(Math.min(need, countMatches(question.answer.accepted, r.answers)), need);
+    }
   }
 }
 
@@ -122,5 +130,7 @@ export function maxPoints(question: Question): number {
       return 1 + question.options.actionCount + question.options.parameterCount;
     case "drag_drop":
       return question.options.targets.length;
+    case "short_answer":
+      return question.options.need;
   }
 }

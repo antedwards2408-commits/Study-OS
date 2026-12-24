@@ -3,8 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { Database } from "@/types/database";
-import type { QuestionType } from "@/types/exam";
-import { isCareQaQuestion } from "./constants";
+import { questionNumber, type CivicsTest } from "./civics";
 import { getWithheldQuestionIds } from "./queries";
 
 type Client = SupabaseClient<Database>;
@@ -12,10 +11,11 @@ type Client = SupabaseClient<Database>;
 /** Where a learner stands with one question, from their latest answer to it. */
 export type QuestionProgress = "new" | "missed" | "answered";
 
-/** How many questions share a category, type and progress. */
+/** How many questions share a topic, a list and progress. */
 export interface BankCount {
   categoryId: string;
-  type: QuestionType;
+  /** On the shorter 65/20 list. */
+  senior: boolean;
   progress: QuestionProgress;
   count: number;
 }
@@ -54,15 +54,15 @@ export async function loadLatestResults(
 /** The live question bank as counts. No stems or answers leave the server. */
 export async function getBankCounts(
   supabase: Client,
-  examId: string,
+  test: CivicsTest,
   userId: string,
-): Promise<{ counts: BankCount[]; hasCareQa: boolean }> {
+): Promise<BankCount[]> {
   const [questions, results] = await Promise.all([
     fetchAll((from, to) =>
       supabase
         .from("questions")
-        .select("id, category_id, type")
-        .eq("exam_id", examId)
+        .select("id, category_id")
+        .eq("exam_id", test.examId)
         .eq("status", "live")
         .order("id")
         .range(from, to),
@@ -73,13 +73,11 @@ export async function getBankCounts(
   for (const q of questions) {
     // A hidden result shows as answered, never as missed.
     const progress = !results.has(q.id) ? "new" : results.get(q.id) === false ? "missed" : "answered";
-    const key = `${q.category_id}|${q.type}|${progress}`;
+    const senior = test.senior.includes(questionNumber(q.id));
+    const key = `${q.category_id}|${senior}|${progress}`;
     const entry = counts.get(key);
     if (entry) entry.count += 1;
-    else counts.set(key, { categoryId: q.category_id, type: q.type, progress, count: 1 });
+    else counts.set(key, { categoryId: q.category_id, senior, progress, count: 1 });
   }
-  return {
-    counts: [...counts.values()],
-    hasCareQa: questions.some((q) => isCareQaQuestion(q.id)),
-  };
+  return [...counts.values()];
 }

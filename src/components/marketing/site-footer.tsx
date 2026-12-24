@@ -24,8 +24,18 @@ export function SiteFooter() {
         </nav>
         <div className="mt-6 max-w-prose space-y-2 text-caption font-normal text-muted">
           <p>
-            NCLEX&reg; and NCLEX-RN&reg; are registered trademarks of the National Council of State
-            Boards of Nursing, Inc. (NCSBN). StudyOS is not affiliated with or endorsed by NCSBN.
+            StudyOS is an independent study tool. It is not affiliated with or endorsed by U.S.
+            Citizenship and Immigration Services (USCIS) or any government agency, and it does not
+            give legal advice. USCIS publishes the civics questions for free at{" "}
+            <a
+              href="https://www.uscis.gov/citizenship"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-4 hover:text-foreground"
+            >
+              uscis.gov/citizenship
+            </a>
+            .
           </p>
           <p>&copy; {new Date().getFullYear()} StudyOS. All rights reserved.</p>
         </div>

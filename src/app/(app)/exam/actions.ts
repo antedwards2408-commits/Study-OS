@@ -5,7 +5,7 @@ import { z } from "zod";
 import { trustedClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { setExamProfile } from "@/lib/exam/queries";
-import { NCLEX_RN_EXAM_ID } from "@/lib/exam/constants";
+import { testByVersion } from "@/lib/exam/civics";
 import { scheduleReview, type ReviewCard } from "@/lib/exam/fsrs";
 
 // ============================================================================
@@ -15,13 +15,13 @@ import { scheduleReview, type ReviewCard } from "@/lib/exam/fsrs";
 export type ExamProfileFormValues = {
   examDate: string;
   minutesPerDay: string;
-  countryCode: string;
+  version: string;
 };
 
 export type SaveExamProfileState = {
   status: "idle" | "success" | "error";
   message?: string;
-  fieldErrors?: Partial<Record<"examDate" | "minutesPerDay" | "countryCode", string>>;
+  fieldErrors?: Partial<Record<"examDate" | "minutesPerDay" | "version", string>>;
   /** What the user submitted, so the form can re-render it after an error. */
   values?: ExamProfileFormValues;
   /** Increments per submission; the form is keyed on it so defaultValues re-apply. */
@@ -56,11 +56,9 @@ const profileSchema = z.object({
   minutesPerDay: z.coerce
     .number({ error: "Enter how many minutes you can study each day." })
     .int({ error: "Use whole minutes." })
-    .min(10, { error: "At least 10 minutes a day." })
+    .min(5, { error: "At least 5 minutes a day." })
     .max(600, { error: "At most 600 minutes a day." }),
-  countryCode: z
-    .union([z.literal(""), z.string().regex(/^[A-Za-z]{2}$/, { error: "Choose a country." })])
-    .transform((v) => (v === "" ? null : v.toUpperCase())),
+  version: z.enum(["2025", "2008"], { error: "Choose when you filed." }),
 });
 
 export async function saveExamProfile(
@@ -71,7 +69,7 @@ export async function saveExamProfile(
   const values: ExamProfileFormValues = {
     examDate: String(formData.get("examDate") ?? "").trim(),
     minutesPerDay: String(formData.get("minutesPerDay") ?? "").trim(),
-    countryCode: String(formData.get("countryCode") ?? "").trim(),
+    version: String(formData.get("version") ?? "").trim(),
   };
   const timeZone = parseTimeZone(formData.get("timeZone"));
 
@@ -87,7 +85,7 @@ export async function saveExamProfile(
     const fieldErrors: SaveExamProfileState["fieldErrors"] = {};
     for (const issue of parsed.error.issues) {
       const key = issue.path[0];
-      if ((key === "examDate" || key === "minutesPerDay" || key === "countryCode") && !fieldErrors[key]) {
+      if ((key === "examDate" || key === "minutesPerDay" || key === "version") && !fieldErrors[key]) {
         fieldErrors[key] = issue.message;
       }
     }
@@ -103,10 +101,9 @@ export async function saveExamProfile(
   try {
     await setExamProfile(supabase, {
       userId: user.id,
-      examId: NCLEX_RN_EXAM_ID,
+      examId: testByVersion(parsed.data.version).examId,
       examDate: parsed.data.examDate,
       minutesPerDay: parsed.data.minutesPerDay,
-      countryCode: parsed.data.countryCode,
     });
   } catch (err) {
     console.error(err);

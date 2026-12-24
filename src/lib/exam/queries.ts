@@ -8,15 +8,13 @@ import type {
   CaseStudyRow,
   CategoryMasteryRow,
   EntitlementRow,
-  ExamCategoryRow,
   ExamProfileRow,
-  ExamRow,
   PlanTier,
   Question,
   QuestionResponse,
   ScoreResult,
 } from "@/types/exam";
-import { NCLEX_RN_SLUG } from "./constants";
+import { CIVICS_2025, testByExamId, type CivicsTest } from "./civics";
 import { safeParseQuestion } from "./schemas";
 import { scoreResponse } from "./scoring";
 
@@ -44,29 +42,6 @@ function fail(context: string, error: { message: string }): never {
 // ============================================================================
 // Reference data
 // ============================================================================
-
-export async function getExamBySlug(
-  supabase: Client,
-  slug: string = NCLEX_RN_SLUG,
-): Promise<ExamRow | null> {
-  const { data, error } = await supabase.from("exams").select("*").eq("slug", slug).maybeSingle();
-  if (error) fail("getExamBySlug", error);
-  return data;
-}
-
-/** Categories of an exam ordered by test-plan order. */
-export async function getExamCategories(
-  supabase: Client,
-  examId: string,
-): Promise<ExamCategoryRow[]> {
-  const { data, error } = await supabase
-    .from("exam_categories")
-    .select("*")
-    .eq("exam_id", examId)
-    .order("sort_order");
-  if (error) fail("getExamCategories", error);
-  return data ?? [];
-}
 
 // ============================================================================
 // Questions
@@ -236,6 +211,11 @@ export async function getExamProfile(
     .maybeSingle();
   if (error) fail("getExamProfile", error);
   return data;
+}
+
+/** The version of the civics test someone prepares for. The 2025 one until they choose. */
+export async function getActiveTest(supabase: Client, userId: string): Promise<CivicsTest> {
+  return testByExamId((await getExamProfile(supabase, userId))?.exam_id) ?? CIVICS_2025;
 }
 
 export type ExamProfileInput = {

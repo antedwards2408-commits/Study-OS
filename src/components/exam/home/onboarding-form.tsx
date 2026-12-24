@@ -4,31 +4,17 @@ import { useActionState, useSyncExternalStore } from "react";
 import { saveExamProfile, type SaveExamProfileState } from "@/app/(app)/exam/actions";
 import { Button } from "@/components/ui/button";
 import { inputBorder, inputClass } from "@/components/ui/field";
+import type { CivicsVersion } from "@/lib/exam/civics";
 import { cn } from "@/lib/utils";
 
 const initialState: SaveExamProfileState = { status: "idle" };
 
-const COUNTRIES: { code: string; name: string }[] = [
-  { code: "PH", name: "Philippines" },
-  { code: "IN", name: "India" },
-  { code: "NG", name: "Nigeria" },
-  { code: "KE", name: "Kenya" },
-  { code: "GH", name: "Ghana" },
-  { code: "NP", name: "Nepal" },
-  { code: "ZW", name: "Zimbabwe" },
-  { code: "ZA", name: "South Africa" },
-  { code: "JM", name: "Jamaica" },
-  { code: "PK", name: "Pakistan" },
-  { code: "US", name: "United States" },
-  { code: "CA", name: "Canada" },
-  { code: "GB", name: "United Kingdom" },
-  { code: "AU", name: "Australia" },
-  { code: "NZ", name: "New Zealand" },
-  { code: "AE", name: "United Arab Emirates" },
-  { code: "SA", name: "Saudi Arabia" },
+const VERSIONS: { id: CivicsVersion; label: string; hint: string }[] = [
+  { id: "2025", label: "On or after October 20, 2025, or not yet", hint: "2025 test: 20 questions, pass with 12" },
+  { id: "2008", label: "Before October 20, 2025", hint: "2008 test: 10 questions, pass with 6" },
 ];
 
-const MINUTE_PRESETS = [30, 45, 60, 90, 120];
+const MINUTE_PRESETS = [10, 15, 20, 30, 45];
 
 const noopSubscribe = () => () => {};
 /** Browser IANA zone (e.g. "Asia/Manila"); empty during SSR. */
@@ -58,7 +44,7 @@ export function OnboardingForm({
   submitLabel = "Build my plan",
   compact = false,
 }: {
-  defaults?: { examDate: string | null; minutesPerDay: number | null; countryCode: string | null };
+  defaults?: { examDate: string | null; minutesPerDay: number | null; version: CivicsVersion };
   submitLabel?: string;
   compact?: boolean;
 }) {
@@ -68,10 +54,9 @@ export function OnboardingForm({
   // After a submission, re-show what the user typed (React resets forms after an action).
   const values = state.values ?? {
     examDate: defaults?.examDate ?? "",
-    minutesPerDay: String(defaults?.minutesPerDay ?? 60),
-    countryCode: defaults?.countryCode ?? "",
+    minutesPerDay: String(defaults?.minutesPerDay ?? 20),
+    version: defaults?.version ?? "",
   };
-  const knownCountry = COUNTRIES.some((c) => c.code === values.countryCode);
 
   return (
     <form
@@ -81,10 +66,36 @@ export function OnboardingForm({
       noValidate
     >
       <input type="hidden" name="timeZone" value={timeZone} />
-      <div className={cn("grid gap-6", compact && "sm:grid-cols-3")}>
+      <fieldset>
+        <legend className="mb-2 text-small font-medium text-foreground">When did you file Form N-400?</legend>
+        <div className={cn("grid gap-2", compact && "sm:grid-cols-2")}>
+          {VERSIONS.map((v) => (
+            <label
+              key={v.id}
+              className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-border-control bg-surface px-4 py-3 transition-colors duration-(--dur-fast) hover:bg-surface-sunken has-checked:border-brand has-checked:bg-brand-soft has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-brand-text"
+            >
+              <input
+                type="radio"
+                name="version"
+                value={v.id}
+                defaultChecked={values.version === v.id}
+                aria-describedby={errors.version ? "version-error" : undefined}
+                className="size-5 shrink-0 accent-brand"
+              />
+              <span>
+                <span className="block text-body text-foreground">{v.label}</span>
+                <span className="block text-small text-muted">{v.hint}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+        <FieldError id="version-error" message={errors.version} />
+      </fieldset>
+
+      <div className={cn("grid gap-6", compact && "sm:grid-cols-2")}>
         <div>
           <label htmlFor="examDate" className="mb-2 block text-small font-medium text-foreground">
-            Exam date
+            Interview date
           </label>
           <input
             id="examDate"
@@ -99,7 +110,7 @@ export function OnboardingForm({
             <FieldError id="examDate-error" message={errors.examDate} />
           ) : (
             <p id="examDate-hint" className="mt-2 text-small text-muted">
-              Not booked yet? Leave it blank and add it later.
+              No appointment yet? Leave it blank and add it later.
             </p>
           )}
         </div>
@@ -113,7 +124,7 @@ export function OnboardingForm({
             name="minutesPerDay"
             type="number"
             inputMode="numeric"
-            min={10}
+            min={5}
             max={600}
             step={5}
             list="minute-presets"
@@ -128,31 +139,6 @@ export function OnboardingForm({
             ))}
           </datalist>
           <FieldError id="minutesPerDay-error" message={errors.minutesPerDay} />
-        </div>
-
-        <div>
-          <label htmlFor="countryCode" className="mb-2 block text-small font-medium text-foreground">
-            Country you&apos;re studying from
-          </label>
-          <select
-            id="countryCode"
-            name="countryCode"
-            defaultValue={values.countryCode}
-            aria-invalid={!!errors.countryCode}
-            aria-describedby={errors.countryCode ? "countryCode-error" : undefined}
-            className={cn(inputClass, inputBorder(Boolean(errors.countryCode)))}
-          >
-            <option value="">Prefer not to say</option>
-            {!knownCountry && values.countryCode && (
-              <option value={values.countryCode}>{values.countryCode}</option>
-            )}
-            {COUNTRIES.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-          <FieldError id="countryCode-error" message={errors.countryCode} />
         </div>
       </div>
 

@@ -9,12 +9,14 @@ import {
   Loader2,
   X,
 } from "lucide-react";
-import { Button, LinkButton } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { ItemRenderer } from "@/components/exam/items";
 import { CaseStudyPanel } from "@/components/exam/case-study-panel";
+import { postAccept } from "@/components/exam/accept-answer";
 import { Key, exitClass } from "@/components/exam/session-chrome";
 import { UpgradePrompt } from "@/components/billing/upgrade-prompt";
+import { isBlank } from "@/lib/exam/short-answer";
 import { cn } from "@/lib/utils";
 import type {
   CaseScenario,
@@ -45,7 +47,7 @@ type NextResponse =
 type Reveal = { answer: QuestionAnswer; rationale: string };
 
 type AnswerResponse = {
-  /** null in simulation/diagnostic, where the result is withheld until the end. */
+  /** null in a diagnostic, where the result is withheld until the end. */
   correct: boolean | null;
   partialScore: number | null;
   reveal: Reveal | null;
@@ -61,17 +63,13 @@ type RetryAction = "next" | "answer" | "finish";
 
 type Phase = "blocked" | "loading" | "answering" | "submitting" | "revealed" | "finishing" | "error";
 
-/** NCLEX-RN maximum testing time (5 hours), used for the simulation countdown. */
-const SIMULATION_TIME_LIMIT_MS = 5 * 60 * 60 * 1000;
-
-/** From here on the countdown is shown in the warning colour. */
-const LOW_TIME_MS = 15 * 60 * 1000;
-
 const PRIMARY_ACTION_ID = "exam-primary-action";
 
-const MODE_LABEL: Record<ExamSessionMode, string> = {
+/** Practice exams have their own screen, see practice-exam-runner.tsx. */
+type RunnerMode = Exclude<ExamSessionMode, "simulation">;
+
+const MODE_LABEL: Record<RunnerMode, string> = {
   diagnostic: "Diagnostic",
-  simulation: "Exam simulation",
   practice: "Practice",
   daily: "Daily practice",
 };
@@ -147,6 +145,8 @@ function emptyResponse(question: DeliverableQuestion): QuestionResponse {
       };
     case "highlight":
       return { type: "highlight", selected: [] };
+    case "short_answer":
+      return { type: "short_answer", answers: [] };
   }
 }
 
@@ -173,6 +173,8 @@ function isAnswerable(question: DeliverableQuestion, response: QuestionResponse 
     }
     case "drag_drop":
       return Object.values(response.placements).every((v) => v !== null);
+    case "short_answer":
+      return true; // not knowing is an answer too
   }
 }
 
@@ -223,24 +225,22 @@ export function SessionRunner({
   startedAt,
 }: {
   sessionId: string;
-  mode: ExamSessionMode;
+  mode: RunnerMode;
   /** ISO timestamp the session started (server), for the clock. */
   startedAt: string;
 }) {
   const router = useRouter();
-  const showFeedback = mode === "practice" || mode === "daily";
-  const isSimulation = mode === "simulation";
-  const isAdaptive = mode === "simulation" || mode === "diagnostic";
+  const showFeedback = mode !== "diagnostic";
 
   const [phase, setPhase] = useState<Phase>("loading");
   const [item, setItem] = useState<CurrentItem | null>(null);
   const [value, setValue] = useState<QuestionResponse | null>(null);
   const [progress, setProgress] = useState<Progress>({ answered: 0, max: 0 });
   const [result, setResult] = useState<AnswerResponse | null>(null);
+  const [accepted, setAccepted] = useState(false);
   const [error, setError] = useState<{ message: string; action: RetryAction } | null>(null);
   const [flagged, setFlagged] = useState<string[]>(() => readFlags(sessionId));
   const [now, setNow] = useState(() => Date.now());
-  const leaveDialog = useRef<HTMLDialogElement>(null);
   const questionRef = useRef<HTMLDivElement>(null);
   const [freeLimit, setFreeLimit] = useState<FreeLimit | null>(null);
   const pathname = usePathname();
@@ -301,6 +301,7 @@ export function SessionRunner({
       setValue(emptyResponse(data.question));
       setProgress(data.progress);
       setResult(null);
+      setAccepted(false);
       setError(null);
       setPhase("answering");
       itemShownAt.current = Date.now();
@@ -401,30 +402,12 @@ export function SessionRunner({
   }, [error, finish, loadNext, sendAnswer]);
 
   // ---- clock -----------------------------------------------------------------
-  // Ticks once a second. In a simulation it also ends the exam when the time limit
-  // passes (once nothing is in flight, so an in-progress answer is recorded first).
-  const timeUpHandled = useRef(false);
   useEffect(() => {
-    const id = window.setInterval(() => {
-      const current = Date.now();
-      setNow(current);
-      if (
-        isSimulation &&
-        !timeUpHandled.current &&
-        !busy.current &&
-        current - sessionStart >= SIMULATION_TIME_LIMIT_MS
-      ) {
-        timeUpHandled.current = true;
-        busy.current = true;
-        void finish();
-      }
-    }, 1000);
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
-  }, [finish, isSimulation, sessionStart]);
+  }, []);
 
   const elapsed = now - sessionStart;
-  const remaining = SIMULATION_TIME_LIMIT_MS - elapsed;
-  const timeUp = isSimulation && remaining <= 0;
 
   // ---- focus -------------------------------------------------------------------
   // Each new question starts at the top, and screen readers are taken to it.
@@ -442,11 +425,12 @@ export function SessionRunner({
   // ---- keyboard ----------------------------------------------------------------
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.altKey || event.isComposing || leaveDialog.current?.open) return;
+      if (event.altKey || event.isComposing) return;
       const typing = isTypingTarget(event.target);
       if (event.key === "Enter") {
         const withModifier = event.metaKey || event.ctrlKey;
-        if (typing && !withModifier) return;
+        // In a one-line answer box plain Enter submits; in anything longer it doesn't.
+        if (typing && !withModifier && (event.target as HTMLElement).tagName !== "INPUT") return;
         // Let focused buttons/links handle plain Enter natively (avoids double actions).
         const target = event.target as HTMLElement | null;
         if (!withModifier && target && (target.tagName === "BUTTON" || target.tagName === "A")) return;
@@ -479,56 +463,27 @@ export function SessionRunner({
   const percent = progress.max > 0 ? (progress.answered / progress.max) * 100 : 0;
   const counter =
     progress.max > 0
-      ? isAdaptive
-        ? `Question ${itemNumber}, up to ${progress.max}`
-        : `Question ${Math.min(itemNumber, progress.max)} of ${progress.max}`
+      ? `Question ${Math.min(itemNumber, progress.max)} of ${progress.max}`
       : `Question ${itemNumber}`;
-
-  const lowTime = isSimulation && remaining < LOW_TIME_MS;
+  const blank = value?.type === "short_answer" && isBlank(value.answers);
 
   const header = (
     <header className="bar sticky top-0 z-30 border-b border-border">
       <div className="page flex h-14 items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          {isSimulation ? (
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              onClick={() => leaveDialog.current?.showModal()}
-              className={exitClass}
-            >
-              <X className="h-5 w-5" strokeWidth={1.5} aria-hidden />
-              <span className="sr-only">Leave exam</span>
-            </button>
-          ) : (
-            <Link href="/exam" className={exitClass}>
-              <X className="h-5 w-5" strokeWidth={1.5} aria-hidden />
-              <span className="sr-only">Exit session</span>
-            </Link>
-          )}
+          <Link href="/exam" className={exitClass}>
+            <X className="h-5 w-5" strokeWidth={1.5} aria-hidden />
+            <span className="sr-only">Exit session</span>
+          </Link>
           <h1 className="truncate text-small tabular-nums text-foreground">
             <span className="hidden text-muted sm:inline">{MODE_LABEL[mode]}, </span>
-            {isAdaptive && progress.max > 0 ? (
-              <>
-                <span className="sr-only sm:not-sr-only">{counter}</span>
-                <span aria-hidden className="sm:hidden">
-                  {itemNumber} of up to {progress.max}
-                </span>
-              </>
-            ) : (
-              counter
-            )}
+            {counter}
           </h1>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <p className={cn("font-mono text-small tabular-nums", lowTime ? "text-warning" : "text-muted")}>
-            <span className="sr-only">{isSimulation ? "Time left " : "Time spent "}</span>
-            {formatDuration(isSimulation ? remaining : elapsed)}
-            {isSimulation && (
-              <span aria-hidden className="hidden sm:inline">
-                {" left"}
-              </span>
-            )}
+          <p className="font-mono text-small tabular-nums text-muted">
+            <span className="sr-only">Time spent </span>
+            {formatDuration(elapsed)}
           </p>
           {question && (
             <Button
@@ -544,9 +499,7 @@ export function SessionRunner({
                 strokeWidth={1.5}
                 aria-hidden
               />
-              <span className={cn(isSimulation && "sr-only sm:not-sr-only")}>
-                {isFlagged ? "Flagged" : "Flag"}
-              </span>
+              {isFlagged ? "Flagged" : "Flag"}
             </Button>
           )}
         </div>
@@ -568,7 +521,6 @@ export function SessionRunner({
             />
           </div>
         </main>
-        {leaveSheet()}
       </>
     );
   }
@@ -577,40 +529,8 @@ export function SessionRunner({
     return (
       <>
         {header}
-        <Waiting>{timeUp ? "Time is up. Scoring your exam…" : "Scoring your session…"}</Waiting>
-        {leaveSheet()}
+        <Waiting>Scoring your session…</Waiting>
       </>
-    );
-  }
-
-  function leaveSheet() {
-    return (
-      <dialog
-        ref={leaveDialog}
-        aria-labelledby="leave-title"
-        className="sheet"
-        onClick={(event) => {
-          if (event.target === event.currentTarget) leaveDialog.current?.close();
-        }}
-      >
-        <div>
-          <h2 id="leave-title" className="text-title-2 text-foreground">
-            Leave the exam?
-          </h2>
-          <p className="mt-2 text-body text-muted">
-            Your submitted answers are saved, but a choice you haven&apos;t submitted is not. You can
-            resume from Exam prep. The clock keeps running while you are away.
-          </p>
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <Button type="button" onClick={() => leaveDialog.current?.close()}>
-              Keep going
-            </Button>
-            <LinkButton href="/exam" variant="secondary">
-              Leave exam
-            </LinkButton>
-          </div>
-        </div>
-      </dialog>
     );
   }
 
@@ -678,7 +598,18 @@ export function SessionRunner({
                   if (phase === "answering") setValue(next);
                 }}
                 disabled={phase !== "answering"}
-                reveal={showFeedback && result?.reveal ? result.reveal : undefined}
+                reveal={
+                  showFeedback && result?.reveal
+                    ? {
+                        ...result.reveal,
+                        accepted,
+                        onAccept: async () => {
+                          await postAccept(sessionId, question.id);
+                          setAccepted(true);
+                        },
+                      }
+                    : undefined
+                }
               />
             </div>
           </div>
@@ -704,7 +635,11 @@ export function SessionRunner({
                   {!showFeedback && <p>Answers are final. Results come at the end.</p>}
                   <p className="hidden md:pointer-fine:block">
                     <Key>Enter</Key> {phase === "revealed" ? "next" : "submit"}
-                    <Key className="ml-4">F</Key> flag
+                    {question.type !== "short_answer" && (
+                      <>
+                        <Key className="ml-4">F</Key> flag
+                      </>
+                    )}
                   </p>
                 </div>
               )}
@@ -733,14 +668,13 @@ export function SessionRunner({
                   {(phase === "submitting" || phase === "loading") && (
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
                   )}
-                  {showFeedback ? "Submit answer" : "Submit and continue"}
+                  {blank ? "I don't know" : showFeedback ? "Check answer" : "Next question"}
                 </Button>
               )}
             </div>
           </div>
         </div>
       )}
-      {leaveSheet()}
     </>
   );
 }

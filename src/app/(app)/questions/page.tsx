@@ -8,8 +8,7 @@ import { Section } from "@/components/ui/list";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { getAccess } from "@/lib/billing/access";
 import { getBankCounts } from "@/lib/exam/bank";
-import { NCLEX_RN_CATEGORIES, NCLEX_RN_EXAM_ID } from "@/lib/exam/constants";
-import { getExamCategories } from "@/lib/exam/queries";
+import { getActiveTest } from "@/lib/exam/queries";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
 
@@ -20,12 +19,12 @@ export default async function QuestionBankPage() {
   if (!user) redirect("/sign-in");
   const supabase = await createClient();
 
-  const [fromDb, { counts, hasCareQa }, access] = await Promise.all([
-    getExamCategories(supabase, NCLEX_RN_EXAM_ID),
-    getBankCounts(supabase, NCLEX_RN_EXAM_ID, user.id),
+  const test = await getActiveTest(supabase, user.id);
+  const [counts, access] = await Promise.all([
+    getBankCounts(supabase, test, user.id),
     getAccess(supabase, user.id),
   ]);
-  const categories = (fromDb.length > 0 ? fromDb : NCLEX_RN_CATEGORIES).map(({ id, name }) => ({ id, name }));
+  const categories = test.topics;
 
   const sum = (rows: typeof counts) => rows.reduce((total, row) => total + row.count, 0);
   const total = sum(counts);
@@ -37,7 +36,7 @@ export default async function QuestionBankPage() {
         <h1 className="text-title-1 text-foreground">Question bank</h1>
         <p className="mt-2 max-w-prose text-body text-muted">
           <span className="font-mono tabular-nums text-foreground">{total.toLocaleString("en-US")}</span>{" "}
-          {total === 1 ? "question" : "questions"}, and you&apos;ve answered{" "}
+          official {total === 1 ? "question" : "questions"} from the {test.name}, and you&apos;ve answered{" "}
           <span className="font-mono tabular-nums text-foreground">{answered.toLocaleString("en-US")}</span>.
           You see the answer after each one.
         </p>
@@ -61,7 +60,7 @@ export default async function QuestionBankPage() {
           )}
         </Card>
 
-        <Section title="By category">
+        <Section title="By topic">
           <ul className="border-b border-border">
             {categories.map((category) => {
               const rows = counts.filter((c) => c.categoryId === category.id);
@@ -75,6 +74,7 @@ export default async function QuestionBankPage() {
                   <div className="min-w-0 flex-1">
                     <p className="text-body font-medium text-foreground">{category.name}</p>
                     <p className="mt-1 mb-3 text-small text-muted">
+                      {category.domain},{" "}
                       <span className="font-mono tabular-nums">{done}</span> of{" "}
                       <span className="font-mono tabular-nums">{size}</span> answered
                     </p>
@@ -84,7 +84,7 @@ export default async function QuestionBankPage() {
                     />
                   </div>
                   {size > 0 && access.canAnswer && (
-                    <StartSessionButton mode="practice" bank categoryId={category.id} variant="secondary" size="sm">
+                    <StartSessionButton mode="practice" categoryId={category.id} variant="secondary" size="sm">
                       Practice<span className="sr-only"> {category.name}</span>
                     </StartSessionButton>
                   )}
@@ -95,30 +95,19 @@ export default async function QuestionBankPage() {
         </Section>
       </div>
 
-      {hasCareQa && (
-        <p className="max-w-prose text-small text-muted">
-          Some questions come from Spain&apos;s official nursing specialist exams, not the NCLEX. They were
-          checked by AI, not by a nurse, have no explanations, and don&apos;t change your readiness score. Source:{" "}
-          <a
-            href="https://huggingface.co/datasets/HPAI-BSC/CareQA"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-brand-text underline underline-offset-4"
-          >
-            CareQA
-          </a>
-          , Barcelona Supercomputing Center,{" "}
-          <a
-            href="https://www.apache.org/licenses/LICENSE-2.0"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-brand-text underline underline-offset-4"
-          >
-            Apache License 2.0
-          </a>
-          . Translated and adapted.
-        </p>
-      )}
+      <p className="max-w-prose text-small text-muted">
+        Questions and answers are published by U.S. Citizenship and Immigration Services (USCIS). You can also read
+        them for free on{" "}
+        <a
+          href="https://www.uscis.gov/citizenship/find-study-materials-and-resources/study-for-the-test"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-brand-text underline underline-offset-4"
+        >
+          uscis.gov
+        </a>
+        . StudyOS is not affiliated with USCIS.
+      </p>
     </div>
   );
 }

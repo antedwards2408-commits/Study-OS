@@ -3,9 +3,9 @@ import { notFound, redirect } from "next/navigation";
 import { trustedClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
-import { getWithheldQuestionIds } from "@/lib/exam/queries";
+import { getActiveTest, getWithheldQuestionIds } from "@/lib/exam/queries";
 import { parseCaseScenario, safeParseQuestion } from "@/lib/exam/schemas";
-import { NCLEX_RN_CATEGORIES } from "@/lib/exam/constants";
+import { questionRange, topicById, type CivicsTest } from "@/lib/exam/civics";
 import type { CaseScenario, QuestionResponse, QuestionRow } from "@/types/exam";
 import { ReviewSession, type ReviewItem } from "@/components/exam/review/review-session";
 
@@ -25,12 +25,15 @@ type Entry = {
 };
 
 /** Due cards from the spaced-repetition queue, with the latest wrong response to each. */
-async function dueEntries(supabase: Client, userId: string): Promise<Entry[]> {
+async function dueEntries(supabase: Client, userId: string, test: CivicsTest): Promise<Entry[]> {
   const withheld = await getWithheldQuestionIds(supabase, userId);
+  const [firstId, lastId] = questionRange(test);
   const { data: due, error } = await supabase
     .from("review_queue")
     .select("question_id, lapses")
     .eq("user_id", userId)
+    .gte("question_id", firstId)
+    .lte("question_id", lastId)
     .lte("due_at", new Date().toISOString())
     .not("question_id", "in", `(${[NO_ID, ...withheld].join(",")})`)
     .order("due_at")
@@ -119,11 +122,10 @@ export default async function ExamReviewPage({
 
   const entries = sessionId
     ? await sessionEntries(supabase, user.id, sessionId, new Set(flaggedQuery.split(",").filter(Boolean)))
-    : await dueEntries(supabase, user.id);
+    : await dueEntries(supabase, user.id, await getActiveTest(supabase, user.id));
 
   const questionById = new Map<string, ReturnType<typeof safeParseQuestion>>();
   const scenarioById = new Map<string, CaseScenario>();
-  const categoryName = new Map<string, string>(NCLEX_RN_CATEGORIES.map((c) => [c.id, c.name]));
   if (entries.length > 0) {
     // Every id comes from the learner's own answers, so showing the key is safe.
     const trusted = trustedClient(supabase);
@@ -137,13 +139,10 @@ export default async function ExamReviewPage({
     for (const row of questions) questionById.set(row.id, safeParseQuestion(row));
 
     const caseIds = [...new Set(questions.flatMap((q) => (q.case_study_id ? [q.case_study_id] : [])))];
-    const [categories, cases] = await Promise.all([
-      supabase.from("exam_categories").select("id, name"),
+    const cases =
       caseIds.length > 0
-        ? trusted.from("case_studies").select("id, scenario").in("id", caseIds)
-        : { data: [] },
-    ]);
-    for (const c of categories.data ?? []) categoryName.set(c.id, c.name);
+        ? await trusted.from("case_studies").select("id, scenario").in("id", caseIds)
+        : { data: [] };
     for (const c of cases.data ?? []) {
       const scenario = parseCaseScenario(c.scenario);
       if (scenario) scenarioById.set(c.id, scenario);
@@ -158,7 +157,7 @@ export default async function ExamReviewPage({
     items.push({
       question: q,
       lastResponse: e.response && e.response.type === q.type ? e.response : null,
-      categoryName: categoryName.get(q.category_id) ?? "NCLEX-RN",
+      categoryName: topicById(q.category_id)?.name ?? "Civics",
       scenario: q.case_study_id ? (scenarioById.get(q.case_study_id) ?? null) : null,
       lapses: e.lapses,
       flagged: e.flagged,
@@ -170,5 +169,5 @@ export default async function ExamReviewPage({
     ? `/exam/sessions/${sessionId}/results${flaggedQuery ? `?flagged=${encodeURIComponent(flaggedQuery)}` : ""}`
     : null;
 
-  return <ReviewSession key={sessionId ?? "due"} items={items} resultsHref={resultsHref} unavailable={entries.length - items.length} />;
+  return <ReviewSession key={sessionId ?? "due"} items={items} sessionId={sessionId} resultsHref={resultsHref} unavailable={entries.length - items.length} />;
 }

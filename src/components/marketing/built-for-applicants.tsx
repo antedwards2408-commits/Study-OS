@@ -1,0 +1,45 @@
+import { SectionHeading } from "./section-heading";
+
+const REASONS = [
+  {
+    title: "Official questions only",
+    body: "Every question and answer comes from the lists USCIS publishes. We don't write our own, and we don't add made-up answer choices.",
+  },
+  {
+    title: "Practice out loud",
+    body: "Hear each question and say your answer, the way the test works. Typing is fine too.",
+  },
+  {
+    title: "The right test for your filing date",
+    body: "Applications filed on or after October 20, 2025 use the 2025 test. Earlier ones use the 2008 test. Tell us when you filed and you practice the right one.",
+  },
+  {
+    title: "Short sessions on your phone",
+    body: "Choose how many minutes you have each day. Stop when you need to and go on where you left off.",
+  },
+];
+
+export function BuiltForApplicants() {
+  return (
+    <section
+      aria-labelledby="applicants-title"
+      className="border-t border-border bg-surface py-16 md:py-24 lg:py-32"
+    >
+      <div className="page">
+        <SectionHeading
+          id="applicants-title"
+          title="You've come a long way. This is one of the last steps."
+          description="StudyOS is for people applying to become US citizens who study around work and family, often in their second or third language."
+        />
+        <dl className="mt-12 grid gap-x-16 gap-y-8 md:grid-cols-2">
+          {REASONS.map((reason) => (
+            <div key={reason.title} data-reveal="fade" className="border-t border-border pt-6">
+              <dt className="text-title-3 text-foreground">{reason.title}</dt>
+              <dd className="mt-2 max-w-prose text-body text-muted">{reason.body}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+  );
+}

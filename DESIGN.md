@@ -2,7 +2,7 @@
 
 **Status: approved, option A.** Every UI change follows this file. If a screen needs something that isn't here, change this file first.
 
-**Product:** StudyOS, a calm, focused NCLEX-RN study workspace for internationally educated nurses. Many study on a phone between shifts, in their second or third language. Clarity beats cleverness.
+**Product:** StudyOS, a calm, focused workspace for people preparing for the US citizenship (naturalization) civics test. Many study on a phone around work and family, in their second or third language. Clarity beats cleverness.
 
 ---
 
@@ -96,8 +96,8 @@ Rules:
 ## 3. Layout
 
 - **Top bar:** 56px, sticky, `rgb(250 250 250 / 0.8)` with `backdrop-filter: blur(20px) saturate(180%)` and a hairline. Solid `--background` when `backdrop-filter` is unsupported or `prefers-reduced-transparency` is set.
-- **App, 1024px and up:** 232px sidebar on the canvas colour with a hairline. Exam prep, Question bank, Progress and Tutor at the top; Billing and Settings at the bottom.
-- **App, below 1024px:** bottom bar with Exam prep, Questions, Progress, Tutor and More (a sheet with Billing, Settings and Sign out). Respects the safe-area inset.
+- **App, 1024px and up:** 232px sidebar on the canvas colour with a hairline. Exam prep, Practice exams, Question bank, Progress and Tutor at the top; Billing and Settings at the bottom.
+- **App, below 1024px:** bottom bar with Prep, Exams, Questions, Tutor and More (a sheet with Progress, Billing, Settings and Sign out). Respects the safe-area inset.
 - **No default three-card row.** Group with space and hairlines first; use a card only when the content is a separate object. Prefer asymmetric splits (7/5, 8/4), divided lists and one large number.
 - **One focal point per screen**, visible at 375px without scrolling.
 
@@ -112,6 +112,9 @@ Rules:
 | `EmptyState` | Left-aligned, no dashed box: what belongs here, and one action |
 | Inputs | 48px high, 16px text (stops iOS zoom), visible label, error text below |
 | Answer choice | Full-width row, 56px minimum, `--border-control`. Selected = accent border and tint. Result = icon, word and colour |
+| Written answer | One input per answer asked for, with a round microphone button where the browser can listen. "Hear the question" under the stem. Result = the official answers, then "Count mine as correct" when we may have missed a paraphrase |
+| Section breakdown (`DomainBreakdown`) | One block per official section: name, a word badge (Strong, Close, Needs work), its share of the list, then a bar with **one segment per question** (a plain bar above 20). Topics beneath as a divided list with a Practice button where there were mistakes |
+| Question grid | 48px squares. Answered = accent border and tint, not answered = dashed, for review = bookmark on the corner |
 | Focus ring | 2px `--brand-text`, 2px offset, on `:focus-visible` everywhere |
 | Icons | lucide, 1.5 stroke, 20px. Not inside coloured tiles. Exception: Google's logo on its sign-in button keeps its own colours |
 | Sheet / dialog | Sheet from the bottom under 768px, centred dialog above. Native `<dialog>`, so focus is trapped and Esc closes it |
@@ -134,8 +137,8 @@ Each landing section moves in its own way:
 |---|---|
 | Hero | Panel settles while the headline is said word by word, with a beat before "ready."; then text, then buttons. The readiness range narrows from the whole scale to the estimate. The text leaves slightly slower than the panel as it scrolls away |
 | How it works | Each hairline is drawn, then its step appears |
-| Question types | Text is still. Each small diagram answers itself, and again on hover |
-| Built for nurses abroad | A plain fade, no movement |
+| Practice exams | Hairlines are drawn beside each point; the sample result arrives as one object |
+| Built for applicants | A plain fade, no movement |
 | Pricing teaser | Heading, line and button follow each other |
 | FAQ | Rows are still. The heading stays alongside; answers unfold |
 | Waitlist | The form arrives as one object |
@@ -150,18 +153,21 @@ Each landing section moves in its own way:
 
 ## 6. Core features and their focal point
 
-StudyOS does one thing: NCLEX-RN prep. The general study tools (dashboard, courses, library, uploads, coursework flashcards and quizzes) were removed in December 2026. Their database tables are kept, unused.
+StudyOS does one thing: practice for the US civics test, in its 2025 and 2008 versions. It was an NCLEX-RN app until December 2026, and a general study app before that. The database rows and tables of both are kept, unused, and the components for the NCLEX question types are still in `src/components/exam/items`.
 
 | View | Focal point | Notes |
 |---|---|---|
-| Landing `/` | Headline and "Start free diagnostic" | One still, real product view. Item types as a divided list |
-| Exam home `/exam` | Today's plan and one Start button | Readiness beside it as a large number **with its range**; categories as a divided list |
+| Landing `/` | Headline and "Start free diagnostic" | One still, real product view, then a sample practice exam result |
+| Exam home `/exam` | Today's plan and one Start button | Readiness beside it as a large number **with its range**; topics as a divided list |
 | Session runner | The question | 720px column; mono timer; no sidebar |
-| Results | Outcome sentence, then range | Review mistakes is the primary action |
+| Practice exams `/practice-exams` | The numbered exams | One filled button: the exam to go on with. "Work on these first" beside it; results by section, added up, below; 65/20 exams last |
+| Practice exam runner | The question | Free movement with Back and Next, "Mark for review", a clock you can hide, the question grid in a sheet and a "Check your work" page before Submit. Nothing is scored until then |
+| Practice exam results | Passed or not, and the score | Section breakdown, weakest topics, then every answer (mistakes first). Practising the weakest topic is the primary action |
+| Results of other sessions | Outcome sentence, then range | Review mistakes is the primary action |
 | Review (spaced repetition) | One card | Recall buttons show their shortcut keys on desktop |
-| Category progress ("syllabus tracker") | Weakest category | All 8 NCLEX categories with test-plan weight |
-| Question bank | "Make a practice set" | Filters show how many questions match before starting. Categories beside it as a divided list |
-| Tutor | The conversation | 720px column that fills the screen; NCLEX-RN only |
+| Topic progress | Weakest topic | Every official topic with its section and share of the list |
+| Question bank | "Make a practice set" | Filters show how many questions match before starting. Topics beside it as a divided list |
+| Tutor | The conversation | 720px column that fills the screen; the civics test only |
 | Pricing and billing | Current plan or recommended plan | Not three equal cards |
 
 A standalone focus timer doesn't exist in the product. It is a new feature, so it is **out of scope** for this redesign.
@@ -170,8 +176,10 @@ A standalone focus timer doesn't exist in the product. It is a new feature, so i
 
 - Plain, short, specific. "12 mistakes are due today", not "Supercharge your review".
 - Never overstate readiness: always show the range, never promise a pass.
-- Realistic nursing copy only. No lorem ipsum, invented testimonials or invented statistics.
-- Sample questions stay labelled as samples until a registered nurse has reviewed them.
+- No lorem ipsum, invented testimonials or invented statistics.
+- **Official questions only.** Wording and answers come from the USCIS lists. Never write a question, an answer or an answer choice.
+- Never look like a government site: no seals, no flags. Say that StudyOS is independent, that USCIS publishes the questions for free, and that nothing here is legal advice.
+- Neutral on politics.
 
 ## 8. Build order
 
@@ -179,8 +187,8 @@ One view per step, each checked before the next begins:
 
 1. Tokens, primitives, app shell and **exam home**
 2. Landing and pricing
-3. Session runner and NCLEX item types
-4. Results, review, diagnostic and simulation
+3. Session runner and item types
+4. Results, review, diagnostic and practice exams
 5. Tutor and progress
 6. Sign-in, sign-up, settings and billing
 

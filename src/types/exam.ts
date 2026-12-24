@@ -4,7 +4,7 @@
 // ============================================================================
 // Enums
 // ============================================================================
-export type QuestionType = "mcq" | "sata" | "matrix" | "bowtie" | "drag_drop" | "highlight";
+export type QuestionType = "mcq" | "sata" | "matrix" | "bowtie" | "drag_drop" | "highlight" | "short_answer";
 
 /** Which bank questions a practice set draws from, by the learner's latest answer. */
 export type BankFilter = "all" | "new" | "missed";
@@ -25,6 +25,7 @@ export const QUESTION_TYPES: readonly QuestionType[] = [
   "bowtie",
   "drag_drop",
   "highlight",
+  "short_answer",
 ];
 
 // ============================================================================
@@ -91,27 +92,41 @@ export type HighlightOptions = { passage: HighlightSegment[] };
 export type HighlightAnswer = { correct: string[] };
 export type HighlightResponse = { type: "highlight"; selected: string[] };
 
+// ---- short_answer: said or typed, checked against the official answers -------
+/** How many different answers the question asks for ("Name two..."). */
+export type ShortAnswerOptions = { need: number };
+export type ShortAnswerAnswer = {
+  /** Every answer on the official list. Empty when it depends on where the learner lives. */
+  accepted: string[];
+  /** Official instruction that goes with the answers, e.g. where to check a name. */
+  note?: string;
+};
+export type ShortAnswerResponse = { type: "short_answer"; answers: string[] };
+
 export type QuestionOptions =
   | McqOptions
   | SataOptions
   | MatrixOptions
   | BowtieOptions
   | DragDropOptions
-  | HighlightOptions;
+  | HighlightOptions
+  | ShortAnswerOptions;
 export type QuestionAnswer =
   | McqAnswer
   | SataAnswer
   | MatrixAnswer
   | BowtieAnswer
   | DragDropAnswer
-  | HighlightAnswer;
+  | HighlightAnswer
+  | ShortAnswerAnswer;
 export type QuestionResponse =
   | McqResponse
   | SataResponse
   | MatrixResponse
   | BowtieResponse
   | DragDropResponse
-  | HighlightResponse;
+  | HighlightResponse
+  | ShortAnswerResponse;
 
 export type QuestionReference = { title: string; url?: string };
 
@@ -340,13 +355,20 @@ export type HighlightQuestion = QuestionBase & {
   answer: HighlightAnswer;
 };
 
+export type ShortAnswerQuestion = QuestionBase & {
+  type: "short_answer";
+  options: ShortAnswerOptions;
+  answer: ShortAnswerAnswer;
+};
+
 export type Question =
   | McqQuestion
   | SataQuestion
   | MatrixQuestion
   | BowtieQuestion
   | DragDropQuestion
-  | HighlightQuestion;
+  | HighlightQuestion
+  | ShortAnswerQuestion;
 
 /** Narrow a Question by its type: QuestionOf<"sata"> === SataQuestion. */
 export type QuestionOf<T extends QuestionType> = Extract<Question, { type: T }>;

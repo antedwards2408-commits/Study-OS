@@ -7,7 +7,7 @@ import { isGoogleEnabled } from "@/lib/supabase/auth-settings";
 
 export const metadata: Metadata = {
   title: "Sign in - StudyOS",
-  description: "Sign in to StudyOS to continue your NCLEX-RN preparation.",
+  description: "Sign in to StudyOS to continue preparing for the civics test.",
 };
 
 export default async function SignInPage({

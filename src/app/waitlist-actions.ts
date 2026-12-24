@@ -7,7 +7,6 @@ import { insertWaitlist } from "@/lib/exam/queries";
 export type WaitlistFieldErrors = {
   email?: string;
   examDate?: string;
-  country?: string;
 };
 
 export type WaitlistState =
@@ -23,7 +22,7 @@ export type WaitlistState =
       values: WaitlistValues;
     };
 
-export type WaitlistValues = { email: string; examDate: string; country: string };
+export type WaitlistValues = { email: string; examDate: string };
 
 const optionalText = z
   .string()
@@ -51,13 +50,6 @@ const schema = z.object({
       }, "Pick a date within the next few years.")
       .optional(),
   ),
-  country: optionalText.pipe(
-    z
-      .string()
-      .regex(/^[A-Za-z]{2}$/, "Choose a country from the list.")
-      .transform((value) => value.toUpperCase())
-      .optional(),
-  ),
 });
 
 function field(formData: FormData, name: string): string | undefined {
@@ -77,13 +69,11 @@ export async function joinWaitlist(
   const raw = {
     email: field(formData, "email") ?? "",
     examDate: field(formData, "examDate") ?? "",
-    country: field(formData, "country") ?? "",
   };
   // Echoed back to the form on errors; capped so state stays small.
   const values: WaitlistValues = {
     email: raw.email.slice(0, 320),
     examDate: raw.examDate.slice(0, 10),
-    country: raw.country.slice(0, 2),
   };
 
   const parsed = schema.safeParse(raw);
@@ -96,7 +86,6 @@ export async function joinWaitlist(
       fieldErrors: {
         email: flat.email?.[0],
         examDate: flat.examDate?.[0],
-        country: flat.country?.[0],
       },
       values,
     };
@@ -107,7 +96,6 @@ export async function joinWaitlist(
     const result = await insertWaitlist(supabase, {
       email: parsed.data.email,
       examDate: parsed.data.examDate ?? null,
-      countryCode: parsed.data.country ?? null,
       source: "landing",
     });
 
@@ -119,14 +107,6 @@ export async function joinWaitlist(
         status: "error",
         message: "Please check the highlighted fields.",
         fieldErrors: { email: "Enter a valid email address." },
-        values,
-      };
-    }
-    if (result.error === "invalid_country") {
-      return {
-        status: "error",
-        message: "Please check the highlighted fields.",
-        fieldErrors: { country: "Choose a country from the list." },
         values,
       };
     }

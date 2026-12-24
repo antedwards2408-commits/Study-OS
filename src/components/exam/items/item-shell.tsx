@@ -128,9 +128,12 @@ export function ScoreVerdict({
   score,
   id,
   className,
+  title: titleOverride,
 }: {
   score: ScoreResult;
   id?: string;
+  /** Replaces the usual wording. */
+  title?: string;
   className?: string;
 }) {
   const { tone, title } = verdictOf(score);
@@ -147,7 +150,7 @@ export function ScoreVerdict({
       )}
     >
       <Icon className="size-5 shrink-0" aria-hidden />
-      {title}
+      {titleOverride ?? title}
     </p>
   );
 }
@@ -164,15 +167,24 @@ export function ScoreVerdict({
 export function RevealPanel({
   score,
   rationale,
+  title,
+  neutral = false,
   autoFocus = true,
+  children,
 }: {
   score: ScoreResult;
   rationale: string;
+  /** Replaces the usual verdict wording. */
+  title?: string;
+  /** The app can't tell if this is right, so don't colour it as wrong. */
+  neutral?: boolean;
   autoFocus?: boolean;
+  /** Shown between the verdict and the explanation. */
+  children?: ReactNode;
 }) {
   const ref = useRef<HTMLElement>(null);
   const titleId = useId();
-  const { tone } = verdictOf(score);
+  const tone = neutral ? null : verdictOf(score).tone;
 
   useEffect(() => {
     if (autoFocus) ref.current?.focus();
@@ -188,12 +200,20 @@ export function RevealPanel({
         tone === "success" && "border-success/30 bg-success-soft",
         tone === "warning" && "border-warning/30 bg-warning-soft",
         tone === "danger" && "border-danger/30 bg-danger-soft",
+        neutral && "border-border bg-surface",
       )}
     >
-      <ScoreVerdict id={titleId} score={score} />
+      {neutral ? (
+        <p id={titleId} className="text-title-3 text-foreground">
+          {title}
+        </p>
+      ) : (
+        <ScoreVerdict id={titleId} score={score} title={title} />
+      )}
+      {children}
       {rationale && (
         <div>
-          <h2 className="text-small font-medium text-muted">Rationale</h2>
+          <h2 className="text-small font-medium text-muted">Explanation</h2>
           <p className="mt-1 max-w-[68ch] whitespace-pre-line text-reading text-foreground">
             {rationale}
           </p>

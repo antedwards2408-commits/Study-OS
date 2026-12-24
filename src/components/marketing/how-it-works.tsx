@@ -3,15 +3,15 @@ import { SectionHeading } from "./section-heading";
 const STEPS = [
   {
     title: "Take a short diagnostic",
-    body: "40 questions across all eight client-need categories show where you stand, without a full mock exam.",
+    body: "20 official questions across every topic show where you stand today.",
   },
   {
     title: "Follow your daily plan",
-    body: "Each day you get a session built from your weak areas and sized to the minutes you have. Past mistakes come back before you forget them.",
+    body: "Each day you get a session built from your weak topics and sized to the minutes you have. Past mistakes come back before you forget them.",
   },
   {
-    title: "Watch your readiness",
-    body: "After every session, your estimated chance of passing updates. You can see which categories are holding it back.",
+    title: "Take practice exams",
+    body: "Test yourself at the real length. Your results show which topics cost you points, and your estimated chance of passing updates.",
   },
 ];
 
@@ -26,7 +26,7 @@ export function HowItWorks() {
         <SectionHeading
           id="how-it-works-title"
           title="Diagnose, study, check. Repeat until ready."
-          description="No giant question bank to work through. StudyOS decides what is worth your time today."
+          description="You could read the whole official list again and again. StudyOS picks the part that is worth your time today."
         />
         <ol className="border-b border-border">
           {STEPS.map((step, i) => (

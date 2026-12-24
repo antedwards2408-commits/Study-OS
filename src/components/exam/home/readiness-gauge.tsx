@@ -89,7 +89,7 @@ export function ReadinessGauge({
           </p>
           <RangeScale readiness={readiness} />
           <p className="mt-2 text-small text-muted">
-            Estimated chance of passing if you sat the exam today.
+            Estimated chance of passing the civics test if you took it today.
             {wide && " This range is still wide. It narrows as you answer more questions."}
           </p>
         </>
@@ -106,10 +106,10 @@ export function ReadinessGauge({
 
       <div className="mt-6 border-t border-border pt-4">
         <div className="mb-2 flex items-baseline justify-between text-small">
-          <span className="text-muted">Test plan covered</span>
+          <span className="text-muted">Official questions tried</span>
           <span className="font-mono tabular-nums text-foreground">{pct(readiness.coverage)}</span>
         </div>
-        <ProgressBar value={clamp01(readiness.coverage) * 100} label="Test plan covered" />
+        <ProgressBar value={clamp01(readiness.coverage) * 100} label="Official questions tried" />
       </div>
 
       {children}

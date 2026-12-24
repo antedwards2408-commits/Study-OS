@@ -5,6 +5,8 @@ import { StartSessionButton } from "@/components/exam/start-session-button";
 export interface CategoryMasteryView {
   categoryId: string;
   name: string;
+  /** Official section the topic belongs to. */
+  domain: string;
   weight: number;
   ability: number;
   uncertainty: number;
@@ -18,7 +20,7 @@ export function categoryStatus(percent: number, attempts: number) {
   return { label: "Above standard", text: "text-success", fill: "bg-success" };
 }
 
-/** Attempted categories from weakest to strongest, then the rest by test-plan weight. */
+/** Attempted topics from weakest to strongest, then the rest by share of the official list. */
 export function weakestFirst(rows: CategoryMasteryView[]): CategoryMasteryView[] {
   return [...rows].sort((a, b) => {
     if (a.attemptsCount > 0 && b.attemptsCount > 0) return a.ability - b.ability;
@@ -29,8 +31,8 @@ export function weakestFirst(rows: CategoryMasteryView[]): CategoryMasteryView[]
 }
 
 /**
- * Per-category ability as a divided list, by test-plan weight or weakest first. The mark
- * at 50% is the NCLEX passing standard; bars are a logistic view of ability.
+ * Per-topic ability as a divided list, by share of the official list or weakest first. The mark
+ * at 50% is the passing standard; bars are a logistic view of ability.
  */
 export function CategoryMastery({
   rows,
@@ -46,10 +48,10 @@ export function CategoryMastery({
   return (
     <section aria-labelledby="categories-title">
       <h2 id="categories-title" className="text-title-2 text-foreground">
-        Categories
+        Topics
       </h2>
       <p className="mt-1 text-body text-muted">
-        {order === "weakest" ? "Weakest first." : "Largest share of the exam first."} The mark on each bar is the passing standard.
+        {order === "weakest" ? "Weakest first." : "Largest share of the official list first."} The mark on each bar is the passing standard.
       </p>
       <ul className="mt-4 border-b border-border">
         {ordered.map((row) => {
@@ -63,7 +65,8 @@ export function CategoryMastery({
               <div className="min-w-0">
                 <p className="text-body font-medium text-foreground">{row.name}</p>
                 <p className="mt-1 text-small text-muted">
-                  <span className="font-mono tabular-nums">{Math.round(row.weight * 100)}%</span> of exam,{" "}
+                  {row.domain},{" "}
+                  <span className="font-mono tabular-nums">{Math.round(row.weight * 100)}%</span> of the list,{" "}
                   <span className="font-mono tabular-nums">{row.attemptsCount}</span> answered
                 </p>
               </div>

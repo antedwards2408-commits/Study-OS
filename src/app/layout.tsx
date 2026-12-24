@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "StudyOS",
-  description: "NCLEX-RN practice and a daily study plan for internationally educated nurses.",
+  description: "Practice for the US citizenship civics test with official USCIS questions and a daily plan.",
 };
 
 // "cover" exposes the safe-area insets the bottom bar pads for.

@@ -4,23 +4,17 @@ import { ReadinessGauge, type ReadinessView } from "@/components/exam/home/readi
 import { TrendSparkline, type ReadinessPoint } from "@/components/exam/home/trend-sparkline";
 
 const BLOCKS: PlanBlockView[] = [
-  {
-    kind: "weak_area",
-    minutes: 11,
-    questionCount: 7,
-    label: "Focus: Pharmacological and Parenteral Therapies",
-  },
-  { kind: "weak_area", minutes: 10, questionCount: 7, label: "Focus: Management of Care" },
-  { kind: "weak_area", minutes: 9, questionCount: 6, label: "Focus: Physiological Adaptation" },
-  { kind: "review", minutes: 15, questionCount: 10, label: "Review 10 due questions" },
-  { kind: "mixed", minutes: 15, questionCount: 10, label: "Mixed practice" },
+  { kind: "weak_area", minutes: 6, questionCount: 8, label: "Focus: System of Government" },
+  { kind: "weak_area", minutes: 5, questionCount: 7, label: "Focus: Colonial Period and Independence" },
+  { kind: "review", minutes: 5, questionCount: 7, label: "Review 7 due questions" },
+  { kind: "mixed", minutes: 4, questionCount: 5, label: "Mixed practice" },
 ];
 
 const READINESS: ReadinessView = {
   probability: 0.62,
   low: 0.45,
   high: 0.77,
-  coverage: 0.86,
+  coverage: 0.74,
   label: "borderline",
 };
 
@@ -55,7 +49,7 @@ export function ProductView() {
         />
         {/* The two cards land one after the other, the estimate last. */}
         <div className="enter lift hidden md:block" style={at(220, 24)}>
-          <PlanCard blocks={BLOCKS} totalMinutes={60} hasOpenSession />
+          <PlanCard blocks={BLOCKS} totalMinutes={20} hasOpenSession />
         </div>
         <div className="enter lift" style={{ ...at(340, 48), ...GAUGE_START }}>
           <ReadinessGauge readiness={READINESS}>

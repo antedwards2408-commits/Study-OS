@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
@@ -6,18 +7,24 @@ import { RangeScale, WIDE_RANGE } from "@/components/exam/home/readiness-gauge";
 import { pct } from "@/components/exam/home/format";
 import { Card } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/button";
-import { ProgressBar } from "@/components/ui/progress-bar";
-import { NCLEX_RN_CATEGORIES } from "@/lib/exam/constants";
-import { EXAM_DAY_SD, Z_80, normalCdf } from "@/lib/exam/readiness";
-import type { ExamSessionMode } from "@/types/exam";
+import { Section } from "@/components/ui/list";
+import { DomainBreakdown, weakestTopics } from "@/components/exam/practice/domain-breakdown";
+import { ExamAnswers, type ExamAnswerView } from "@/components/exam/practice/exam-results";
+import { StartSessionButton } from "@/components/exam/start-session-button";
+import { trustedClient } from "@/lib/supabase/admin";
+import { SENIOR_RULES, testByExamId, topicById, type CivicsTest } from "@/lib/exam/civics";
+import { examTitle, loadQuestions } from "@/lib/exam/practice-exams";
+import { passEstimate, passingAbility } from "@/lib/exam/readiness";
+import type { ExamFormat } from "@/lib/exam/exam-sets";
+import type { AttemptRow, ExamSessionMode, ExamSessionRow } from "@/types/exam";
 
 export const metadata: Metadata = { title: "Session results" };
 
-type CategoryResult = { categoryId: string; name: string; correct: number; total: number };
+type TopicResult = { topicId: string; correct: number; total: number };
+type ResultAttempt = Pick<AttemptRow, "question_id" | "correct" | "partial_score" | "time_ms" | "response">;
 
-const MODE_TITLE: Record<ExamSessionMode, string> = {
+const MODE_TITLE: Record<Exclude<ExamSessionMode, "simulation">, string> = {
   diagnostic: "Diagnostic",
-  simulation: "Exam simulation",
   practice: "Practice",
   daily: "Daily practice",
 };
@@ -25,33 +32,22 @@ const MODE_TITLE: Record<ExamSessionMode, string> = {
 /** Ability this close to the passing standard counts as near it. */
 const NEAR_STANDARD = 0.2;
 
-/** Same limit as the countdown in the session runner. */
-const SIMULATION_TIME_LIMIT_MS = 5 * 60 * 60 * 1000;
-
-const CATEGORY_ORDER = new Map<string, number>(NCLEX_RN_CATEGORIES.map((c, i) => [c.id, i]));
-const CATEGORY_NAME = new Map<string, string>(NCLEX_RN_CATEGORIES.map((c) => [c.id, c.name]));
-
 function num(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
-/** Reads `byCategory` from the session's result jsonb if the finish endpoint stored it. */
-function storedByCategory(result: Record<string, unknown>): CategoryResult[] | null {
-  const raw = result.byCategory;
-  if (!Array.isArray(raw)) return null;
-  const rows: CategoryResult[] = [];
+/** Topic scores from the session's result jsonb, stored by the finish endpoint. */
+function storedByTopic(final: Record<string, unknown> | null): TopicResult[] {
+  const raw = final?.byCategory;
+  if (!Array.isArray(raw)) return [];
+  const rows: TopicResult[] = [];
   for (const entry of raw) {
     if (!entry || typeof entry !== "object") continue;
     const e = entry as Record<string, unknown>;
     const correct = num(e.correct);
     const total = num(e.total);
     if (typeof e.categoryId !== "string" || correct === null || total === null) continue;
-    rows.push({
-      categoryId: e.categoryId,
-      name: typeof e.name === "string" ? e.name : (CATEGORY_NAME.get(e.categoryId) ?? "Other"),
-      correct,
-      total,
-    });
+    rows.push({ topicId: e.categoryId, correct, total });
   }
   return rows;
 }
@@ -63,49 +59,21 @@ function abilitySe(result: Record<string, unknown>): number | null {
   return se !== null && se > 0 ? se : null;
 }
 
-/**
- * This session's pass estimate with its range, on the same formula as the readiness model
- * (exam-day noise included). The stored passProbability leaves that noise out and reads too
- * high, so it isn't shown. Display only.
- */
-function sessionEstimate(gap: number, se: number) {
-  return {
-    probability: normalCdf(gap / Math.hypot(se, EXAM_DAY_SD)),
-    low: normalCdf((gap - Z_80 * se) / EXAM_DAY_SD),
-    high: normalCdf((gap + Z_80 * se) / EXAM_DAY_SD),
-  };
-}
-
 /** The outcome in one sentence, plus one line of context. */
 function outcome(args: {
   mode: ExamSessionMode;
   itemCount: number;
   correctCount: number;
-  passed: boolean | null;
   gap: number | null;
   se: number | null;
-  timedOut: boolean;
 }): { title: string; detail: string } {
-  const { mode, itemCount, correctCount, passed, gap, se, timedOut } = args;
+  const { mode, itemCount, correctCount, gap, se } = args;
   if (itemCount === 0) {
     return { title: "No questions answered", detail: "This session ended before you submitted an answer." };
   }
-  if (mode === "simulation") {
-    if (passed === null) {
-      return {
-        title: "No pass or fail result",
-        detail: timedOut
-          ? "Time ran out before the result was clear. Your answers still count below."
-          : "We ran out of new questions before the result was clear. Your answers still count below.",
-      };
-    }
-    return passed
-      ? { title: "You passed this simulation", detail: "You were above the passing standard. The real exam can still go differently." }
-      : { title: "You didn't pass this simulation", detail: "You were below the passing standard. Start with the categories at the top of the list." };
-  }
   if (mode === "diagnostic" && gap !== null) {
     // "Above" or "below" only when the likely range clears the standard; otherwise hedge.
-    const sure = se !== null && Math.abs(gap) > Z_80 * se;
+    const sure = se !== null && Math.abs(gap) > 1.28 * se;
     const title =
       Math.abs(gap) < NEAR_STANDARD
         ? "You're near the passing standard"
@@ -113,7 +81,7 @@ function outcome(args: {
     return { title, detail: "A first estimate. It gets more reliable as you practice." };
   }
   return {
-    title: `${correctCount} of ${itemCount} fully correct`,
+    title: `${correctCount} of ${itemCount} correct`,
     detail:
       correctCount === itemCount
         ? "Nothing to correct in this session."
@@ -121,10 +89,101 @@ function outcome(args: {
   };
 }
 
+const formatDay = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleDateString("en-US", { dateStyle: "medium" }) : "";
+
 function formatMinutes(ms: number): string {
   const minutes = Math.round(ms / 60000);
   if (minutes < 60) return `${minutes} min`;
   return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
+
+/** One finished practice exam: pass or fail, scores by section and topic, then every answer. */
+function PracticeExamResults({
+  session,
+  test,
+  exam,
+  topics,
+  items,
+}: {
+  session: Pick<ExamSessionRow, "id" | "finished_at">;
+  test: CivicsTest;
+  exam: { format: ExamFormat; number: number };
+  topics: TopicResult[];
+  items: ExamAnswerView[];
+}) {
+  const { need } = exam.format === "senior" ? SENIOR_RULES : test;
+  const correct = items.filter((i) => i.correct).length;
+  const passed = correct >= need;
+  const weakest = weakestTopics(topics).slice(0, 3);
+
+  return (
+    <div className="flex flex-col gap-12">
+      <div>
+        <p className="text-small text-muted">
+          {examTitle(exam.format, exam.number)}, {formatDay(session.finished_at)}
+        </p>
+        <h1 className="mt-2 text-title-1 text-foreground">
+          {passed ? "You passed this practice exam" : "You didn't pass this practice exam"}
+        </h1>
+        <p className="mt-6 font-mono text-metric tabular-nums text-foreground">
+          {correct}
+          <span className="text-title-2 font-normal tracking-normal text-muted"> of {items.length}</span>
+        </p>
+        <p className="mt-2 max-w-prose text-body text-muted">
+          You need {need} to pass.{" "}
+          {passed
+            ? "The real test asks different questions, so keep working on your weak topics."
+            : `That's ${need - correct} more. Start with your weakest topics below.`}
+        </p>
+        <div className="mt-6 flex flex-wrap items-start gap-3">
+          {weakest[0] && (
+            <StartSessionButton mode="practice" categoryId={weakest[0].topicId}>
+              {`Practice ${topicById(weakest[0].topicId)?.name}`}
+            </StartSessionButton>
+          )}
+          <LinkButton href="/practice-exams" variant={weakest[0] ? "secondary" : "primary"}>
+            All practice exams
+          </LinkButton>
+        </div>
+      </div>
+
+      <div className="grid items-start gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <Section title="Knowledge by section" description="Each block is one question.">
+          <DomainBreakdown test={test} scores={topics} />
+        </Section>
+        {weakest.length > 0 && (
+          <Card>
+            <h2 className="text-title-3 text-foreground">Weakest topics</h2>
+            <ol className="mt-4">
+              {weakest.map((t) => (
+                <li key={t.topicId} className="flex justify-between gap-4 border-t border-border py-3 text-body last:pb-0">
+                  <span className="text-foreground">
+                    {topicById(t.topicId)?.name}
+                    <span className="block text-small text-muted">{topicById(t.topicId)?.domain}</span>
+                  </span>
+                  <span className="shrink-0 font-mono text-small tabular-nums text-muted">
+                    {t.correct} of {t.total}
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-4 text-small text-muted">
+              One exam has only a few questions on each topic. The{" "}
+              <Link href="/practice-exams" className="text-brand-text underline underline-offset-4">
+                Practice exams
+              </Link>{" "}
+              page adds up all of yours.
+            </p>
+          </Card>
+        )}
+      </div>
+
+      <Section title="Your answers" className="max-w-[720px]">
+        <ExamAnswers sessionId={session.id} items={items} />
+      </Section>
+    </div>
+  );
 }
 
 export default async function ExamSessionResultsPage({
@@ -146,103 +205,70 @@ export default async function ExamSessionResultsPage({
     .eq("user_id", user.id)
     .maybeSingle();
 
-  if (!session) notFound();
+  const test = testByExamId(session?.exam_id);
+  if (!session || !test) notFound();
   if (!session.finished_at) redirect(`/exam/session/${session.id}`);
 
-  // The finish endpoint stores its payload at result.final:
-  // { sessionId, mode, score, abilityEstimate, passProbability, passed, byCategory }.
-  // Trust it when present; the fallbacks below only cover sessions without it.
+  const { data: attempts, error } = await supabase
+    .from("attempts")
+    .select("question_id, correct, partial_score, time_ms, response")
+    .eq("session_id", session.id)
+    .eq("user_id", user.id);
+  if (error) throw new Error(`Couldn't load this session's answers: ${error.message}`);
+  const attemptList: ResultAttempt[] = attempts ?? [];
+
+  // The finish endpoint stores its payload at result.final (FinishResult).
   const result = (session.result ?? {}) as Record<string, unknown>;
   const final =
     result.final && typeof result.final === "object" && !Array.isArray(result.final)
       ? (result.final as Record<string, unknown>)
       : null;
+  const topics = storedByTopic(final);
 
-  const [{ data: attempts }, { data: exam }] = await Promise.all([
-    supabase
-      .from("attempts")
-      .select("question_id, correct, partial_score, time_ms")
-      .eq("session_id", session.id)
-      .eq("user_id", user.id),
-    supabase.from("exams").select("name, passing_ability").eq("id", session.exam_id).maybeSingle(),
-  ]);
-  const attemptList = attempts ?? [];
-
-  // ---- per-category breakdown ------------------------------------------------
-  let byCategory = final ? (storedByCategory(final) ?? []) : null;
-  if (!byCategory) {
-    const questionIds = [...new Set(attemptList.map((a) => a.question_id))];
-    const { data: questions } = questionIds.length
-      ? await supabase.from("questions").select("id, category_id").in("id", questionIds)
-      : { data: [] as { id: string; category_id: string }[] };
-    const categoryByQuestion = new Map((questions ?? []).map((q) => [q.id, q.category_id]));
-    const tally = new Map<string, CategoryResult>();
-    for (const a of attemptList) {
-      const categoryId = categoryByQuestion.get(a.question_id);
-      if (!categoryId) continue;
-      const row = tally.get(categoryId) ?? {
-        categoryId,
-        name: CATEGORY_NAME.get(categoryId) ?? "Other",
-        correct: 0,
-        total: 0,
-      };
-      row.total += 1;
-      if (a.correct) row.correct += 1;
-      tally.set(categoryId, row);
-    }
-    byCategory = [...tally.values()];
+  if (session.mode === "simulation") {
+    const exam = result.exam as { format: ExamFormat; number: number; marked: string[] } | undefined;
+    const planned = Array.isArray(result.planned) ? (result.planned as string[]) : [];
+    if (!exam) notFound();
+    // The exam is submitted, so the official answers may be shown.
+    const questions = await loadQuestions({ supabase, trusted: trustedClient(supabase), user }, planned);
+    const byQuestion = new Map(attemptList.map((a) => [a.question_id, a]));
+    const items = planned.flatMap((id): ExamAnswerView[] => {
+      const attempt = byQuestion.get(id);
+      const question = questions.get(id);
+      if (!attempt || question?.type !== "short_answer") return [];
+      return [
+        {
+          questionId: id,
+          stem: question.stem,
+          topic: topicById(question.category_id)?.name ?? "Civics",
+          answers: attempt.response.type === "short_answer" ? attempt.response.answers : [],
+          correct: attempt.correct,
+          marked: exam.marked.includes(id),
+          accepted: question.answer.accepted,
+          note: question.answer.note,
+          need: question.options.need,
+          explanation: question.rationale,
+        },
+      ];
+    });
+    return <PracticeExamResults session={session} test={test} exam={exam} topics={topics} items={items} />;
   }
-  // Lowest score first, then test-plan order.
-  byCategory = byCategory
-    .filter((c) => c.total > 0)
-    .sort(
-      (a, b) =>
-        a.correct / a.total - b.correct / b.total ||
-        (CATEGORY_ORDER.get(a.categoryId) ?? 99) - (CATEGORY_ORDER.get(b.categoryId) ?? 99),
-    );
 
   // ---- headline numbers ---------------------------------------------------------
   const itemCount = attemptList.length;
   const correctCount = attemptList.filter((a) => a.correct).length;
-  const passingAbility = exam?.passing_ability ?? 0;
-  let score: number | null;
-  let ability: number | null;
-  // Pass/fail is only ever what the server decided; it is never inferred here.
-  let passed: boolean | null = null;
-  if (final) {
-    score = num(final.score);
-    ability = num(final.abilityEstimate);
-    passed = typeof final.passed === "boolean" ? final.passed : null;
-  } else {
-    score =
-      num(session.score) ??
-      (attemptList.length > 0
-        ? attemptList.reduce((sum, a) => sum + (a.partial_score ?? 0), 0) / attemptList.length
-        : null);
-    ability = num(session.ability_estimate);
-  }
+  const ability = num(final?.abilityEstimate) ?? num(session.ability_estimate);
+  const gap = ability !== null ? ability - passingAbility(test) : null;
+  const se = abilitySe(result);
+  // Ten practice questions say little about passing, so only the diagnostic shows it.
+  const range =
+    session.mode === "diagnostic" && itemCount > 0 && ability !== null && se !== null
+      ? passEstimate(ability, se, test)
+      : null;
 
   const timed = attemptList.filter((a) => typeof a.time_ms === "number");
   const answeringMs = timed.reduce((sum, a) => sum + (a.time_ms ?? 0), 0);
-
-  // Ten practice questions say little about passing, so only the two assessments show it.
-  const isAssessment = session.mode === "diagnostic" || session.mode === "simulation";
-  const gap = ability !== null ? ability - passingAbility : null;
-  const se = abilitySe(result);
-  const range =
-    isAssessment && itemCount > 0 && gap !== null && se !== null ? sessionEstimate(gap, se) : null;
-
-  const { title, detail } = outcome({
-    mode: session.mode,
-    itemCount,
-    correctCount,
-    passed,
-    gap,
-    se,
-    timedOut:
-      new Date(session.finished_at).getTime() - new Date(session.started_at).getTime() >=
-      SIMULATION_TIME_LIMIT_MS,
-  });
+  const { title, detail } = outcome({ mode: session.mode, itemCount, correctCount, gap, se });
 
   // Flags live in the browser and arrive in the URL: count only this session's questions.
   const answeredIds = new Set(attemptList.map((a) => a.question_id));
@@ -262,8 +288,7 @@ export default async function ExamSessionResultsPage({
   const canReview = missedCount > 0 || flagged.length > 0;
 
   const facts = [
-    { term: "Score, with partial credit", value: score !== null ? pct(score) : "None" },
-    { term: "Fully correct", value: `${correctCount} of ${itemCount}` },
+    { term: "Correct", value: `${correctCount} of ${itemCount}` },
     ...(flagged.length > 0 ? [{ term: "Flagged", value: String(flagged.length) }] : []),
     ...(timed.length > 0
       ? [
@@ -277,8 +302,7 @@ export default async function ExamSessionResultsPage({
     <div className="flex flex-col gap-12">
       <div>
         <p className="text-small text-muted">
-          {MODE_TITLE[session.mode]},{" "}
-          {new Date(session.finished_at).toLocaleDateString("en-US", { dateStyle: "medium" })}
+          {MODE_TITLE[session.mode]}, {formatDay(session.finished_at)}
         </p>
         <h1 className="mt-2 text-title-1 text-foreground">{title}</h1>
         <p className="mt-2 max-w-prose text-body text-muted">{detail}</p>
@@ -329,25 +353,14 @@ export default async function ExamSessionResultsPage({
             </section>
           </div>
 
-          <section aria-labelledby="categories-title" className="lg:col-start-1 lg:row-start-1">
-            <h2 id="categories-title" className="text-title-2 text-foreground">
-              Categories
-            </h2>
-            <p className="mt-1 text-body text-muted">Fully correct answers, lowest share first.</p>
-            <ul className="mt-4 border-b border-border">
-              {byCategory.map((c) => (
-                <li key={c.categoryId} className="border-t border-border py-4">
-                  <div className="mb-3 flex items-baseline justify-between gap-4">
-                    <span className="text-body text-foreground">{c.name}</span>
-                    <span className="shrink-0 font-mono text-small tabular-nums text-muted">
-                      {c.correct} of {c.total}
-                    </span>
-                  </div>
-                  <ProgressBar value={(c.correct / c.total) * 100} label={`${c.name}, fully correct`} />
-                </li>
-              ))}
-            </ul>
-          </section>
+          <Section title="Knowledge by section" className="lg:col-start-1 lg:row-start-1">
+            <DomainBreakdown
+              test={test}
+              scores={topics}
+              practice={session.mode === "diagnostic"}
+              testedOnly={session.mode !== "diagnostic"}
+            />
+          </Section>
         </div>
       )}
     </div>

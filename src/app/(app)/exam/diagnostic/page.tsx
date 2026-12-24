@@ -9,12 +9,12 @@ import { getSessionUser } from "@/lib/supabase/session-user";
 export const metadata: Metadata = { title: "Diagnostic" };
 
 /** Matches DIAGNOSTIC_ITEMS in the session service. */
-const DIAGNOSTIC_QUESTIONS = 40;
+const DIAGNOSTIC_QUESTIONS = 20;
 
 const FACTS = [
   {
-    term: `About ${DIAGNOSTIC_QUESTIONS} questions`,
-    detail: "Spread across all 8 client-need categories, from easier to harder.",
+    term: `${DIAGNOSTIC_QUESTIONS} questions`,
+    detail: "Official questions from every topic, one at a time.",
   },
   { term: "No time limit", detail: "Leave whenever you need to. Submitted answers are saved." },
   {
@@ -34,7 +34,7 @@ export default async function DiagnosticIntroPage() {
   return (
     <SessionIntro
       title="Diagnostic"
-      lead="Find out where you stand against the passing standard, and which categories to work on first."
+      lead="Find out where you stand against the passing standard, and which topics to work on first."
       facts={FACTS}
       notice={
         short ? (
