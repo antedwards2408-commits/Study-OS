@@ -9,7 +9,7 @@ import { getWithheldQuestionIds } from "./queries";
 type Client = SupabaseClient<Database>;
 
 /** Where a learner stands with one question, from their latest answer to it. */
-export type QuestionProgress = "new" | "missed" | "correct";
+export type QuestionProgress = "new" | "missed" | "answered";
 
 /** How many questions share a category, type and progress. */
 export interface BankCount {
@@ -71,7 +71,7 @@ export async function getBankCounts(
   const counts = new Map<string, BankCount>();
   for (const q of questions) {
     // A hidden result shows as answered, never as missed.
-    const progress = !results.has(q.id) ? "new" : results.get(q.id) === false ? "missed" : "correct";
+    const progress = !results.has(q.id) ? "new" : results.get(q.id) === false ? "missed" : "answered";
     const key = `${q.category_id}|${q.type}|${progress}`;
     const entry = counts.get(key);
     if (entry) entry.count += 1;

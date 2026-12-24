@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { Database } from "@/types/database";
 import type {
   AttemptRow,
@@ -164,13 +165,16 @@ export async function getWithheldQuestionIds(supabase: Client, userId: string): 
     .is("finished_at", null);
   if (error) fail("getWithheldQuestionIds", error);
   if (!open || open.length === 0) return [];
-  const { data, error: attemptsError } = await supabase
-    .from("attempts")
-    .select("question_id")
-    .eq("user_id", userId)
-    .in("session_id", open.map((s) => s.id));
-  if (attemptsError) fail("getWithheldQuestionIds", attemptsError);
-  return [...new Set((data ?? []).map((a) => a.question_id))];
+  const rows = await fetchAll((from, to) =>
+    supabase
+      .from("attempts")
+      .select("question_id")
+      .eq("user_id", userId)
+      .in("session_id", open.map((s) => s.id))
+      .order("id")
+      .range(from, to),
+  );
+  return [...new Set(rows.map((a) => a.question_id))];
 }
 
 export async function getCategoryMastery(

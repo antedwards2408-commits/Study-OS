@@ -75,7 +75,8 @@ export const SESSION_MODES = ["diagnostic", "simulation", "practice", "daily"] a
 const DIAGNOSTIC_ITEMS = 40;
 const PRACTICE_ITEMS = 10;
 const DAILY_ITEMS = 20;
-const POOL_LIMIT = 5000;
+/** Answers looked at, newest first, to avoid repeating questions. */
+const ATTEMPTS_READ = 5000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // ============================================================================
@@ -238,16 +239,14 @@ async function getExamById(supabase: Client, examId: string): Promise<ExamRow> {
 
 /** Item metadata (no keys) for every live question of the exam. */
 async function loadPool(supabase: Client, examId: string): Promise<PoolItem[]> {
-  const rows = await fetchAll(
-    (from, to) =>
-      supabase
-        .from("questions")
-        .select("id, type, category_id, difficulty, discrimination, case_study_id, case_position")
-        .eq("exam_id", examId)
-        .eq("status", "live")
-        .order("id")
-        .range(from, to),
-    POOL_LIMIT,
+  const rows = await fetchAll((from, to) =>
+    supabase
+      .from("questions")
+      .select("id, type, category_id, difficulty, discrimination, case_study_id, case_position")
+      .eq("exam_id", examId)
+      .eq("status", "live")
+      .order("id")
+      .range(from, to),
   );
   return rows.map((r) => ({
     id: r.id,
@@ -288,9 +287,39 @@ async function loadAttemptedIds(ctx: AuthedContext): Promise<Set<string>> {
         .order("created_at", { ascending: false })
         .order("id")
         .range(from, to),
-    POOL_LIMIT,
+    ATTEMPTS_READ,
   );
   return new Set(rows.map((r) => r.question_id));
+}
+
+/**
+ * Questions in a diagnostic or simulation the learner has not finished, answered or still to come.
+ * Practice shows answers straight away, so it should not use these while there are others.
+ */
+async function loadOpenExamItems(ctx: AuthedContext): Promise<Set<string>> {
+  const { data, error } = await ctx.supabase
+    .from("exam_sessions")
+    .select("result")
+    .eq("user_id", ctx.user.id)
+    .in("mode", ["diagnostic", "simulation"])
+    .is("finished_at", null);
+  if (error) throw new Error(`loadOpenExamItems: ${error.message}`);
+  const ids = new Set<string>();
+  for (const row of data ?? []) {
+    const { data: state } = stateSchema.safeParse(row.result);
+    if (!state) continue;
+    for (const id of state.planned ?? []) ids.add(id);
+    for (const { q } of state.answered) ids.add(q);
+    if (state.currentItemId) ids.add(state.currentItemId);
+    if (state.pendingItemId) ids.add(state.pendingItemId);
+  }
+  return ids;
+}
+
+/** Leaves out open-exam items, unless that would make the set shorter than `total`. */
+function avoidOpenExam(pool: PoolItem[], open: Set<string>, total: number): PoolItem[] {
+  const rest = pool.filter((p) => !open.has(p.id));
+  return rest.length >= total ? rest : pool;
 }
 
 async function findSessionAttempt(ctx: AuthedContext, sessionId: string, questionId: string) {
@@ -433,23 +462,28 @@ export async function createSession(
   } else if (input.mode === "practice") {
     const total = input.count ?? PRACTICE_ITEMS;
     const { categoryId, types, show = "all" } = input;
-    const results = await loadLatestResults(ctx.supabase, ctx.user.id);
+    const [results, openItems] = await Promise.all([
+      loadLatestResults(ctx.supabase, ctx.user.id),
+      loadOpenExamItems(ctx),
+    ]);
     const matching = pool.filter(
       (p) =>
         (!categoryId || p.categoryId === categoryId) &&
         (!types || types.includes(p.type)) &&
         (show === "all" || (show === "new" ? !results.has(p.id) : results.get(p.id) === false)),
     );
+    // Filters pick single questions, so a case study can appear in part; its chart is always shown.
     planned = samplePlan(
-      matching,
+      avoidOpenExam(matching, openItems, total),
       new Set(results.keys()),
       categoryId ? { [categoryId]: 1 } : weights,
       total,
     );
   } else if (input.mode === "daily") {
     const total = input.count ?? DAILY_ITEMS;
-    const [seen, mastery] = await Promise.all([
+    const [seen, openItems, mastery] = await Promise.all([
       loadAttemptedIds(ctx),
+      loadOpenExamItems(ctx),
       getCategoryMastery(ctx.supabase, ctx.user.id),
     ]);
     const passing = Number(exam.passing_ability);
@@ -466,7 +500,7 @@ export async function createSession(
     );
     const sum = Object.values(dailyWeights).reduce((a, b) => a + b, 0) || 1;
     for (const k of Object.keys(dailyWeights)) dailyWeights[k] /= sum;
-    planned = samplePlan(pool, seen, dailyWeights, total);
+    planned = samplePlan(avoidOpenExam(pool, openItems, total), seen, dailyWeights, total);
   }
 
   if (planned ? planned.length === 0 : pool.length === 0) {
