@@ -1,36 +1,45 @@
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { Check } from "lucide-react";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { RevealObserver } from "@/components/marketing/reveal-observer";
+import { BankMap } from "@/components/marketing/bank-map";
 import { FaqList, type FaqItem } from "@/components/marketing/faq-list";
-import { FeaturedPlan, PlanRow } from "@/components/billing/plan-card";
+import { CheckoutButton } from "@/components/billing/checkout-button";
 import { PaddleCheckout } from "@/components/billing/paddle-checkout";
+import { LinkButton } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
-import {
-  FREE_MONTHLY_QUESTION_LIMIT as FREE_LIMIT,
-  PLANS,
-  countryFromHeaders,
-  isRegionalCountry,
-  priceFor,
-} from "@/lib/billing/pricing";
+import { getPaidWindow } from "@/lib/billing/access";
+import { FREE_MONTHLY_QUESTION_LIMIT as FREE_LIMIT, FULL_ACCESS } from "@/lib/billing/pricing";
+import { CIVICS_2008, CIVICS_2025, SENIOR_RULES } from "@/lib/exam/civics";
+import { examCount } from "@/lib/exam/exam-sets";
 
 export const metadata: Metadata = {
-  title: "Pricing | StudyOS",
-  description:
-    "Passes for US citizenship test practice, for 30, 90 or 180 days. You pay once and nothing renews.",
+  title: `Full access for $${FULL_ACCESS.usd} | StudyOS`,
+  description: `All ${CIVICS_2025.bank} official questions of the 2025 US citizenship civics test and every practice exam. One payment, no subscription.`,
 };
 
-/**
- * Free and paid unlock the same screens; the only difference is the monthly cap
- * on answered questions.
- */
+const EXAMS = {
+  new: examCount(CIVICS_2025, "standard"),
+  old: examCount(CIVICS_2008, "standard"),
+  senior: examCount(CIVICS_2025, "senior"),
+};
+
+const INCLUDED = [
+  `All ${CIVICS_2025.bank} official questions of the 2025 test`,
+  `All ${CIVICS_2008.bank} questions of the 2008 test, if you filed earlier`,
+  `${EXAMS.new} full practice exams, or ${EXAMS.old} for the 2008 test`,
+  "Results by section and topic, weakest first",
+  "Unlimited practice and mistake review",
+  "Daily study plan and readiness score",
+];
+
 const COMPARISON: { label: string; free: string | boolean; paid: string | boolean }[] = [
-  { label: "Answered questions", free: `${FREE_LIMIT} per month`, paid: "Unlimited" },
-  { label: "Official 2025 and 2008 question lists", free: true, paid: true },
-  { label: "Practice exams with results by topic", free: "2 or 3 per month", paid: true },
+  { label: "Answered questions", free: `${FREE_LIMIT} a month`, paid: "Unlimited" },
+  { label: "Practice exams with results by topic", free: "2 to 5 a month", paid: "All, as often as you like" },
   { label: "Daily study plan", free: true, paid: true },
   { label: "Readiness score", free: true, paid: true },
   { label: "Mistake review", free: true, paid: true },
@@ -39,31 +48,23 @@ const COMPARISON: { label: string; free: string | boolean; paid: string | boolea
 const FAQ: FaqItem[] = [
   {
     q: "Is this a subscription?",
-    a: "No. Every pass is a single one-time payment. It never auto-renews and we never charge your card again unless you choose to buy another pass.",
+    a: `No. You pay $${FULL_ACCESS.usd} once. Nothing renews, and your access has no end date.`,
   },
   {
-    q: "Which pass should I choose?",
-    a: "Pick the one that reaches your interview. If you have an appointment within a month, the 30-day pass is enough. If you have just filed and don't have a date yet, a longer pass gives you more room.",
+    q: "Which test do I get, 2025 or 2008?",
+    a: "Both. You tell us when you filed Form N-400 and practice the right one. You can switch at any time.",
   },
   {
-    q: "What happens when my pass ends?",
-    a: "You drop back to the free plan. Your progress, history and readiness data are kept, so if you buy another pass later you pick up right where you left off.",
+    q: "Aren't the official questions free?",
+    a: "Yes, USCIS publishes them for free at uscis.gov. You pay for the practice around them: checked answers, practice exams, results by topic, a daily plan and a review of your mistakes.",
   },
   {
-    q: "Can I extend before my pass runs out?",
-    a: "Yes. You can buy another pass at any time from your billing page to extend your access.",
-  },
-  {
-    q: "Why is my price lower than the standard price?",
-    a: "We offer lower prices in some countries. The price is based on the country you are browsing from.",
+    q: "What do I get without paying?",
+    a: `A free account has every study tool with ${FREE_LIMIT} answered questions a month. At that pace, one round of the 2025 list takes about three months.`,
   },
   {
     q: "What is your refund policy?",
     a: "Refunds are handled under our refund policy.",
-  },
-  {
-    q: "What's the difference between free and a pass?",
-    a: `The question limit. Free accounts can answer ${FREE_LIMIT} questions per month; every pass includes unlimited questions. Everything else is included either way. The official questions themselves are free at uscis.gov.`,
   },
 ];
 
@@ -76,16 +77,20 @@ function Cell({ value }: { value: string | boolean }) {
   return <span>{value}</span>;
 }
 
+/** Whether the visitor already has access that never ends. A failed lookup must not hide the offer. */
+async function hasFullAccess(userId: string): Promise<boolean> {
+  try {
+    const window = await getPaidWindow(await createClient(), userId);
+    return window.isPaid && window.endsAt === null;
+  } catch (err) {
+    console.error("[pricing]", err instanceof Error ? err.message : err);
+    return false;
+  }
+}
+
 export default async function PricingPage() {
-  const country = countryFromHeaders(await headers());
-  const regional = country ? isRegionalCountry(country) : false;
-
   const user = await getSessionUser();
-  const signedIn = Boolean(user);
-
-  const priced = PLANS.map((plan) => ({ plan, ...priceFor(plan.id, country) }));
-  const featured = priced.find(({ plan }) => plan.highlight);
-  const others = priced.filter((p) => p !== featured);
+  const owned = user ? await hasFullAccess(user.id) : false;
 
   return (
     <div className="public-page flex flex-1 flex-col">
@@ -93,42 +98,81 @@ export default async function PricingPage() {
       <PaddleCheckout />
       <main className="flex-1">
         <section className="page pt-12 pb-16 md:pt-16 md:pb-24">
-          <h1 className="enter text-title-1 text-balance text-foreground">
-            One payment. Study until your interview.
+          <h1 className="enter max-w-3xl text-title-1 text-balance text-foreground">
+            All {CIVICS_2025.bank} official questions, and every practice exam, for ${FULL_ACCESS.usd}
           </h1>
           <p className="enter mt-4 max-w-2xl text-reading text-muted" style={at(90)}>
-            A pass removes the free plan&apos;s limit of {FREE_LIMIT} questions a month. You pay once,
-            and it never renews by itself.
+            Everything the officer can ask on the civics test. You pay once, and nothing renews.
           </p>
 
-          <div className="mt-8 grid items-start gap-8 md:mt-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12">
-            {featured && (
-              <div className="enter" style={at(180)}>
-                <FeaturedPlan {...featured} signedIn={signedIn} />
-              </div>
-            )}
-            <ul className="enter-fade border-b border-border" style={at(420)}>
-              {others.map((p) => (
-                <PlanRow key={p.plan.id} {...p} signedIn={signedIn} />
-              ))}
-            </ul>
+          <div className="mt-8 grid items-start gap-12 md:mt-12 lg:grid-cols-2 lg:gap-16">
+            <div className="enter lg:sticky lg:top-24" style={at(180)}>
+              <Card className="lift sm:p-8">
+                <h2 className="text-title-2 text-foreground">{FULL_ACCESS.name}</h2>
+                {owned ? (
+                  <>
+                    <p className="mt-2 text-body text-muted">You already have it. There is nothing more to pay.</p>
+                    <LinkButton href="/practice-exams" size="lg" className="mt-6 w-full sm:w-auto">
+                      Go to practice exams
+                    </LinkButton>
+                  </>
+                ) : (
+                  <>
+                    <p className="mt-6 font-mono text-metric tabular-nums text-foreground">${FULL_ACCESS.usd}</p>
+                    <p className="mt-2 text-small text-muted">
+                      One payment in US dollars. Taxes may apply at checkout.
+                    </p>
+                    <div className="mt-6">
+                      {user ? (
+                        <CheckoutButton className="w-full sm:w-auto">Get full access</CheckoutButton>
+                      ) : (
+                        <LinkButton href="/sign-up?next=/pricing" size="lg" className="w-full sm:w-auto">
+                          Get full access
+                        </LinkButton>
+                      )}
+                    </div>
+                  </>
+                )}
+                <ul className="mt-8 grid gap-3 border-t border-border pt-6">
+                  {INCLUDED.map((feature, i) => (
+                    <li key={feature} className="flex items-start gap-3 text-body text-foreground">
+                      <Check
+                        className="play-tick mt-0.5 h-5 w-5 shrink-0 text-muted"
+                        style={at(600 + i * 70)}
+                        strokeWidth={1.5}
+                        aria-hidden
+                      />
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            </div>
+
+            <div className="enter-fade" style={at(420)}>
+              <h2 className="text-title-2 text-foreground">What&apos;s inside</h2>
+              <p className="mt-1 mb-4 text-body text-muted">
+                The 2025 list. Every square is one official question.
+              </p>
+              <BankMap test={CIVICS_2025}>
+                <section aria-label="Practice exams" className="border-y border-border py-6">
+                  <h3 className="text-title-3 text-foreground">Practice exams</h3>
+                  <p className="mt-2 text-body text-muted">
+                    {EXAMS.new} full exams with {CIVICS_2025.asked} questions each, scored by section and topic. {EXAMS.senior}{" "}
+                    shorter ones with {SENIOR_RULES.asked} for people 65 or older who have been permanent residents for
+                    20 years.
+                  </p>
+                </section>
+              </BankMap>
+            </div>
           </div>
-
-          <p className="mt-6 max-w-prose text-small text-muted">
-            Prices are in US dollars. Taxes may apply at checkout.
-            {regional &&
-              " You are seeing the regional price for the country you are browsing from."}
-          </p>
         </section>
 
-        <section
-          aria-labelledby="compare-title"
-          className="border-t border-border bg-surface py-16 md:py-24"
-        >
+        <section aria-labelledby="compare-title" className="border-t border-border bg-surface py-16 md:py-24">
           <div className="page grid gap-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-16">
             <div data-reveal="heading">
               <h2 id="compare-title" className="text-title-1 text-foreground">
-                Free or a pass
+                Free or full access
               </h2>
             </div>
             <table className="w-full text-body">
@@ -140,8 +184,8 @@ export default async function PricingPage() {
                   <th scope="col" className="w-24 pb-3 pl-4 font-normal sm:w-36">
                     Free
                   </th>
-                  <th scope="col" className="w-24 pb-3 pl-4 font-normal sm:w-36">
-                    Any pass
+                  <th scope="col" className="w-28 pb-3 pl-4 font-normal sm:w-40">
+                    Full access
                   </th>
                 </tr>
               </thead>
@@ -164,10 +208,7 @@ export default async function PricingPage() {
           </div>
         </section>
 
-        <section
-          aria-labelledby="pricing-faq-title"
-          className="border-t border-border py-16 md:py-24"
-        >
+        <section aria-labelledby="pricing-faq-title" className="border-t border-border py-16 md:py-24">
           <div className="page grid gap-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-16">
             <div data-reveal="heading" className="self-start lg:sticky lg:top-24">
               <h2 id="pricing-faq-title" className="text-title-1 text-foreground">

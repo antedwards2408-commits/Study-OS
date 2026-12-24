@@ -45,7 +45,7 @@ export default async function SettingsPage() {
       <Section title="Account">
         <RowList>
           <RowLink href="/exam#plan-settings" title="Test version, interview date and study time" meta="On your Exam prep page" />
-          <RowLink href="/billing" title="Billing" meta="Your plan and passes" />
+          <RowLink href="/billing" title="Billing" meta="Your plan" />
           <li className="flex min-h-14 items-center justify-between gap-4 py-3">
             <div>
               <p className="text-body font-medium text-foreground">Sign out</p>

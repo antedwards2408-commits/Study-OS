@@ -42,14 +42,14 @@ export default async function DiagnosticIntroPage() {
             {left === 0
               ? "You've used your free questions for this month."
               : `You have ${left} free ${left === 1 ? "question" : "questions"} left this month, so you won't be able to finish on the free plan.`}{" "}
-            You can continue with a pass, or when your free questions reset next month.
+            You can continue with full access, or when your free questions reset next month.
           </p>
         ) : undefined
       }
       actions={
         <>
           {left === 0 ? (
-            <LinkButton href="/pricing">See passes</LinkButton>
+            <LinkButton href="/pricing">Get full access</LinkButton>
           ) : (
             <StartSessionButton mode="diagnostic">Start diagnostic</StartSessionButton>
           )}

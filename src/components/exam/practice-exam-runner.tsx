@@ -308,7 +308,7 @@ export function PracticeExamRunner({ exam }: { exam: OpenPracticeExam }) {
                   </p>
                   {error.needsPass && (
                     <LinkButton href="/pricing" variant="secondary" size="sm">
-                      See passes
+                      Get full access
                     </LinkButton>
                   )}
                 </div>

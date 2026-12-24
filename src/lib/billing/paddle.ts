@@ -1,12 +1,9 @@
 import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { PAID_PLAN_IDS, type PaidPlanId } from "./pricing";
 
 // Minimal Paddle Billing (v1 API) helpers over plain fetch.
 // Docs: https://developer.paddle.com/api-reference/overview
-
-export type PriceTier = "standard" | "regional";
 
 export function paddleApiBase(): string {
   return process.env.PADDLE_ENV === "production"
@@ -14,24 +11,10 @@ export function paddleApiBase(): string {
     : "https://sandbox-api.paddle.com";
 }
 
-/** Env var holding the Paddle price id, e.g. PADDLE_PRICE_PASS_90_REGIONAL. */
-export function priceEnvName(plan: PaidPlanId, tier: PriceTier): string {
-  return `PADDLE_PRICE_${plan.toUpperCase()}_${tier.toUpperCase()}`;
-}
+/** Env var holding the Paddle price id of full access (one-time, FULL_ACCESS.usd). */
+export const PRICE_ENV = "PADDLE_PRICE_FULL_ACCESS";
 
-export function priceIdFor(plan: PaidPlanId, tier: PriceTier): string | null {
-  return process.env[priceEnvName(plan, tier)]?.trim() || null;
-}
-
-/** Reverse lookup: which plan/tier a Paddle price id was configured for. */
-export function planForPriceId(priceId: string): { plan: PaidPlanId; tier: PriceTier } | null {
-  for (const plan of PAID_PLAN_IDS) {
-    for (const tier of ["standard", "regional"] as const) {
-      if (priceIdFor(plan, tier) === priceId) return { plan, tier };
-    }
-  }
-  return null;
-}
+export const fullAccessPriceId = (): string | null => process.env[PRICE_ENV]?.trim() || null;
 
 export class PaddleError extends Error {
   readonly status: number;

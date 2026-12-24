@@ -11,6 +11,7 @@ const PUBLIC_PATHS = [
   "/reset-password",
   "/auth/callback",
   "/pricing",
+  "/try",
   "/billing/success",
   // Paddle calls this without a session; the route verifies its own signature.
   "/api/billing/webhook",

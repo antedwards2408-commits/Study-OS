@@ -14,12 +14,12 @@ export function FinalCta() {
           <SectionHeading
             id="waitlist-title"
             title="Your interview deserves a plan, not a guess."
-            description="Start the free diagnostic today, or leave your email and we'll write when there is news."
+            description="Try five questions today, or leave your email and we'll write when there is news."
           />
           <p data-reveal="fade" className="mt-6 text-body text-muted">
             Ready now?{" "}
-            <Link href="/sign-up" className="link-draw text-brand-text">
-              Create a free account
+            <Link href="/try" className="link-draw text-brand-text">
+              Start the free diagnostic
             </Link>
           </p>
         </div>

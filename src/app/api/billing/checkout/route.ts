@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { countryFromHeaders, isPaidPlanId, priceFor } from "@/lib/billing/pricing";
-import { PaddleError, paddleFetch, priceEnvName, priceIdFor } from "@/lib/billing/paddle";
+import { getPaidWindow } from "@/lib/billing/access";
+import { PRICE_ENV, PaddleError, fullAccessPriceId, paddleFetch } from "@/lib/billing/paddle";
 
-// POST /api/billing/checkout  body: { plan: "pass_30" | "pass_90" | "pass_180" }
+// POST /api/billing/checkout (no body: there is one thing to buy)
 // → 200 { url } (Paddle hosted checkout for a new transaction)
-// Price tier (standard/regional) comes from the visitor's IP country; the webhook
-// re-checks it against the billing country before granting access.
+// → 409 already_paid when the learner has full access already
 
 function fail(error: string, status: number) {
   return NextResponse.json({ error }, { status });
@@ -14,7 +13,7 @@ function fail(error: string, status: number) {
 
 type PaddleTransaction = { data: { id: string; checkout?: { url?: string | null } | null } };
 
-export async function POST(request: Request) {
+export async function POST() {
   if (!process.env.PADDLE_API_KEY) return fail("billing_not_configured", 503);
 
   const supabase = await createClient();
@@ -23,21 +22,19 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser();
   if (!user) return fail("unauthorized", 401);
 
-  let body: { plan?: unknown };
-  try {
-    body = (await request.json()) as { plan?: unknown };
-  } catch {
-    return fail("invalid_json", 400);
-  }
-  const plan = body?.plan;
-  if (!isPaidPlanId(plan)) return fail("invalid_plan", 400);
-
-  const { regional } = priceFor(plan, countryFromHeaders(request.headers));
-  const tier = regional ? "regional" : "standard";
-  const priceId = priceIdFor(plan, tier);
+  const priceId = fullAccessPriceId();
   if (!priceId) {
-    console.error(`[billing/checkout] ${priceEnvName(plan, tier)} is not set`);
+    console.error(`[billing/checkout] ${PRICE_ENV} is not set`);
     return fail("billing_not_configured", 503);
+  }
+
+  // Paying twice for something without an end date helps nobody.
+  try {
+    const window = await getPaidWindow(supabase, user.id);
+    if (window.isPaid && window.endsAt === null) return fail("already_paid", 409);
+  } catch (err) {
+    console.error("[billing/checkout]", err instanceof Error ? err.message : err);
+    return fail("checkout_failed", 502);
   }
 
   const checkoutUrl = process.env.PADDLE_CHECKOUT_URL?.trim();
@@ -46,7 +43,7 @@ export async function POST(request: Request) {
       method: "POST",
       body: {
         items: [{ price_id: priceId, quantity: 1 }],
-        custom_data: { userId: user.id, plan },
+        custom_data: { userId: user.id },
         ...(checkoutUrl ? { checkout: { url: checkoutUrl } } : {}),
       },
     });

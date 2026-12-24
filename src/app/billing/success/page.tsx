@@ -3,12 +3,12 @@ import type { ReactNode } from "react";
 import { BrandBar } from "@/components/auth/auth-shell";
 import { LinkButton } from "@/components/ui/button";
 import { CheckAgainButton } from "@/components/billing/check-again-button";
-import { daysLeft, planName } from "@/components/billing/plan-label";
+import { daysLeft } from "@/components/billing/plan-label";
 import { createClient } from "@/lib/supabase/server";
 import { getAccess } from "@/lib/billing/access";
 
 export const metadata: Metadata = {
-  title: "Your pass - StudyOS",
+  title: "Full access - StudyOS",
   robots: { index: false },
 };
 
@@ -19,7 +19,7 @@ export default async function CheckoutSuccessPage() {
   if (!auth.user) {
     return (
       <Shell
-        title="Sign in to see your pass"
+        title="Sign in to see your access"
         actions={<LinkButton href="/sign-in?next=/billing/success">Sign in</LinkButton>}
       >
         Use the account you bought it with.
@@ -51,7 +51,7 @@ export default async function CheckoutSuccessPage() {
 
   return (
     <Shell
-      title="Your pass is active"
+      title="You have full access"
       actions={
         <>
           <LinkButton href="/exam">Start studying</LinkButton>
@@ -61,9 +61,9 @@ export default async function CheckoutSuccessPage() {
         </>
       }
     >
-      {planName(access.plan)}
-      {days !== null && `, ${days} ${days === 1 ? "day" : "days"} left`}. Questions are now unlimited, and it
-      won&apos;t renew by itself. Your receipt comes by email.
+      Every question and every practice exam is open
+      {days !== null && ` for ${days} ${days === 1 ? "day" : "days"}`}. You won&apos;t be charged again. Your
+      receipt comes by email.
     </Shell>
   );
 }

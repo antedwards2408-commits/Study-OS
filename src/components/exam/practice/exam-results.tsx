@@ -28,10 +28,18 @@ const FILTERS = [
 ] as const;
 type Filter = (typeof FILTERS)[number]["id"];
 
-/** Every question of a finished practice exam with the learner's and the official answers. */
-export function ExamAnswers({ sessionId, items }: { sessionId: string; items: ExamAnswerView[] }) {
-  const router = useRouter();
-  const [filter, setFilter] = useState<Filter>(items.some((i) => !i.correct) ? "wrong" : "all");
+/** Every question of a finished exam with the learner's and the official answers. */
+export function ExamAnswers({
+  items,
+  startWith,
+  onAccept,
+}: {
+  items: ExamAnswerView[];
+  /** Mistakes first, unless something else is asked for. */
+  startWith?: Filter;
+  onAccept: (questionId: string) => Promise<void>;
+}) {
+  const [filter, setFilter] = useState<Filter>(startWith ?? (items.some((i) => !i.correct) ? "wrong" : "all"));
   const shown = items
     .map((item, i) => ({ ...item, number: i + 1 }))
     .filter((i) => filter === "all" || (filter === "wrong" ? !i.correct : i.marked));
@@ -84,7 +92,7 @@ export function ExamAnswers({ sessionId, items }: { sessionId: string; items: Ex
                         ) : (
                           <X className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden />
                         )}
-                        {item.correct ? "Correct" : blank ? "Not answered" : "Incorrect"}
+                        <span className="shrink-0">{item.correct ? "Correct" : blank ? "Not answered" : "Incorrect"}</span>
                         <span className="ml-1 text-muted">{item.topic}</span>
                       </span>
                     </span>
@@ -110,14 +118,7 @@ export function ExamAnswers({ sessionId, items }: { sessionId: string; items: Ex
                         <p className="mt-1 max-w-[68ch] whitespace-pre-line text-body text-foreground">{item.explanation}</p>
                       </div>
                     )}
-                    {!item.correct && !blank && (
-                      <AcceptAnswer
-                        onAccept={async () => {
-                          await postAccept(sessionId, item.questionId);
-                          router.refresh();
-                        }}
-                      />
-                    )}
+                    {!item.correct && !blank && <AcceptAnswer onAccept={() => onAccept(item.questionId)} />}
                   </div>
                 </details>
               </li>
@@ -126,5 +127,19 @@ export function ExamAnswers({ sessionId, items }: { sessionId: string; items: Ex
         </ul>
       )}
     </div>
+  );
+}
+
+/** The answers of a stored practice exam: accepting one is saved and the scores are loaded again. */
+export function SavedExamAnswers({ sessionId, items }: { sessionId: string; items: ExamAnswerView[] }) {
+  const router = useRouter();
+  return (
+    <ExamAnswers
+      items={items}
+      onAccept={async (questionId) => {
+        await postAccept(sessionId, questionId);
+        router.refresh();
+      }}
+    />
   );
 }

@@ -3,7 +3,7 @@ import { SectionHeading } from "./section-heading";
 const STEPS = [
   {
     title: "Take a short diagnostic",
-    body: "20 official questions across every topic show where you stand today.",
+    body: "Try five official questions right now, without an account. With one, 20 questions across every topic show where you stand.",
   },
   {
     title: "Follow your daily plan",
