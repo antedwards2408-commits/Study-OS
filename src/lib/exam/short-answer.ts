@@ -53,7 +53,7 @@ const withoutOrNot = (text: string) => text.replace(/\bor not\b.*/i, "");
 const UNITS = new Set(["year", "amendment", "age", "older"]);
 
 /** "twenty seven" → 27, "nineteen twenty" → 1920; other words pass through. */
-function joinNumbers(words: string[]): string[] {
+export function joinNumbers(words: string[]): string[] {
   const out: string[] = [];
   let value: number | null = null;
   const flush = () => {
@@ -122,7 +122,7 @@ function words(text: string): string[] {
 }
 
 /** Edits needed to turn one word into another, counting no further than `max`. */
-function closeTo(a: string, b: string, max: number): boolean {
+export function closeTo(a: string, b: string, max: number): boolean {
   if (Math.abs(a.length - b.length) > max) return false;
   let row = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {

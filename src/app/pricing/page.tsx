@@ -15,11 +15,13 @@ import { getSessionUser } from "@/lib/supabase/session-user";
 import { getPaidWindow } from "@/lib/billing/access";
 import { FREE_MONTHLY_QUESTION_LIMIT as FREE_LIMIT, FULL_ACCESS } from "@/lib/billing/pricing";
 import { CIVICS_2008, CIVICS_2025, SENIOR_RULES } from "@/lib/exam/civics";
+import { DAILY_AI_LIMIT, FREE_DAILY_AI_LIMIT } from "@/lib/ai/limit";
+import { FREE_SENTENCES, READING, WRITING } from "@/lib/exam/english-test";
 import { examCount } from "@/lib/exam/exam-sets";
 
 export const metadata: Metadata = {
   title: `Full access for $${FULL_ACCESS.usd} | StudyOS`,
-  description: `All ${CIVICS_2025.bank} official questions of the 2025 US citizenship civics test and every practice exam. One payment, no subscription.`,
+  description: `All ${CIVICS_2025.bank} official questions of the 2025 US citizenship civics test and every practice exam and mock interviews. One payment, no subscription.`,
 };
 
 const EXAMS = {
@@ -29,17 +31,24 @@ const EXAMS = {
 };
 
 const INCLUDED = [
+  "Mock interviews with an AI officer, scored in all four parts",
+  "A tutor that knows your weak topics and missed questions",
   `All ${CIVICS_2025.bank} official questions of the 2025 test`,
   `All ${CIVICS_2008.bank} questions of the 2008 test, if you filed earlier`,
   `${EXAMS.new} full practice exams, or ${EXAMS.old} for the 2008 test`,
   "Results by section and topic, weakest first",
+  `All ${READING.length + WRITING.length} reading and writing sentences`,
   "Unlimited practice and mistake review",
-  "Daily study plan and readiness score",
 ];
 
 const COMPARISON: { label: string; free: string | boolean; paid: string | boolean }[] = [
   { label: "Answered questions", free: `${FREE_LIMIT} a month`, paid: "Unlimited" },
   { label: "Practice exams with results by topic", free: "One short exam a month", paid: "All, as often as you like" },
+  { label: "Mock interview with an AI officer", free: "See how it works", paid: true },
+  { label: "Civics tutor", free: `${FREE_DAILY_AI_LIMIT} messages a day`, paid: `Knows your results, ${DAILY_AI_LIMIT} a day` },
+  { label: "Reading and writing practice", free: `${FREE_SENTENCES} sentences each`, paid: "All sentences" },
+  { label: "Answers for your state", free: true, paid: true },
+  { label: "Official Spanish text", free: true, paid: true },
   { label: "Daily study plan", free: true, paid: true },
   { label: "Readiness score", free: true, paid: true },
   { label: "Mistake review", free: true, paid: true },
@@ -56,11 +65,19 @@ const FAQ: FaqItem[] = [
   },
   {
     q: "Aren't the official questions free?",
-    a: "Yes, USCIS publishes them for free at uscis.gov. You pay for the practice around them: checked answers, practice exams, results by topic, a daily plan and a review of your mistakes.",
+    a: "Yes, USCIS publishes them for free at uscis.gov. You pay for the practice around them: checked answers, mock interviews, practice exams, a tutor that knows your results, a daily plan and a review of your mistakes.",
   },
   {
     q: "What do I get without paying?",
     a: `A free account has every study tool with ${FREE_LIMIT} answered questions a month. At that pace, one round of the 2025 list takes more than a year. The full practice exams of the 2025 test need full access, because each has ${CIVICS_2025.asked} questions.`,
+  },
+  {
+    q: "Is the mock interview like the real one?",
+    a: "It has the same parts in the same order: the oath, questions about you and your Form N-400, then civics, reading and writing with the official pass marks. The officer is a computer voice, not USCIS. A real officer picks their own questions and can ask more about your case.",
+  },
+  {
+    q: "Is everything in Spanish too?",
+    a: `USCIS has official Spanish text for all ${CIVICS_2008.bank} questions of the 2008 test. For the 2025 test it has none, so we show it only where a question is the same on both lists, about a third of them. The tutor can explain every question in Spanish.`,
   },
   {
     q: "What is your refund policy?",
@@ -102,7 +119,7 @@ export default async function PricingPage() {
             All {CIVICS_2025.bank} official questions, and every practice exam, for ${FULL_ACCESS.usd}
           </h1>
           <p className="enter mt-4 max-w-2xl text-reading text-muted" style={at(90)}>
-            Everything the officer can ask on the civics test. You pay once, and nothing renews.
+            Everything the officer can ask on the civics test, plus mock interviews to practice the whole appointment. You pay once, and nothing renews.
           </p>
 
           <div className="mt-8 grid items-start gap-12 md:mt-12 lg:grid-cols-2 lg:gap-16">

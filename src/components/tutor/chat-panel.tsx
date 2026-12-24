@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import Link from "next/link";
 import { ArrowUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { sendChatMessage } from "@/lib/actions/chat";
@@ -12,11 +13,21 @@ export interface ChatPanelMessage {
 }
 
 /** Conversation with the civics tutor. Fills its parent's height. */
-export function ChatPanel({ initialMessages }: { initialMessages: ChatPanelMessage[] }) {
+export function ChatPanel({
+  initialMessages,
+  suggestions,
+  plan,
+}: {
+  initialMessages: ChatPanelMessage[];
+  /** One-tap questions. */
+  suggestions: readonly string[];
+  /** What the learner's plan gives them, in one line. */
+  plan: React.ReactNode;
+}) {
   const [messages, setMessages] = useState<ChatPanelMessage[]>(initialMessages);
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; upgrade: boolean } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -29,23 +40,24 @@ export function ChatPanel({ initialMessages }: { initialMessages: ChatPanelMessa
     box.scrollTop = last.dataset.message === "assistant" ? last.offsetTop - 16 : box.scrollHeight;
   }, [messages, pending]);
 
-  async function send() {
-    const question = input.trim();
+  async function send(text = input) {
+    const question = text.trim();
     if (!question || pending) return;
 
-    setInput("");
+    if (text === input) setInput("");
     setError(null);
     setMessages((prev) => [...prev, { role: "user", content: question }]);
     setPending(true);
 
     const result = await sendChatMessage(question).catch(() => ({
       error: "We couldn't reach the tutor. Check your connection.",
+      upgrade: false,
     }));
     setPending(false);
 
     if ("error" in result) {
       // Nothing was saved, so put the question back to send again.
-      setError(result.error);
+      setError({ message: result.error, upgrade: result.upgrade ?? false });
       setMessages((prev) => prev.slice(0, -1));
       setInput((typed) => typed || question);
       return;
@@ -100,11 +112,37 @@ export function ChatPanel({ initialMessages }: { initialMessages: ChatPanelMessa
         ))}
 
         {pending && <p className="text-body text-muted">Thinking…</p>}
+        {messages.at(-1)?.role !== "user" && !pending && (
+          <ul className="flex flex-wrap gap-2" aria-label="Suggestions">
+            {suggestions.map((s) => (
+              <li key={s}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    inputRef.current?.focus({ preventScroll: true });
+                    void send(s);
+                  }}
+                  className="press min-h-11 rounded-full border border-border-control px-4 py-2 text-left text-small text-foreground hover:bg-fill"
+                >
+                  {s}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {error && (
         <p role="alert" className="pb-3 text-small text-danger">
-          {error}
+          {error.message}
+          {error.upgrade && (
+            <>
+              {" "}
+              <Link href="/pricing" className="text-brand-text underline underline-offset-4">
+                Get full access
+              </Link>
+            </>
+          )}
         </p>
       )}
 
@@ -133,7 +171,7 @@ export function ChatPanel({ initialMessages }: { initialMessages: ChatPanelMessa
         </button>
       </form>
       <p className="mt-2 text-caption font-normal text-muted">
-        The tutor is AI and can be wrong. Check answers against the official list at uscis.gov. It does
+        {plan} The tutor is AI and can be wrong. Check answers against the official list at uscis.gov. It does
         not give legal advice.
       </p>
     </section>

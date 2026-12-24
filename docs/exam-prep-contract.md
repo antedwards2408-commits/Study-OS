@@ -174,6 +174,12 @@ PK `(org_id, user_id)`. `role org_role ['member']`, `created_at`. Members can re
 ### staff_roles — `StaffRoleRow` (user can read own row; write: service role)
 PK `user_id`. `role staff_role`, `created_at`. Presence of a row = content staff.
 
+### learner_settings (migration 0010; own row)
+`home_state` (two letters), `language` (`en`/`es`, extra help only), `email_reminders`, `last_reminder_on` (server only).
+
+### mock_interviews (migration 0010; own: select only; write: service role)
+`scores` is `InterviewScores` (`src/lib/interview/scores.ts`), `session_id` the practice session with the civics answers. See `docs/interview-and-help.md`.
+
 ### waitlist — `WaitlistRow` (insert: anon + authenticated; **no select**)
 `id`, `email text unique` (must be lower case; CHECK), `country_code null`, `exam_date date null`, `source text null`, `created_at`.
 Because there is no SELECT policy, never chain `.select()` after the insert (RETURNING is denied). Use `insertWaitlist`.

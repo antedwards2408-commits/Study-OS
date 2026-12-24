@@ -32,9 +32,21 @@ const canSpeak = () => "speechSynthesis" in window;
 const canListen = () => recognitionClass() !== undefined;
 
 export const useCanDictate = () => useSupported(canListen);
+export const useCanSpeak = () => useSupported(canSpeak);
+
+/** Says something out loud, after stopping what was being said. Does nothing without a voice. */
+export function speak(text: string, { rate = 0.9, onEnd }: { rate?: number; onEnd?: () => void } = {}) {
+  if (!canSpeak()) return;
+  window.speechSynthesis.cancel();
+  const speech = new SpeechSynthesisUtterance(text);
+  speech.lang = "en-US";
+  speech.rate = rate;
+  speech.onend = speech.onerror = () => onEnd?.();
+  window.speechSynthesis.speak(speech);
+}
 
 /** Reads a question aloud. */
-export function HearButton({ text }: { text: string }) {
+export function HearButton({ text, label = "Hear the question", rate }: { text: string; label?: string; rate?: number }) {
   const supported = useSupported(canSpeak);
   const [speaking, setSpeaking] = useState(false);
 
@@ -44,17 +56,13 @@ export function HearButton({ text }: { text: string }) {
   if (!supported) return null;
 
   function toggle() {
-    window.speechSynthesis.cancel();
     if (speaking) {
+      window.speechSynthesis.cancel();
       setSpeaking(false);
       return;
     }
-    const speech = new SpeechSynthesisUtterance(text);
-    speech.lang = "en-US";
-    speech.rate = 0.9;
-    speech.onend = speech.onerror = () => setSpeaking(false);
     setSpeaking(true);
-    window.speechSynthesis.speak(speech);
+    speak(text, { rate, onEnd: () => setSpeaking(false) });
   }
 
   return (
@@ -64,7 +72,7 @@ export function HearButton({ text }: { text: string }) {
       ) : (
         <Volume2 className="h-5 w-5" strokeWidth={1.5} aria-hidden />
       )}
-      {speaking ? "Stop" : "Hear the question"}
+      {speaking ? "Stop" : label}
     </Button>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { DictateButton, HearButton, useCanDictate } from "@/components/exam/speech";
+import { SpanishHelp } from "@/components/exam/help-language";
 import { AcceptAnswer } from "@/components/exam/accept-answer";
 import { inputBorder, inputClass } from "@/components/ui/field";
 import { isBlank } from "@/lib/exam/short-answer";
@@ -32,7 +33,10 @@ export function ShortAnswerItem({ question, value, onChange, disabled, reveal }:
           stem={question.stem}
           instruction={need > 1 ? `Give ${COUNT_WORDS[need]} different answers.` : undefined}
         />
-        <HearButton text={question.stem} />
+        <div className="flex flex-wrap gap-x-6">
+          <HearButton text={question.stem} />
+          <SpanishHelp questionId={question.id} part="question" />
+        </div>
       </div>
 
       <div role="group" aria-labelledby={stemId} className="flex flex-col gap-3">
@@ -106,6 +110,7 @@ function Result({ question, reveal, value }: Pick<ShortAnswerItemProps, "questio
       rationale={reveal.rationale}
     >
       <OfficialAnswers accepted={accepted} note={note} need={question.options.need} />
+      <SpanishHelp questionId={question.id} part="answers" />
       {!score.correct && !blank && reveal.onAccept && (
         <AcceptAnswer selfCheck={selfCheck} onAccept={reveal.onAccept} />
       )}

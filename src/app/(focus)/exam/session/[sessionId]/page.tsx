@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
 import { trustedClient } from "@/lib/supabase/admin";
+import { EnglishOnly } from "@/components/exam/help-language";
 import { PracticeExamRunner } from "@/components/exam/practice-exam-runner";
 import { SessionRunner } from "@/components/exam/session-runner";
 import { testByExamId } from "@/lib/exam/civics";
@@ -31,7 +32,11 @@ export default async function ExamSessionPage({
 
   if (session.mode === "simulation") {
     const exam = await getOpenPracticeExam({ supabase, trusted: trustedClient(supabase), user }, test, session.id);
-    return <PracticeExamRunner exam={exam} />;
+    return (
+      <EnglishOnly>
+        <PracticeExamRunner exam={exam} />
+      </EnglishOnly>
+    );
   }
 
   return (

@@ -131,6 +131,8 @@ export default async function ExamHomePage() {
 
   const checks = [
     { href: "/practice-exams", label: "Practice exams", count: 0 },
+    { href: "/interview", label: "Mock interview", count: 0 },
+    { href: "/english", label: "Reading and writing", count: 0 },
     { href: "/exam/diagnostic", label: "Diagnostic", count: 0 },
     { href: "/exam/review", label: "Mistake review", count: dueReviewCount },
   ];

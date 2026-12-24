@@ -6,12 +6,20 @@ const REASONS = [
     body: "Every question and answer comes from the lists USCIS publishes. We don't write our own, and we don't add made-up answer choices.",
   },
   {
-    title: "Practice out loud",
-    body: "Hear each question and say your answer, the way the test works. Typing is fine too.",
+    title: "Practice out loud, with an officer",
+    body: "Hear each question and say your answer, the way the test works. In the mock interview an AI officer repeats and explains when you ask.",
   },
   {
     title: "The right test for your filing date",
     body: "Applications filed on or after October 20, 2025 use the 2025 test. Earlier ones use the 2008 test. Tell us when you filed and you practice the right one.",
+  },
+  {
+    title: "Your state's answers",
+    body: "Pick your state and see its governor, senators and capital, looked up every day from official lists.",
+  },
+  {
+    title: "Help in Spanish",
+    body: "Turn on the official USCIS Spanish text where there is one, and a tutor that explains in Spanish. The test itself stays in English.",
   },
   {
     title: "Short sessions on your phone",

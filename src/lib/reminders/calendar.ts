@@ -1,0 +1,76 @@
+// A calendar file with a study slot every day and the interview. Works in every calendar app,
+// without email and without an account anywhere else.
+
+const DAY_MS = 86_400_000;
+/** Without an interview date the study slots go on for this long. */
+const OPEN_ENDED_DAYS = 60;
+/** 6 pm where the person is: the time has no zone on purpose. */
+const STUDY_TIME = "180000";
+
+const compact = (date: string) => date.replaceAll("-", "");
+const escape = (text: string) => text.replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\n/g, "\\n");
+const addDays = (date: string, days: number) =>
+  new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
+
+/** Lines may be 75 bytes long at most; the rest goes on the next line after a space. */
+const fold = (line: string) => line.replace(/.{70}(?=.)/g, "$&\r\n ");
+
+export function studyCalendar(o: {
+  userId: string;
+  /** Today where the learner is, yyyy-mm-dd. */
+  today: string;
+  examDate: string | null;
+  minutes: number;
+  url: string;
+  now: Date;
+}): string {
+  const stamp = o.now.toISOString().replace(/[-:]|\.\d+/g, "");
+  const upcoming = o.examDate !== null && o.examDate >= o.today;
+  // The last slot is the day before the interview.
+  const days = upcoming ? Math.round((Date.parse(o.examDate!) - Date.parse(o.today)) / DAY_MS) : OPEN_ENDED_DAYS;
+  const study =
+    days > 0
+      ? [
+          "BEGIN:VEVENT",
+          `UID:study-${o.userId}@studyos`,
+          `DTSTAMP:${stamp}`,
+          `DTSTART:${compact(o.today)}T${STUDY_TIME}`,
+          `DURATION:PT${o.minutes}M`,
+          `RRULE:FREQ=DAILY;COUNT=${days}`,
+          `SUMMARY:${escape(`Study civics, ${o.minutes} minutes`)}`,
+          `DESCRIPTION:${escape(`Today's plan: ${o.url}/exam`)}`,
+          `URL:${o.url}/exam`,
+          "BEGIN:VALARM",
+          "ACTION:DISPLAY",
+          "DESCRIPTION:Study civics",
+          "TRIGGER:PT0S",
+          "END:VALARM",
+          "END:VEVENT",
+        ]
+      : [];
+  const interview = upcoming
+    ? [
+        "BEGIN:VEVENT",
+        `UID:interview-${o.userId}@studyos`,
+        `DTSTAMP:${stamp}`,
+        `DTSTART;VALUE=DATE:${compact(o.examDate!)}`,
+        `DTEND;VALUE=DATE:${compact(addDays(o.examDate!, 1))}`,
+        "SUMMARY:Citizenship interview",
+        `DESCRIPTION:${escape("Check the time and address on your appointment notice from USCIS.")}`,
+        "END:VEVENT",
+      ]
+    : [];
+  return [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    `PRODID:-//StudyOS//Study plan//EN`,
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    ...study,
+    ...interview,
+    "END:VCALENDAR",
+    "",
+  ]
+    .map(fold)
+    .join("\r\n");
+}

@@ -15,6 +15,11 @@ const PUBLIC_PATHS = [
   "/billing/success",
   // Paddle calls this without a session; the route verifies its own signature.
   "/api/billing/webhook",
+  // Vercel's daily call; the route checks the cron secret.
+  "/api/cron/reminders",
+  // From reminder emails; the link itself is signed.
+  "/unsubscribe",
+  "/api/unsubscribe",
 ];
 
 export async function proxy(request: NextRequest) {

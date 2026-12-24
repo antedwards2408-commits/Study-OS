@@ -6,6 +6,7 @@ import { getSessionUser } from "@/lib/supabase/session-user";
 import { getActiveTest, getWithheldQuestionIds } from "@/lib/exam/queries";
 import { parseCaseScenario, safeParseQuestion } from "@/lib/exam/schemas";
 import { questionRange, topicById, type CivicsTest } from "@/lib/exam/civics";
+import { withLocalAnswer } from "@/lib/exam/local-answers";
 import type { CaseScenario, QuestionResponse, QuestionRow } from "@/types/exam";
 import { ReviewSession, type ReviewItem } from "@/components/exam/review/review-session";
 
@@ -153,7 +154,7 @@ export default async function ExamReviewPage({
   for (const e of entries) {
     const parsed = questionById.get(e.questionId);
     if (!parsed?.ok) continue; // retired / invalid questions are skipped
-    const q = parsed.question;
+    const q = await withLocalAnswer(parsed.question);
     items.push({
       question: q,
       lastResponse: e.response && e.response.type === q.type ? e.response : null,
