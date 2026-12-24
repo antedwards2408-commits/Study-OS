@@ -17,6 +17,8 @@ Two kinds. Both are in Settings.
 | `REMINDER_FROM_EMAIL` | `StudyOS <hello@your-domain.com>` |
 | `CRON_SECRET` | any long random text |
 
+   Links in the emails use the production domain Vercel knows. Set `SITE_URL` (for example `https://your-domain.com`) to use another one.
+
 4. Redeploy. The switch appears in Settings. Vercel calls `/api/cron/reminders` every day at 15:00 UTC (`vercel.json`).
 
 `SUPABASE_SERVICE_ROLE_KEY` must be set too. Changing `CRON_SECRET` breaks the unsubscribe links in old emails.

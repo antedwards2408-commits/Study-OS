@@ -7,8 +7,10 @@ import { trustedClient } from "@/lib/supabase/admin";
 import { getPaidWindow } from "@/lib/billing/access";
 import { officerReply, type OfficerReply } from "@/lib/ai/officer";
 import { takeAiUse } from "@/lib/ai/limit";
+import { loadQuestions } from "@/lib/exam/practice-exams";
 import { getActiveTest } from "@/lib/exam/queries";
 import { interviewScoresSchema, type InterviewScores } from "@/lib/interview/scores";
+import type { MissedAnswer } from "@/lib/interview/state";
 import { speakingQuestion } from "@/lib/interview/script";
 
 const MAX_ANSWER = 500;
@@ -35,6 +37,49 @@ export async function answerOfficer(questionId: string, answer: string): Promise
     console.error("[interview] officer failed", err instanceof Error ? err.message : err);
     return null;
   }
+}
+
+/** Civics answers of an interview that the server has, for when a reply got lost on the way. */
+export async function civicsSoFar(
+  sessionId: string,
+): Promise<{ correct: number; wrong: number; missed: MissedAnswer[] } | null> {
+  if (!z.guid().safeParse(sessionId).success) return null;
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+  // Only practice shows official answers before the session is finished.
+  const { data: session } = await supabase
+    .from("exam_sessions")
+    .select("id")
+    .eq("id", sessionId)
+    .eq("user_id", user.id)
+    .eq("mode", "practice")
+    .maybeSingle();
+  if (!session) return null;
+  const { data: attempts } = await supabase
+    .from("attempts")
+    .select("question_id, correct, response")
+    .eq("session_id", session.id)
+    .eq("user_id", user.id)
+    .order("created_at");
+  if (!attempts) return null;
+  const wrong = attempts.filter((a) => !a.correct);
+  const questions = await loadQuestions(
+    { supabase, trusted: trustedClient(supabase), user },
+    wrong.map((a) => a.question_id),
+  );
+  return {
+    correct: attempts.length - wrong.length,
+    wrong: wrong.length,
+    missed: wrong.flatMap((a) => {
+      const q = questions.get(a.question_id);
+      if (q?.type !== "short_answer") return [];
+      const answers = a.response.type === "short_answer" ? a.response.answers : [];
+      return [{ questionId: q.id, stem: q.stem, answers, ...q.answer, need: q.options.need }];
+    }),
+  };
 }
 
 const saveSchema = z.object({ id: z.uuid(), sessionId: z.uuid().nullable(), scores: interviewScoresSchema });

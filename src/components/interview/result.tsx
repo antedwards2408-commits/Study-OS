@@ -1,13 +1,24 @@
 import { CheckCircle2, XCircle } from "lucide-react";
 import { RowList } from "@/components/ui/list";
-import { PARTS, PART_NAMES, passedParts, type InterviewPart, type InterviewScores } from "@/lib/interview/scores";
+import {
+  PARTS,
+  PART_NAMES,
+  civicsOpen,
+  passedParts,
+  type InterviewPart,
+  type InterviewScores,
+} from "@/lib/interview/scores";
 
 function detail(part: InterviewPart, s: InterviewScores): string {
   switch (part) {
-    case "speaking":
-      return `The officer understood ${s.speaking.clear} of ${s.speaking.asked} answers`;
+    case "speaking": {
+      const { clear, asked, unchecked = 0 } = s.speaking;
+      return unchecked > 0
+        ? `${clear} of ${asked} answers counted, but ${unchecked} could not be checked today`
+        : `The officer understood ${clear} of ${asked} answers`;
+    }
     case "civics":
-      return `${s.civics.correct} right of ${s.civics.asked} asked, ${s.civics.need} needed`;
+      return `${s.civics.correct} right of ${s.civics.asked} asked, ${s.civics.need} needed${civicsOpen(s.civics) ? ". The part ended too early to tell, so try again" : ""}`;
     default: {
       const { passed, tries } = s[part];
       return passed ? `Right on try ${tries} of 3` : `None right in ${tries} tries`;
@@ -32,7 +43,7 @@ export function PartScores({ scores }: { scores: InterviewScores }) {
               className={`flex shrink-0 items-center gap-2 text-small font-medium ${passed[part] ? "text-success" : "text-danger"}`}
             >
               <Icon className="h-5 w-5" strokeWidth={1.5} aria-hidden />
-              {passed[part] ? "Passed" : "Not yet"}
+              {passed[part] ? "Passed" : part === "civics" && civicsOpen(scores.civics) ? "Not finished" : "Not yet"}
             </span>
           </li>
         );

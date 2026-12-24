@@ -11,7 +11,7 @@ export type Representative = Person & { district: string };
 
 export type Officials = {
   senators: Person[];
-  /** One seat per district; seats that are empty right now are left out. */
+  /** One seat per district. The name is empty while the seat is. */
   representatives: Representative[];
   governor: Person | null;
 };
@@ -45,7 +45,9 @@ export function parseSenators(xml: string): Map<string, Person[]> {
     const last = field(block, "last_name");
     const state = field(block, "state");
     if (!last || !state) continue;
-    out.set(state, [...(out.get(state) ?? []), { name: `${field(block, "first_name")} ${last}`.trim(), last }]);
+    // "Angus S., Jr." belongs around the last name: Angus S. King, Jr.
+    const [, first, suffix] = /^(.*?)(,\s*(?:Jr\.?|Sr\.?|I{2,3}|IV))?$/.exec(field(block, "first_name")) ?? [];
+    out.set(state, [...(out.get(state) ?? []), { name: `${first} ${last}${suffix ?? ""}`.trim(), last }]);
   }
   return out;
 }
@@ -56,7 +58,7 @@ export function parseRepresentatives(xml: string): Map<string, Representative[]>
   for (const block of members(xml)) {
     const state = field(block, "statedistrict").slice(0, 2);
     const name = field(block, "official-name");
-    if (!state || !name) continue;
+    if (!state) continue;
     const person = { name, last: field(block, "lastname") || name, district: field(block, "district") };
     out.set(state, [...(out.get(state) ?? []), person]);
   }

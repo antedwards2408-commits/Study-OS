@@ -143,7 +143,7 @@ export function SentenceResult({
         {result.missing.length > 0 && (
           <p className="mt-2 text-body text-muted">
             Missing or different:{" "}
-            <span className="text-foreground">{result.missing.map((w) => (w === "us" ? "U.S." : w)).join(", ")}</span>
+            <span className="text-foreground">{result.missing.join(", ")}</span>
           </p>
         )}
       </div>

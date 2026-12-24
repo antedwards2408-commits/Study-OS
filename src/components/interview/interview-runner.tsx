@@ -97,7 +97,8 @@ function Interview({ initial, storageKey }: { initial: InterviewState; storageKe
   useEffect(() => {
     try {
       if (phase === "done") sessionStorage.removeItem(storageKey);
-      else sessionStorage.setItem(storageKey, JSON.stringify(state));
+      // The officer's last words can repeat what the learner said, so they are not kept.
+      else sessionStorage.setItem(storageKey, JSON.stringify({ ...state, said: "" }));
     } catch {
       // Private mode: the interview just can't survive a reload.
     }
@@ -132,7 +133,7 @@ function Interview({ initial, storageKey }: { initial: InterviewState; storageKe
         ? `Now, I need you to write line number ${index + 1} for me.`
         : "";
   // Said another way, the question is already in the officer's reply.
-  const spoken = question ? (state.unclear > 0 ? said : `${lead} ${question.text}`) : `${lead} ${task}`;
+  const spoken = question ? (state.unclear > 0 && said ? said : `${lead} ${question.text}`) : `${lead} ${task}`;
 
   // The officer speaks at every new question. A civics question is read by its own step.
   useEffect(() => {
@@ -192,10 +193,18 @@ function Interview({ initial, storageKey }: { initial: InterviewState; storageKe
               key={`${index}-${state.unclear}`}
               question={question}
               onRepeat={() => speak(question.text, { rate: 0.75 })}
-              onReply={(clear, reply) => dispatch({ type: "spoke", clear, reply })}
+              onReply={(reply) => dispatch({ type: "spoke", ...reply })}
             />
           )}
-          {phase === "civics" && <CivicsStep key={index} sessionId={sessionId} said={said} onEvent={dispatch} />}
+          {phase === "civics" && (
+            <CivicsStep
+              key={index}
+              sessionId={sessionId}
+              resumed={index === initial.index && initial.phase === "civics"}
+              said={said}
+              onEvent={dispatch}
+            />
+          )}
           {(phase === "reading" || phase === "writing") && (
             <SentenceStep
               key={`${phase}-${index}`}

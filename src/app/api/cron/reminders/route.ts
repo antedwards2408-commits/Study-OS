@@ -20,7 +20,10 @@ export async function GET(request: Request) {
   const admin = createAdminClient();
   const now = new Date();
   const today = now.toISOString().slice(0, 10);
-  const origin = new URL(request.url).origin;
+  // Vercel may call its own address; the emails need the one people sign in at.
+  const domain = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  const origin =
+    process.env.SITE_URL?.replace(/\/$/, "") ?? (domain ? `https://${domain}` : new URL(request.url).origin);
   let sent = 0;
   let failed = 0;
 
@@ -38,15 +41,20 @@ export async function GET(request: Request) {
     }
     if (!due || due.length === 0) break;
 
-    const ids = due.map((d) => d.user_id);
-    const { error: markError } = await admin
-      .from("learner_settings")
-      .update({ last_reminder_on: today })
-      .in("user_id", ids);
+    // Marks only people nobody else has marked in the meantime, and goes on with those.
+    const listed = due.map((d) => d.user_id);
+    const mark = () => admin.from("learner_settings").update({ last_reminder_on: today }).in("user_id", listed);
+    const marked = await Promise.all([
+      mark().is("last_reminder_on", null).select("user_id"),
+      mark().lt("last_reminder_on", today).select("user_id"),
+    ]);
+    const markError = marked.find((m) => m.error)?.error;
     if (markError) {
       console.error("[reminders] mark failed", markError.message);
       return NextResponse.json({ error: "Could not update the list", sent }, { status: 500 });
     }
+    const ids = marked.flatMap((m) => (m.data ?? []).map((d) => d.user_id));
+    if (ids.length === 0) continue;
 
     const [profiles, studied] = await Promise.all([
       admin.from("exam_profiles").select("user_id, exam_date, minutes_per_day, time_zone").in("user_id", ids),
@@ -62,6 +70,12 @@ export async function GET(request: Request) {
         }),
       ),
     ]);
+    if (profiles.error) {
+      // Without the interview dates, people who are done would get an email too.
+      console.error("[reminders] profiles failed", profiles.error.message);
+      failed += ids.length;
+      continue;
+    }
     const done = new Set(studied);
     const reminders = await Promise.all(
       ids

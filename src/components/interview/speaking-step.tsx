@@ -21,7 +21,7 @@ export function SpeakingStep({
   question: SpeakingQuestion;
   /** Asked to hear it again. */
   onRepeat: () => void;
-  onReply: (clear: boolean, reply: string) => void;
+  onReply: (reply: { clear: boolean; reply: string; unchecked?: boolean }) => void;
 }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -42,17 +42,20 @@ export function SpeakingStep({
       onRepeat();
       return;
     }
-    if (question.yesNo && isPlainYesNo(said)) {
-      onReply(true, thanks(question.id));
+    const lost = asksForHelp(said);
+    if (question.yesNo && !lost && isPlainYesNo(said)) {
+      onReply({ clear: true, reply: thanks(question.id) });
       return;
     }
     setThinking(true);
     const reply = await answerOfficer(question.id, said).catch(() => null);
     setThinking(false);
-    // Without the AI the interview goes on: only a call for help is not an answer.
-    if (reply) onReply(reply.clear, reply.clear && AFTER[question.id] ? AFTER[question.id] : reply.reply);
-    else if (asksForHelp(said)) onReply(false, `Let me say that again. ${question.text}`);
-    else onReply(true, thanks(question.id));
+    // Clear answers get a fixed reply, so nothing about the learner comes back in the officer's words.
+    if (reply?.clear) onReply({ clear: true, reply: thanks(question.id) });
+    else if (reply) onReply(reply);
+    // Without the AI the interview goes on. The result says how many answers nobody checked.
+    else if (lost) onReply({ clear: false, reply: `Let me say that again. ${question.text}` });
+    else onReply({ clear: true, reply: thanks(question.id), unchecked: true });
     setText("");
   }
 

@@ -20,5 +20,7 @@ export async function POST(request: NextRequest) {
     console.error("[reminders] unsubscribe failed", error.message);
     return NextResponse.json({ error: "That didn't work. Try again." }, { status: 500 });
   }
+  // Mail apps with a one-click button must not be redirected (RFC 8058).
+  if ((await request.text()).includes("List-Unsubscribe=One-Click")) return NextResponse.json({ ok: true });
   return NextResponse.redirect(new URL("/unsubscribe?done=1", request.nextUrl.origin), 303);
 }

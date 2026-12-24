@@ -13,7 +13,10 @@ export const SOURCES = {
 } as const;
 
 const DAY = 24 * 60 * 60;
-const TIMEOUT_MS = 6000;
+const TIMEOUT_MS = 5000;
+/** A site that failed is left alone for a while, so it doesn't hold up every answer. */
+const RETRY_MS = 5 * 60 * 1000;
+const failedAt = new Map<string, number>();
 
 /** One list, or null when the site doesn't answer or changed its page. */
 async function load<T>(
@@ -21,6 +24,7 @@ async function load<T>(
   parse: (text: string) => Map<string, T>,
   atLeast: number,
 ): Promise<Map<string, T> | null> {
+  if (Date.now() - (failedAt.get(url) ?? 0) < RETRY_MS) return null;
   try {
     const res = await fetch(url, {
       next: { revalidate: DAY },
@@ -33,6 +37,7 @@ async function load<T>(
     if (list.size < atLeast) throw new Error(`only ${list.size} entries`);
     return list;
   } catch (err) {
+    failedAt.set(url, Date.now());
     console.error(`[officials] ${url}:`, err instanceof Error ? err.message : err);
     return null;
   }
@@ -40,12 +45,18 @@ async function load<T>(
 
 export type StateOfficials = { [K in keyof Officials]: Officials[K] | null };
 
+const LISTS = {
+  senators: () => load(SOURCES.senate, parseSenators, 45),
+  representative: () => load(SOURCES.house, parseRepresentatives, 45),
+  governor: () => load(SOURCES.governors, parseGovernors, 45),
+};
+
 /** Null for a list that can't be read right now: send people to the official site instead. */
-export async function getOfficials(state: string): Promise<StateOfficials> {
+export async function getOfficials(state: string, only?: keyof typeof LISTS | "capital"): Promise<StateOfficials> {
   const [senators, representatives, governors] = await Promise.all([
-    load(SOURCES.senate, parseSenators, 45),
-    load(SOURCES.house, parseRepresentatives, 45),
-    load(SOURCES.governors, parseGovernors, 45),
+    !only || only === "senators" ? LISTS.senators() : null,
+    !only || only === "representative" ? LISTS.representative() : null,
+    !only || only === "governor" ? LISTS.governor() : null,
   ]);
   return {
     senators: senators ? (senators.get(state) ?? []) : null,

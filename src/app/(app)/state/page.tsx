@@ -94,7 +94,7 @@ export default async function StatePage({
             "representative",
             officials.representatives === null || officials.representatives.length === 0 ? (
               <Unknown href={FIND_REPRESENTATIVE}>Find yours on house.gov</Unknown>
-            ) : officials.representatives.length === 1 ? (
+            ) : officials.representatives.length === 1 && officials.representatives[0].name ? (
               <>
                 <p className={big}>{officials.representatives[0].name}</p>
                 {state.kind !== "state" && <div className="mt-1">{note("representative")}</div>}
@@ -102,7 +102,9 @@ export default async function StatePage({
             ) : (
               <>
                 <p className="text-body text-foreground">
-                  {state.name} has {officials.representatives.length} of them, one for each district.{" "}
+                  {officials.representatives.length === 1
+                    ? "The seat is empty right now."
+                    : `${state.name} has ${officials.representatives.length} of them, one for each district.`}{" "}
                   <Out href={FIND_REPRESENTATIVE}>Find yours with your ZIP code on house.gov</Out>
                 </p>
                 <details className="mt-2">
@@ -115,7 +117,7 @@ export default async function StatePage({
                         <span className="w-12 shrink-0 font-mono text-small tabular-nums leading-6 text-muted">
                           {r.district}
                         </span>
-                        {r.name}
+                        {r.name || <span className="text-muted">Empty right now</span>}
                       </li>
                     ))}
                   </ul>

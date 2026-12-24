@@ -27,8 +27,11 @@ export const localKind = (questionId: string): LocalKind | undefined => KIND_BY_
 
 /** The last name is enough: words in parentheses are optional to the checker. */
 const lenient = ({ name, last }: Person) => {
-  const first = name.slice(0, name.lastIndexOf(last)).trim();
-  return first ? `(${first}) ${name.slice(name.lastIndexOf(last))}` : name;
+  const at = name.lastIndexOf(last);
+  const optional = (part: string) => (part ? `(${part})` : "");
+  return [optional(name.slice(0, at).trim()), last, optional(name.slice(at + last.length).replace(/^[,\s]+/, ""))]
+    .filter(Boolean)
+    .join(" ");
 };
 
 /** Official answers for one state, or none when they can't be known for certain. */
@@ -43,7 +46,7 @@ export function localAnswers(kind: LocalKind, state: HomeState, officials: State
     case "representative": {
       // With more than one district we don't know which is theirs.
       const all = officials.representatives ?? [];
-      return all.length === 1 ? [lenient(all[0])] : [];
+      return all.length === 1 && all[0].name ? [lenient(all[0])] : [];
     }
   }
 }
@@ -55,7 +58,7 @@ export async function withLocalAnswer(question: Question): Promise<Question> {
   const { state } = await getLearnerSettings();
   // D.C. and the territories have special answers, which the official note explains.
   if (!state || (state.kind !== "state" && kind !== "capital")) return question;
-  const accepted = localAnswers(kind, state, await getOfficials(state.code));
+  const accepted = localAnswers(kind, state, await getOfficials(state.code, kind));
   if (accepted.length === 0) return question;
   return {
     ...question,

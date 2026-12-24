@@ -7,7 +7,7 @@ import { getActiveTest, getWithheldQuestionIds } from "@/lib/exam/queries";
 import { parseCaseScenario, safeParseQuestion } from "@/lib/exam/schemas";
 import { questionRange, topicById, type CivicsTest } from "@/lib/exam/civics";
 import { withLocalAnswer } from "@/lib/exam/local-answers";
-import type { CaseScenario, QuestionResponse, QuestionRow } from "@/types/exam";
+import type { CaseScenario, Question, QuestionResponse, QuestionRow } from "@/types/exam";
 import { ReviewSession, type ReviewItem } from "@/components/exam/review/review-session";
 
 export const metadata: Metadata = { title: "Mistake review" };
@@ -150,11 +150,17 @@ export default async function ExamReviewPage({
     }
   }
 
+  const local = new Map<string, Question>();
+  await Promise.all(
+    [...questionById].map(async ([id, q]) => {
+      if (q.ok) local.set(id, await withLocalAnswer(q.question));
+    }),
+  );
+
   const items: ReviewItem[] = [];
   for (const e of entries) {
-    const parsed = questionById.get(e.questionId);
-    if (!parsed?.ok) continue; // retired / invalid questions are skipped
-    const q = await withLocalAnswer(parsed.question);
+    const q = local.get(e.questionId);
+    if (!q) continue; // retired / invalid questions are skipped
     items.push({
       question: q,
       lastResponse: e.response && e.response.type === q.type ? e.response : null,

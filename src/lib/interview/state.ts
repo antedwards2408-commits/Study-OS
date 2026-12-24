@@ -33,6 +33,8 @@ export type InterviewState = {
   /** Times the current speaking question was not understood. */
   unclear: number;
   clear: number;
+  /** Counted as clear although the AI was not available to check. */
+  unchecked: number;
   sessionId: string | null;
   correct: number;
   wrong: number;
@@ -52,6 +54,7 @@ export const startState = (plan: InterviewPlan): InterviewState => ({
   index: 0,
   unclear: 0,
   clear: 0,
+  unchecked: 0,
   sessionId: null,
   correct: 0,
   wrong: 0,
@@ -63,9 +66,11 @@ export const startState = (plan: InterviewPlan): InterviewState => ({
 
 export type InterviewEvent =
   /** The officer understood the answer, or not and says the question another way. */
-  | { type: "spoke"; clear: boolean; reply: string }
+  | { type: "spoke"; clear: boolean; reply: string; unchecked?: boolean }
   | { type: "session"; sessionId: string }
   | { type: "civics"; correct: boolean; missed?: MissedAnswer }
+  /** What the server has, after a reload or a lost reply. */
+  | { type: "civics-sync"; correct: number; wrong: number; missed: MissedAnswer[] }
   /** There is no question left to ask. */
   | { type: "civics-over" }
   | { type: "sentence"; passed: boolean }
@@ -84,6 +89,7 @@ export function step(s: InterviewState, e: InterviewEvent): InterviewState {
       const next = {
         ...s,
         clear: s.clear + (e.clear ? 1 : 0),
+        unchecked: s.unchecked + (e.unchecked ? 1 : 0),
         unclear: 0,
         said: e.clear ? e.reply : "That’s okay. Let’s go on.",
       };
@@ -104,6 +110,14 @@ export function step(s: InterviewState, e: InterviewEvent): InterviewState {
         said: e.correct ? "Correct." : "That’s okay.",
       };
       return civicsOver(s.plan.rules, next.correct, next.wrong)
+        ? { ...next, phase: "reading", index: 0, said: TO_READING }
+        : next;
+    }
+    case "civics-sync": {
+      const { correct, wrong, missed } = e;
+      if (s.phase !== "civics" || correct + wrong <= s.correct + s.wrong) return s;
+      const next = { ...s, index: correct + wrong, correct, wrong, missed };
+      return civicsOver(s.plan.rules, correct, wrong)
         ? { ...next, phase: "reading", index: 0, said: TO_READING }
         : next;
     }
@@ -132,7 +146,7 @@ export function step(s: InterviewState, e: InterviewEvent): InterviewState {
 }
 
 export const scoresOf = (s: InterviewState): InterviewScores => ({
-  speaking: { clear: s.clear, asked: s.plan.speaking.length },
+  speaking: { clear: s.clear, asked: s.plan.speaking.length, unchecked: s.unchecked },
   civics: { correct: s.correct, asked: s.correct + s.wrong, need: s.plan.rules.need },
   reading: s.reading,
   writing: s.writing,

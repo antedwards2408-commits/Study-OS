@@ -63,21 +63,63 @@ export const WRITING: readonly string[] = [
 
 export type WordGroup = { name: string; words: readonly string[] };
 
-const HOLIDAYS = ["Presidents’ Day", "Memorial Day", "Flag Day", "Independence Day", "Labor Day", "Columbus Day", "Thanksgiving"];
+const HOLIDAYS = [
+  "Presidents’ Day",
+  "Memorial Day",
+  "Flag Day",
+  "Independence Day",
+  "Labor Day",
+  "Columbus Day",
+  "Thanksgiving",
+];
 
 /** The official reading vocabulary list (USCIS, rev. 08/08). */
 export const READING_WORDS: readonly WordGroup[] = [
   { name: "People", words: ["Abraham Lincoln", "George Washington"] },
   {
     name: "Civics",
-    words: ["American flag", "Bill of Rights", "capital", "citizen", "city", "Congress", "country", "Father of Our Country", "government", "President", "right", "Senators", "state/states", "White House"],
+    words: [
+      "American flag",
+      "Bill of Rights",
+      "capital",
+      "citizen",
+      "city",
+      "Congress",
+      "country",
+      "Father of Our Country",
+      "government",
+      "President",
+      "right",
+      "Senators",
+      "state/states",
+      "White House",
+    ],
   },
   { name: "Places", words: ["America", "United States", "U.S."] },
   { name: "Holidays", words: HOLIDAYS },
   { name: "Question words", words: ["How", "What", "When", "Where", "Who", "Why"] },
-  { name: "Verbs", words: ["can", "come", "do/does", "elects", "have/has", "is/are/was/be", "lives/lived", "meet", "name", "pay", "vote", "want"] },
+  {
+    name: "Verbs",
+    words: [
+      "can",
+      "come",
+      "do/does",
+      "elects",
+      "have/has",
+      "is/are/was/be",
+      "lives/lived",
+      "meet",
+      "name",
+      "pay",
+      "vote",
+      "want",
+    ],
+  },
   { name: "Small words", words: ["a", "for", "here", "in", "of", "on", "the", "to", "we"] },
-  { name: "Other words", words: ["colors", "dollar bill", "first", "largest", "many", "most", "north", "one", "people", "second", "south"] },
+  {
+    name: "Other words",
+    words: ["colors", "dollar bill", "first", "largest", "many", "most", "north", "one", "people", "second", "south"],
+  },
 ];
 
 /** The official writing vocabulary list (USCIS, rev. 08/08). */
@@ -85,24 +127,70 @@ export const WRITING_WORDS: readonly WordGroup[] = [
   { name: "People", words: ["Adams", "Lincoln", "Washington"] },
   {
     name: "Civics",
-    words: ["American Indians", "capital", "citizens", "Civil War", "Congress", "Father of Our Country", "flag", "free", "freedom of speech", "President", "right", "Senators", "state/states", "White House"],
+    words: [
+      "American Indians",
+      "capital",
+      "citizens",
+      "Civil War",
+      "Congress",
+      "Father of Our Country",
+      "flag",
+      "free",
+      "freedom of speech",
+      "President",
+      "right",
+      "Senators",
+      "state/states",
+      "White House",
+    ],
   },
   {
     name: "Places",
-    words: ["Alaska", "California", "Canada", "Delaware", "Mexico", "New York City", "United States", "Washington", "Washington, D.C."],
+    words: [
+      "Alaska",
+      "California",
+      "Canada",
+      "Delaware",
+      "Mexico",
+      "New York City",
+      "United States",
+      "Washington",
+      "Washington, D.C.",
+    ],
   },
   { name: "Months", words: ["February", "May", "June", "July", "September", "October", "November"] },
   { name: "Holidays", words: HOLIDAYS },
-  { name: "Verbs", words: ["can", "come", "elect", "have/has", "is/was/be", "lives/lived", "meets", "pay", "vote", "want"] },
+  {
+    name: "Verbs",
+    words: ["can", "come", "elect", "have/has", "is/was/be", "lives/lived", "meets", "pay", "vote", "want"],
+  },
   { name: "Small words", words: ["and", "during", "for", "here", "in", "of", "on", "the", "to", "we"] },
   {
     name: "Other words",
-    words: ["blue", "dollar bill", "fifty/50", "first", "largest", "most", "north", "one", "one hundred/100", "people", "red", "second", "south", "taxes", "white"],
+    words: [
+      "blue",
+      "dollar bill",
+      "fifty/50",
+      "first",
+      "largest",
+      "most",
+      "north",
+      "one",
+      "one hundred/100",
+      "people",
+      "red",
+      "second",
+      "south",
+      "taxes",
+      "white",
+    ],
   },
 ];
 
 /** Words an officer lets you leave out, because the meaning stays. */
-const SHORT_WORDS = new Set("a an the of to in on at for and is are was were be do does did has have it there this".split(" "));
+const SHORT_WORDS = new Set(
+  "a an the of to in on at for and is are was were be do does did has have it there this".split(" "),
+);
 
 function tokens(text: string): string[] {
   const plain = text
@@ -118,8 +206,42 @@ function tokens(text: string): string[] {
 
 const contentWords = (text: string) => tokens(text).filter((w) => !SHORT_WORDS.has(w));
 
+/** How the numbers of the practice sentences are spelled, to forgive mistakes in those too. */
+const SPELLED = [
+  "one",
+  "two",
+  "first",
+  "second",
+  "third",
+  "twelve",
+  "twelfth",
+  "thirteen",
+  "sixteenth",
+  "twenty",
+  "fifty",
+];
+
 /** Letters that may be wrong while the word is still clear. */
-const slack = (word: string) => (/\d/.test(word) || word.length < 4 ? 0 : word.length < 8 ? 1 : 2);
+const slack = (word: string) => (/\d/.test(word) || word.length < 3 ? 0 : word.length < 8 ? 1 : 2);
+
+/** Two letters in the wrong order are one mistake: "frist". */
+const swapped = (a: string, b: string) => {
+  const i = [...a].findIndex((c, k) => c !== b[k]);
+  return a.length === b.length && i >= 0 && a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2);
+};
+const nearly = (word: string, given: string) =>
+  closeTo(word, given, slack(word)) || (slack(word) > 0 && swapped(word, given));
+
+/** Turns "frist" into "first" before numbers are read, unless it is a word of the sentence itself. */
+function fixNumbers(sentence: string, written: string): string {
+  const own = new Set(sentence.toLowerCase().match(/[a-z]+/g));
+  const wanted = SPELLED.filter((w) => own.has(w) || tokens(sentence).includes(tokens(w)[0]));
+  return written.replace(/[a-z]{4,}/gi, (word) => {
+    const w = word.toLowerCase();
+    if (own.has(w) || /^\d/.test(tokens(w)[0] ?? "")) return word;
+    return wanted.find((n) => n.length > 3 && nearly(n, w)) ?? word;
+  });
+}
 
 export type SentenceCheck = {
   passed: boolean;
@@ -128,23 +250,37 @@ export type SentenceCheck = {
 };
 
 /** Looks for the words in order, so a different sentence with the same words doesn't pass. */
-function inOrder(wanted: string[], given: string[]): string[] {
+function check(
+  sentence: string,
+  wanted: string[],
+  given: string[],
+  same: (word: string, given: string) => boolean,
+): SentenceCheck {
   const missing: string[] = [];
   let from = 0;
   for (const word of wanted) {
-    const at = given.findIndex((g, i) => i >= from && closeTo(word, g, slack(word)));
+    const at = given.findIndex((g, i) => i >= from && same(word, g));
     if (at === -1) missing.push(word);
     else from = at + 1;
   }
-  return missing;
+  // Shown as written in the sentence: "first", not "1".
+  const words = sentence.split(/\s+/).map((w) => w.replace(/^[“"]|[”",?]+$|(?<!\.\w)\.$/g, ""));
+  return {
+    passed: missing.length === 0,
+    missing: missing.map((m) => words.find((w) => tokens(w)[0] === m) ?? (m === "us" ? "United States" : m)),
+  };
 }
 
 /** "All content words, short words may be left out" (USCIS Policy Manual, volume 12, part E). */
 export function checkReading(sentence: string, heard: string): SentenceCheck {
-  // Said out loud, "U.S." and "United States" are the same to us.
-  const said = (text: string) => contentWords(text.replace(/united states( of america)?/gi, "U.S."));
-  const missing = inOrder(said(sentence), said(heard));
-  return { passed: missing.length === 0, missing };
+  // Said out loud, "U.S." and "United States" are the same to us, and so are "who's" and "who is".
+  const said = (text: string) =>
+    contentWords(
+      text
+        .replace(/united states( of america)?/gi, "U.S.")
+        .replace(/\b(who|what|where|when|why|how)['’]s\b/gi, "$1 is"),
+    );
+  return check(sentence, said(sentence), said(heard), (w, g) => (w.length < 4 ? w === g : nearly(w, g)));
 }
 
 /**
@@ -152,6 +288,5 @@ export function checkReading(sentence: string, heard: string): SentenceCheck {
  * digits or words. Abbreviations are not allowed.
  */
 export function checkWriting(sentence: string, written: string): SentenceCheck {
-  const missing = inOrder(contentWords(sentence), contentWords(written));
-  return { passed: missing.length === 0, missing };
+  return check(sentence, contentWords(sentence), contentWords(fixNumbers(sentence, written)), nearly);
 }

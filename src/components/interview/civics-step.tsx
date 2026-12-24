@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { ItemRenderer } from "@/components/exam/items";
 import { speak } from "@/components/exam/speech";
 import { Button } from "@/components/ui/button";
+import { civicsSoFar } from "@/lib/actions/interview";
 import type { InterviewEvent } from "@/lib/interview/state";
 import type { DeliverableQuestion, QuestionResponse } from "@/types/exam";
 
@@ -29,10 +30,13 @@ type Answered = {
 /** One civics question of the interview. Mounted anew for every question. */
 export function CivicsStep({
   sessionId,
+  resumed,
   said,
   onEvent,
 }: {
   sessionId: string | null;
+  /** The page was reloaded: the server may have one more answer than we do. */
+  resumed: boolean;
   /** What the officer says first. */
   said: string;
   onEvent: (event: InterviewEvent) => void;
@@ -45,7 +49,7 @@ export function CivicsStep({
   const session = useRef(sessionId);
   const form = useRef<HTMLFormElement>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (sync = false) => {
     if (loading.current) return;
     loading.current = true;
     setError(null);
@@ -57,6 +61,11 @@ export function CivicsStep({
         });
         session.current = id;
         onEvent({ type: "session", sessionId: id });
+      }
+      if (sync) {
+        const known = await civicsSoFar(session.current);
+        // With more answers than here, this step is replaced by the next question.
+        if (known) onEvent({ type: "civics-sync", ...known });
       }
       const next = await api<Next>(`/api/exam/sessions/${session.current}/next`);
       if (next.done) {
@@ -75,7 +84,8 @@ export function CivicsStep({
   }, []);
 
   useEffect(() => {
-    void load();
+    void load(resumed && sessionId !== null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the question appears
   }, [load]);
   useEffect(() => {
     if (question) form.current?.querySelector("input")?.focus({ preventScroll: true });
@@ -111,7 +121,7 @@ export function CivicsStep({
       if ((err as { status?: number }).status === 409) {
         setQuestion(null);
         setValue(null);
-        void load();
+        void load(true);
         return;
       }
       setError(err instanceof Error ? err.message : "Something went wrong.");
