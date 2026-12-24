@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { ExamSessionMode } from "@/types/exam";
+import type { BankFilter, ExamSessionMode, QuestionType } from "@/types/exam";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md";
@@ -17,6 +17,9 @@ export function StartSessionButton({
   mode,
   categoryId,
   count,
+  types,
+  show,
+  disabled = false,
   label,
   children,
   variant = "primary",
@@ -27,6 +30,11 @@ export function StartSessionButton({
   categoryId?: string;
   /** Number of questions to request (practice/daily); omitted = server default. */
   count?: number;
+  /** Practice only: limit the set to these question types (none = every type). */
+  types?: QuestionType[];
+  /** Practice only: limit the set by the learner's latest answers. */
+  show?: BankFilter;
+  disabled?: boolean;
   /** Button text; `children` takes precedence when both are given. */
   label?: string;
   children?: React.ReactNode;
@@ -52,6 +60,8 @@ export function StartSessionButton({
           mode,
           ...(categoryId ? { categoryId } : {}),
           ...(typeof count === "number" ? { count } : {}),
+          ...(types?.length ? { types } : {}),
+          ...(show && show !== "all" ? { show } : {}),
         }),
       });
       const data = (await res.json().catch(() => null)) as
@@ -83,7 +93,7 @@ export function StartSessionButton({
         size={size}
         className={className}
         onClick={start}
-        disabled={pending}
+        disabled={pending || disabled}
         aria-busy={pending}
       >
         {pending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}

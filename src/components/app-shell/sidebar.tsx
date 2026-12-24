@@ -7,6 +7,7 @@ import {
   LineChart,
   Settings,
   GraduationCap,
+  ListChecks,
   MessageCircle,
   CreditCard,
   Ellipsis,
@@ -18,16 +19,19 @@ import { SignOutButton } from "./sign-out-button";
 interface NavItem {
   href: string;
   label: string;
+  /** Used in the phone tab bar, where space is tight. */
+  shortLabel?: string;
   icon: LucideIcon;
 }
 
 const EXAM: NavItem = { href: "/exam", label: "Exam prep", icon: GraduationCap };
+const QUESTIONS: NavItem = { href: "/questions", label: "Question bank", shortLabel: "Questions", icon: ListChecks };
 const PROGRESS: NavItem = { href: "/progress", label: "Progress", icon: LineChart };
 const TUTOR: NavItem = { href: "/tutor", label: "Tutor", icon: MessageCircle };
 const BILLING: NavItem = { href: "/billing", label: "Billing", icon: CreditCard };
 const SETTINGS: NavItem = { href: "/settings", label: "Settings", icon: Settings };
 
-const MAIN = [EXAM, PROGRESS, TUTOR];
+const MAIN = [EXAM, QUESTIONS, PROGRESS, TUTOR];
 /** At the bottom of the sidebar on desktop, in the "More" sheet on phones. */
 const ACCOUNT = [BILLING, SETTINGS];
 
@@ -113,7 +117,7 @@ const tabClass =
 const tabActiveClass =
   "text-brand-text before:absolute before:inset-x-4 before:-top-px before:h-0.5 before:rounded-full before:bg-brand";
 
-/** Bottom bar below 1024px: three tabs, billing and settings in the "More" sheet. */
+/** Bottom bar below 1024px: four tabs, billing and settings in the "More" sheet. */
 export function MobileTabBar() {
   const pathname = usePathname();
   const sheet = useRef<HTMLDialogElement>(null);
@@ -144,7 +148,7 @@ export function MobileTabBar() {
               className={cn(tabClass, active ? tabActiveClass : "text-muted")}
             >
               <Icon className="h-5 w-5" strokeWidth={1.5} aria-hidden />
-              {item.label}
+              {item.shortLabel ?? item.label}
             </Link>
           );
         })}

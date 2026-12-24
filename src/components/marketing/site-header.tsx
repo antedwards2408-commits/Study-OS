@@ -10,7 +10,7 @@ const NAV = [
 ];
 
 const linkClass =
-  "press inline-flex min-h-11 items-center rounded-full px-3 text-small text-muted hover:text-foreground";
+  "press inline-flex min-h-11 items-center rounded-full px-3 text-body font-medium text-foreground";
 
 export function SiteHeader() {
   return (
@@ -26,12 +26,11 @@ export function SiteHeader() {
 
         <NavLinks items={NAV} linkClass={linkClass} />
 
-        <div className="flex items-center gap-1">
-          <Link href="/sign-in" className={linkClass}>
+        <div className="flex items-center gap-2">
+          <LinkButton href="/sign-in" variant="secondary" size="sm">
             Sign in
-          </Link>
-          {/* Secondary: each page keeps its own single filled button. */}
-          <LinkButton href="/sign-up" variant="secondary" size="sm">
+          </LinkButton>
+          <LinkButton href="/sign-up" size="sm">
             Start free
           </LinkButton>
         </div>
