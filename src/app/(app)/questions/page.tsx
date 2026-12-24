@@ -20,7 +20,7 @@ export default async function QuestionBankPage() {
   if (!user) redirect("/sign-in");
   const supabase = await createClient();
 
-  const [fromDb, counts, access] = await Promise.all([
+  const [fromDb, { counts, hasCareQa }, access] = await Promise.all([
     getExamCategories(supabase, NCLEX_RN_EXAM_ID),
     getBankCounts(supabase, NCLEX_RN_EXAM_ID, user.id),
     getAccess(supabase, user.id),
@@ -39,7 +39,7 @@ export default async function QuestionBankPage() {
           <span className="font-mono tabular-nums text-foreground">{total.toLocaleString("en-US")}</span>{" "}
           {total === 1 ? "question" : "questions"}, and you&apos;ve answered{" "}
           <span className="font-mono tabular-nums text-foreground">{answered.toLocaleString("en-US")}</span>.
-          You see the answer and the reason after each one.
+          You see the answer after each one.
         </p>
       </div>
 
@@ -94,6 +94,30 @@ export default async function QuestionBankPage() {
           </ul>
         </Section>
       </div>
+
+      {hasCareQa && (
+        <p className="max-w-prose text-small text-muted">
+          Some questions come from Spain&apos;s official nursing specialist exams, not the NCLEX. Source:{" "}
+          <a
+            href="https://huggingface.co/datasets/HPAI-BSC/CareQA"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-brand-text underline underline-offset-4"
+          >
+            CareQA
+          </a>
+          , Barcelona Supercomputing Center,{" "}
+          <a
+            href="https://www.apache.org/licenses/LICENSE-2.0"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-brand-text underline underline-offset-4"
+          >
+            Apache License 2.0
+          </a>
+          . Translated and adapted.
+        </p>
+      )}
     </div>
   );
 }

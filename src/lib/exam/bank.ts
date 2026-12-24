@@ -19,6 +19,9 @@ export interface BankCount {
   count: number;
 }
 
+/** Ids in supabase/seed/careqa start with this. Their licence requires a visible credit. */
+const CAREQA_ID_PREFIX = "d1000000-";
+
 /** Answers looked at, newest first. */
 const ATTEMPTS_READ = 10_000;
 
@@ -55,7 +58,7 @@ export async function getBankCounts(
   supabase: Client,
   examId: string,
   userId: string,
-): Promise<BankCount[]> {
+): Promise<{ counts: BankCount[]; hasCareQa: boolean }> {
   const [questions, results] = await Promise.all([
     fetchAll((from, to) =>
       supabase
@@ -77,5 +80,8 @@ export async function getBankCounts(
     if (entry) entry.count += 1;
     else counts.set(key, { categoryId: q.category_id, type: q.type, progress, count: 1 });
   }
-  return [...counts.values()];
+  return {
+    counts: [...counts.values()],
+    hasCareQa: questions.some((q) => q.id.startsWith(CAREQA_ID_PREFIX)),
+  };
 }
