@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ArrowUp } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { sendChatMessage, type ChatScope } from "@/lib/actions/chat";
+import { sendChatMessage } from "@/lib/actions/chat";
 
 export interface ChatPanelMessage {
   id?: string;
@@ -11,22 +11,8 @@ export interface ChatPanelMessage {
   content: string;
 }
 
-/**
- * Chat UI shared by the material-level and course-level tutor. `scope` decides
- * what gets retrieved and how the turn is persisted; the rest is identical.
- * Fills its parent's height.
- */
-export function ChatPanel({
-  scope,
-  initialMessages,
-  title,
-  emptyHint,
-}: {
-  scope: ChatScope;
-  initialMessages: ChatPanelMessage[];
-  title: string;
-  emptyHint: string;
-}) {
+/** Conversation with the NCLEX-RN tutor. Fills its parent's height. */
+export function ChatPanel({ initialMessages }: { initialMessages: ChatPanelMessage[] }) {
   const [messages, setMessages] = useState<ChatPanelMessage[]>(initialMessages);
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
@@ -38,21 +24,9 @@ export function ChatPanel({
   useEffect(() => {
     const box = scrollRef.current;
     if (!box) return;
-    const showLatest = () => {
-      const last = [...box.querySelectorAll<HTMLElement>("[data-message]")].at(-1);
-      if (!last) return;
-      box.scrollTop = last.dataset.message === "assistant" ? last.offsetTop - 16 : box.scrollHeight;
-    };
-    showLatest();
-    // A hidden panel can't scroll: do it once the reader switches to it.
-    if (box.clientHeight > 0) return;
-    const observer = new ResizeObserver(() => {
-      if (box.clientHeight === 0) return;
-      showLatest();
-      observer.disconnect();
-    });
-    observer.observe(box);
-    return () => observer.disconnect();
+    const last = [...box.querySelectorAll<HTMLElement>("[data-message]")].at(-1);
+    if (!last) return;
+    box.scrollTop = last.dataset.message === "assistant" ? last.offsetTop - 16 : box.scrollHeight;
   }, [messages, pending]);
 
   async function send() {
@@ -64,7 +38,7 @@ export function ChatPanel({
     setMessages((prev) => [...prev, { role: "user", content: question }]);
     setPending(true);
 
-    const result = await sendChatMessage(scope, question).catch(() => ({
+    const result = await sendChatMessage(question).catch(() => ({
       error: "We couldn't reach the tutor. Check your connection.",
     }));
     setPending(false);
@@ -92,8 +66,10 @@ export function ChatPanel({
   }
 
   return (
-    <section aria-label={title} className="flex h-full flex-col">
-      <h2 className="text-title-2 text-foreground">{title}</h2>
+    <section aria-labelledby="tutor-title" className="flex h-full flex-col">
+      <h1 id="tutor-title" className="text-title-1 text-foreground">
+        Tutor
+      </h1>
 
       <div
         ref={scrollRef}
@@ -102,7 +78,12 @@ export function ChatPanel({
         tabIndex={0}
         className="relative mt-4 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto border-t border-border py-4 focus-visible:-outline-offset-2"
       >
-        {messages.length === 0 && <p className="max-w-prose text-body text-muted">{emptyHint}</p>}
+        {messages.length === 0 && (
+          <p className="max-w-prose text-body text-muted">
+            Ask anything about the NCLEX-RN: a topic you find hard, a question you got wrong, or how
+            US practice differs from what you learned.
+          </p>
+        )}
 
         {messages.map((m, i) => (
           <div
@@ -152,7 +133,7 @@ export function ChatPanel({
         </button>
       </form>
       <p className="mt-2 text-caption font-normal text-muted">
-        The tutor is AI and can be wrong. Check anything important in your course text.
+        The tutor is AI and can be wrong. Check anything important in a trusted nursing source. It is for exam study, not patient care.
       </p>
     </section>
   );

@@ -4,12 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import {
-  LayoutDashboard,
-  BookOpen,
-  Library,
   LineChart,
   Settings,
   GraduationCap,
+  MessageCircle,
   CreditCard,
   Ellipsis,
   type LucideIcon,
@@ -25,20 +23,13 @@ interface NavItem {
 
 const EXAM: NavItem = { href: "/exam", label: "Exam prep", icon: GraduationCap };
 const PROGRESS: NavItem = { href: "/progress", label: "Progress", icon: LineChart };
-const DASHBOARD: NavItem = { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard };
-const COURSES: NavItem = { href: "/courses", label: "Courses", icon: BookOpen };
-const LIBRARY: NavItem = { href: "/library", label: "Library", icon: Library };
+const TUTOR: NavItem = { href: "/tutor", label: "Tutor", icon: MessageCircle };
 const BILLING: NavItem = { href: "/billing", label: "Billing", icon: CreditCard };
 const SETTINGS: NavItem = { href: "/settings", label: "Settings", icon: Settings };
 
-const GROUPS = [
-  { label: "Prepare", items: [EXAM, PROGRESS] },
-  { label: "Coursework", items: [DASHBOARD, COURSES, LIBRARY] },
-];
+const MAIN = [EXAM, PROGRESS, TUTOR];
+/** At the bottom of the sidebar on desktop, in the "More" sheet on phones. */
 const ACCOUNT = [BILLING, SETTINGS];
-
-const TABS = [EXAM, COURSES, LIBRARY, PROGRESS];
-const MORE = [DASHBOARD, BILLING, SETTINGS];
 
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(href + "/");
@@ -105,15 +96,8 @@ export function Sidebar() {
         StudyOS
       </Link>
 
-      <div className="mt-4 flex flex-col gap-6">
-        {GROUPS.map((group) => (
-          <section key={group.label} aria-label={group.label}>
-            <p aria-hidden className="mb-2 px-3 text-caption text-muted">
-              {group.label}
-            </p>
-            <NavList items={group.items} pathname={pathname} />
-          </section>
-        ))}
+      <div className="mt-4">
+        <NavList items={MAIN} pathname={pathname} />
       </div>
 
       <div className="mt-auto pt-6">
@@ -129,11 +113,11 @@ const tabClass =
 const tabActiveClass =
   "text-brand-text before:absolute before:inset-x-4 before:-top-px before:h-0.5 before:rounded-full before:bg-brand";
 
-/** Bottom bar below 1024px: four tabs, everything else in the "More" sheet. */
+/** Bottom bar below 1024px: three tabs, billing and settings in the "More" sheet. */
 export function MobileTabBar() {
   const pathname = usePathname();
   const sheet = useRef<HTMLDialogElement>(null);
-  const moreActive = MORE.some((item) => isActive(pathname, item.href));
+  const moreActive = ACCOUNT.some((item) => isActive(pathname, item.href));
   const close = () => sheet.current?.close();
 
   // The sheet is hidden at 1024px. Left open, it would keep the page inert.
@@ -149,7 +133,7 @@ export function MobileTabBar() {
   return (
     <>
       <nav aria-label="Main" className="mx-auto flex max-w-xl items-stretch px-2">
-        {TABS.map((item) => {
+        {MAIN.map((item) => {
           const active = isActive(pathname, item.href);
           const Icon = item.icon;
           return (
@@ -186,7 +170,7 @@ export function MobileTabBar() {
         }}
       >
         <div className="flex flex-col gap-1">
-          <NavList items={MORE} pathname={pathname} onNavigate={close} />
+          <NavList items={ACCOUNT} pathname={pathname} onNavigate={close} />
           <div className="mt-2 flex items-center justify-between border-t border-border px-3 pt-2">
             <SignOutButton className="min-h-11" />
             <button

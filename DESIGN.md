@@ -96,8 +96,8 @@ Rules:
 ## 3. Layout
 
 - **Top bar:** 56px, sticky, `rgb(250 250 250 / 0.8)` with `backdrop-filter: blur(20px) saturate(180%)` and a hairline. Solid `--background` when `backdrop-filter` is unsupported or `prefers-reduced-transparency` is set.
-- **App, 1024px and up:** 232px sidebar on the canvas colour with a hairline. Two groups: *Prepare* (Exam prep, Progress) and *Coursework* (Dashboard, Courses, Library). Billing and Settings sit at the bottom.
-- **App, below 1024px:** bottom bar with Exam prep, Courses, Library, Progress and More (a sheet). Respects the safe-area inset.
+- **App, 1024px and up:** 232px sidebar on the canvas colour with a hairline. Exam prep, Progress and Tutor at the top; Billing and Settings at the bottom.
+- **App, below 1024px:** bottom bar with Exam prep, Progress, Tutor and More (a sheet with Billing, Settings and Sign out). Respects the safe-area inset.
 - **No default three-card row.** Group with space and hairlines first; use a card only when the content is a separate object. Prefer asymmetric splits (7/5, 8/4), divided lists and one large number.
 - **One focal point per screen**, visible at 375px without scrolling.
 
@@ -150,15 +150,17 @@ Each landing section moves in its own way:
 
 ## 6. Core features and their focal point
 
+StudyOS does one thing: NCLEX-RN prep. The general study tools (dashboard, courses, library, uploads, coursework flashcards and quizzes) were removed in December 2026. Their database tables are kept, unused.
+
 | View | Focal point | Notes |
 |---|---|---|
 | Landing `/` | Headline and "Start free diagnostic" | One still, real product view. Item types as a divided list |
 | Exam home `/exam` | Today's plan and one Start button | Readiness beside it as a large number **with its range**; categories as a divided list |
 | Session runner | The question | 720px column; mono timer; no sidebar |
 | Results | Outcome sentence, then range | Review mistakes is the primary action |
-| Review (spaced repetition) and flashcards | One card | Recall buttons show their shortcut keys on desktop |
+| Review (spaced repetition) | One card | Recall buttons show their shortcut keys on desktop |
 | Category progress ("syllabus tracker") | Weakest category | All 8 NCLEX categories with test-plan weight |
-| Library and materials ("notes reader") | The text | `reading` type, 68ch |
+| Tutor | The conversation | 720px column that fills the screen; NCLEX-RN only |
 | Pricing and billing | Current plan or recommended plan | Not three equal cards |
 
 A standalone focus timer doesn't exist in the product. It is a new feature, so it is **out of scope** for this redesign.
@@ -178,7 +180,7 @@ One view per step, each checked before the next begins:
 2. Landing and pricing
 3. Session runner and NCLEX item types
 4. Results, review, diagnostic and simulation
-5. Dashboard, courses, library, flashcards, quizzes, tutor and progress
+5. Tutor and progress
 6. Sign-in, sign-up, settings and billing
 
 The token change in step 1 recolours every page at once, so later views will look partly updated until their step.
