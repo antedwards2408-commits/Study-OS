@@ -72,7 +72,12 @@ export async function createPracticeExam(
 
   const { asked } = rulesFor(test, format);
   if (!access.isPaid && access.freeLimit - access.questionsUsedThisMonth < asked) {
-    throw new ApiError(402, "You don't have enough free questions left this month for this exam.");
+    throw new ApiError(
+      402,
+      asked > access.freeLimit
+        ? `This exam has ${asked} questions, more than the free plan. It comes with full access.`
+        : "You don't have enough free questions left this month for this exam.",
+    );
   }
   const planned = examSets(await loadPool(ctx.supabase, test), test, format)[number - 1];
   if (!planned) throw new ApiError(404, "That practice exam doesn't exist");

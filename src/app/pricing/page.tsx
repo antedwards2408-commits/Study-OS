@@ -39,7 +39,7 @@ const INCLUDED = [
 
 const COMPARISON: { label: string; free: string | boolean; paid: string | boolean }[] = [
   { label: "Answered questions", free: `${FREE_LIMIT} a month`, paid: "Unlimited" },
-  { label: "Practice exams with results by topic", free: "2 to 5 a month", paid: "All, as often as you like" },
+  { label: "Practice exams with results by topic", free: "One short exam a month", paid: "All, as often as you like" },
   { label: "Daily study plan", free: true, paid: true },
   { label: "Readiness score", free: true, paid: true },
   { label: "Mistake review", free: true, paid: true },
@@ -60,7 +60,7 @@ const FAQ: FaqItem[] = [
   },
   {
     q: "What do I get without paying?",
-    a: `A free account has every study tool with ${FREE_LIMIT} answered questions a month. At that pace, one round of the 2025 list takes about three months.`,
+    a: `A free account has every study tool with ${FREE_LIMIT} answered questions a month. At that pace, one round of the 2025 list takes more than a year. The full practice exams of the 2025 test need full access, because each has ${CIVICS_2025.asked} questions.`,
   },
   {
     q: "What is your refund policy?",

@@ -12,5 +12,8 @@ export const FULL_ACCESS = {
   plan: "pass_180",
 } as const satisfies { name: string; usd: number; plan: PlanId };
 
-/** Answered questions per calendar month (UTC) on the free plan. */
-export const FREE_MONTHLY_QUESTION_LIMIT = 50;
+/** Answered questions per calendar month (UTC) on the free plan. The database checks it too: migration 0009. */
+export const FREE_MONTHLY_QUESTION_LIMIT = 10;
+
+/** Questions in the diagnostic inside the app: a free month covers the short one. */
+export const diagnosticLength = (paid: boolean): number => (paid ? 20 : FREE_MONTHLY_QUESTION_LIMIT);

@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { CIVICS_2008, CIVICS_2025, SENIOR_RULES, questionId, questionNumber, topicById } from "../src/lib/exam/civics";
 import { examCount, examSets } from "../src/lib/exam/exam-sets";
+import { FREE_MONTHLY_QUESTION_LIMIT } from "../src/lib/billing/pricing";
 import { TEASER_IDS } from "../src/lib/exam/teaser";
 import { safeParseQuestion } from "../src/lib/exam/schemas";
 import { countMatches } from "../src/lib/exam/short-answer";
@@ -113,6 +114,11 @@ const letThrough = WRONG.filter(([v, n, a]) => {
 });
 check(`wrong answers refused (${WRONG.length - letThrough.length} of ${WRONG.length})`, letThrough.length === 0,
   letThrough.map(([v, n, a]) => `${v} #${n} "${a}"`).join(", "));
+
+console.log("\n== Free plan ==");
+const limitSql = readFileSync(new URL("../supabase/migrations/0009_free_limit.sql", import.meta.url), "utf8");
+check("the database and the app use the same monthly limit",
+  Number(/>= (\d+) then/.exec(limitSql)?.[1]) === FREE_MONTHLY_QUESTION_LIMIT, String(FREE_MONTHLY_QUESTION_LIMIT));
 
 console.log("\n== Free diagnostic ==");
 const teaser = TEASER_IDS.map((id) => rows.find((r) => r.id === id));
