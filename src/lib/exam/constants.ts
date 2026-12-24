@@ -17,6 +17,16 @@ export const NCLEX_RN_CATEGORIES = [
 
 export type NclexCategorySlug = (typeof NCLEX_RN_CATEGORIES)[number]["slug"];
 
+/**
+ * CareQA questions (supabase/seed/careqa) come from Spain's nursing exams, not the NCLEX, and no nurse
+ * has checked them. They appear in Question bank practice only and never move ability or readiness.
+ * Their licence requires a visible credit.
+ */
+export const isCareQaQuestion = (id: string) => id.startsWith("d1000000-");
+/** The same rule as an id range, for database filters. */
+export const CAREQA_FIRST = "d1000000-0000-0000-0000-000000000000";
+export const CAREQA_LAST = "d1000000-ffff-ffff-ffff-ffffffffffff";
+
 /** Plans that grant full (paid) access. "free" is the implicit default when no entitlement is active. */
 export const PAID_PLANS = ["pass_30", "pass_90", "pass_180"] as const;
 

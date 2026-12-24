@@ -138,6 +138,7 @@ export function BankBuilder({
       <div className="flex flex-wrap items-center gap-4">
         <StartSessionButton
           mode="practice"
+          bank
           categoryId={categoryId || undefined}
           types={types}
           show={show}

@@ -40,6 +40,7 @@ import {
   upsertCategoryMastery,
 } from "./queries";
 import { loadLatestResults } from "./bank";
+import { isCareQaQuestion } from "./constants";
 import { parseResponse, toDeliverable } from "./schemas";
 
 // Exam-session service behind the /api/exam/sessions route handlers.
@@ -159,6 +160,8 @@ export const createSessionSchema = z.object({
   types: z.array(z.enum(QUESTION_TYPES)).min(1).optional(),
   /** Practice only: questions not answered yet, or answered wrong last time. */
   show: z.enum(["all", "new", "missed"]).optional(),
+  /** Practice only: started from the Question bank, so CareQA questions may appear. */
+  bank: z.boolean().optional(),
 });
 
 export const answerSchema = z.object({
@@ -237,8 +240,8 @@ async function getExamById(supabase: Client, examId: string): Promise<ExamRow> {
   return data;
 }
 
-/** Item metadata (no keys) for every live question of the exam. */
-async function loadPool(supabase: Client, examId: string): Promise<PoolItem[]> {
+/** Item metadata (no keys) for the exam's live questions. CareQA ones only for Question bank sets. */
+async function loadPool(supabase: Client, examId: string, withCareQa = false): Promise<PoolItem[]> {
   const rows = await fetchAll((from, to) =>
     supabase
       .from("questions")
@@ -248,7 +251,8 @@ async function loadPool(supabase: Client, examId: string): Promise<PoolItem[]> {
       .order("id")
       .range(from, to),
   );
-  return rows.map((r) => ({
+  const usable = withCareQa ? rows : rows.filter((r) => !isCareQaQuestion(r.id));
+  return usable.map((r) => ({
     id: r.id,
     type: r.type,
     categoryId: r.category_id,
@@ -434,15 +438,15 @@ export async function createSession(
     throw new ApiError(400, "count is only supported for practice and daily sessions");
   }
 
-  if ((input.types || input.show) && input.mode !== "practice") {
-    throw new ApiError(400, "types and show are only supported for practice sessions");
+  if ((input.types || input.show || input.bank) && input.mode !== "practice") {
+    throw new ApiError(400, "types, show and bank are only supported for practice sessions");
   }
 
   const exam = await getExamBySlug(ctx.supabase);
   if (!exam) throw new ApiError(500, "Exam is not configured");
   const [categories, pool] = await Promise.all([
     getExamCategories(ctx.supabase, exam.id),
-    loadPool(ctx.supabase, exam.id),
+    loadPool(ctx.supabase, exam.id, input.bank),
   ]);
   if (input.categoryId && !categories.some((c) => c.id === input.categoryId)) {
     throw new ApiError(400, "Unknown categoryId");
@@ -547,7 +551,7 @@ export async function createSession(
  * pointer field that held it: `pendingItemId` after an /answer claim, or whichever pointer the
  * repair step found it in). Only the request whose update matches a row applies the mastery and
  * review_queue writes; a concurrent /answer, /next or /finish that loses the race skips them, so
- * one attempt never moves category_mastery twice.
+ * one attempt never moves category_mastery twice. CareQA answers leave ability and mastery alone.
  */
 async function applyAttempt(
   ctx: AuthedContext,
@@ -557,7 +561,8 @@ async function applyAttempt(
   score: ScoreResult,
   guard: "pendingItemId" | "currentItemId",
 ): Promise<void> {
-  state.ability = updateAbility(state.ability, item, score.partialScore);
+  const counts = !isCareQaQuestion(item.id);
+  if (counts) state.ability = updateAbility(state.ability, item, score.partialScore);
   state.answered.push({ q: item.id, c: item.categoryId, s: score.partialScore });
   state.currentItemId = null;
   state.pendingItemId = null;
@@ -572,20 +577,22 @@ async function applyAttempt(
   // Another request already applied this attempt (and owns the mastery/review writes).
   if (!savedRows || savedRows.length === 0) return;
 
-  const mastery = (await getCategoryMastery(ctx.supabase, ctx.user.id)).find(
-    (m) => m.category_id === item.categoryId,
-  );
-  const prior: Ability = mastery
-    ? { theta: Number(mastery.ability), se: Number(mastery.uncertainty), n: mastery.attempts_count }
-    : initialAbility();
-  const updated = updateAbility(prior, item, score.partialScore);
-  await upsertCategoryMastery(ctx.supabase, {
-    userId: ctx.user.id,
-    categoryId: item.categoryId,
-    ability: updated.theta,
-    uncertainty: Math.max(0, updated.se),
-    attemptsCount: (mastery?.attempts_count ?? 0) + 1,
-  });
+  if (counts) {
+    const mastery = (await getCategoryMastery(ctx.supabase, ctx.user.id)).find(
+      (m) => m.category_id === item.categoryId,
+    );
+    const prior: Ability = mastery
+      ? { theta: Number(mastery.ability), se: Number(mastery.uncertainty), n: mastery.attempts_count }
+      : initialAbility();
+    const updated = updateAbility(prior, item, score.partialScore);
+    await upsertCategoryMastery(ctx.supabase, {
+      userId: ctx.user.id,
+      categoryId: item.categoryId,
+      ability: updated.theta,
+      uncertainty: Math.max(0, updated.se),
+      attemptsCount: (mastery?.attempts_count ?? 0) + 1,
+    });
+  }
 
   if (!score.correct) {
     // Only due_at is written so an existing card keeps its FSRS stats; new cards get column defaults.
@@ -937,7 +944,9 @@ async function computeFinish(
     points += partial;
     const q = meta.get(a.question_id);
     if (!q) continue;
-    responses.push({ difficulty: Number(q.difficulty), discrimination: Number(q.discrimination), score: partial });
+    if (!isCareQaQuestion(a.question_id)) {
+      responses.push({ difficulty: Number(q.difficulty), discrimination: Number(q.discrimination), score: partial });
+    }
     const t = tally.get(q.category_id);
     if (t) {
       t.total += 1;

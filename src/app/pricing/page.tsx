@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 const COMPARISON: { label: string; free: string | boolean; paid: string | boolean }[] = [
   { label: "Answered questions", free: `${FREE_LIMIT} per month`, paid: "Unlimited" },
   { label: "All question types (SATA, bowtie, matrix, case studies)", free: true, paid: true },
-  { label: "Rationales for every answer", free: true, paid: true },
+  { label: "Rationales for NCLEX-style questions", free: true, paid: true },
   { label: "Personalized daily study plan", free: true, paid: true },
   { label: "Full-length exam simulations (85 questions or more)", free: "Too long for the free limit", paid: true },
   { label: "Readiness score", free: true, paid: true },

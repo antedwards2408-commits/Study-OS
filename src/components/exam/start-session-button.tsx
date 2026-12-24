@@ -19,6 +19,7 @@ export function StartSessionButton({
   count,
   types,
   show,
+  bank = false,
   disabled = false,
   label,
   children,
@@ -34,6 +35,8 @@ export function StartSessionButton({
   types?: QuestionType[];
   /** Practice only: limit the set by the learner's latest answers. */
   show?: BankFilter;
+  /** Practice only: started from the Question bank, so its extra questions may appear. */
+  bank?: boolean;
   disabled?: boolean;
   /** Button text; `children` takes precedence when both are given. */
   label?: string;
@@ -62,6 +65,7 @@ export function StartSessionButton({
           ...(typeof count === "number" ? { count } : {}),
           ...(types?.length ? { types } : {}),
           ...(show && show !== "all" ? { show } : {}),
+          ...(bank ? { bank } : {}),
         }),
       });
       const data = (await res.json().catch(() => null)) as
