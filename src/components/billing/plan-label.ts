@@ -1,4 +1,4 @@
-import { PLANS, type PlanId } from "@/lib/billing/pricing";
+import { FULL_ACCESS, type PlanId } from "@/lib/billing/pricing";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -10,6 +10,4 @@ export function daysLeft(endsAt: string | null, now: number = Date.now()): numbe
   return Math.max(0, Math.ceil((end - now) / MS_PER_DAY));
 }
 
-export function planName(plan: PlanId): string {
-  return PLANS.find((p) => p.id === plan)?.name ?? (plan === "free" ? "Free" : plan);
-}
+export const planName = (plan: PlanId): string => (plan === "free" ? "Free" : FULL_ACCESS.name);

@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/button";
 import { Section } from "@/components/ui/list";
 import { DomainBreakdown, weakestTopics } from "@/components/exam/practice/domain-breakdown";
-import { ExamAnswers, type ExamAnswerView } from "@/components/exam/practice/exam-results";
+import { SavedExamAnswers, type ExamAnswerView } from "@/components/exam/practice/exam-results";
 import { StartSessionButton } from "@/components/exam/start-session-button";
 import { trustedClient } from "@/lib/supabase/admin";
 import { SENIOR_RULES, testByExamId, topicById, type CivicsTest } from "@/lib/exam/civics";
@@ -180,7 +180,7 @@ function PracticeExamResults({
       </div>
 
       <Section title="Your answers" className="max-w-[720px]">
-        <ExamAnswers sessionId={session.id} items={items} />
+        <SavedExamAnswers sessionId={session.id} items={items} />
       </Section>
     </div>
   );

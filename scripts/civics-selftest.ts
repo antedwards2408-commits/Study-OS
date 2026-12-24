@@ -3,7 +3,8 @@
 
 import { readFileSync } from "node:fs";
 import { CIVICS_2008, CIVICS_2025, SENIOR_RULES, questionId, questionNumber, topicById } from "../src/lib/exam/civics";
-import { examSets } from "../src/lib/exam/exam-sets";
+import { examCount, examSets } from "../src/lib/exam/exam-sets";
+import { TEASER_IDS } from "../src/lib/exam/teaser";
 import { safeParseQuestion } from "../src/lib/exam/schemas";
 import { countMatches } from "../src/lib/exam/short-answer";
 
@@ -113,6 +114,11 @@ const letThrough = WRONG.filter(([v, n, a]) => {
 check(`wrong answers refused (${WRONG.length - letThrough.length} of ${WRONG.length})`, letThrough.length === 0,
   letThrough.map(([v, n, a]) => `${v} #${n} "${a}"`).join(", "));
 
+console.log("\n== Free diagnostic ==");
+const teaser = TEASER_IDS.map((id) => rows.find((r) => r.id === id));
+check("its questions are on the official list, each from another topic, with fixed answers and an explanation",
+  teaser.every((r) => r && r.answer.accepted.length > 0 && !r.answer.note && r.rationale) && new Set(teaser.map((r) => r?.topic)).size === teaser.length);
+
 console.log("\n== Practice exams ==");
 for (const test of [CIVICS_2025, CIVICS_2008]) {
   const pool = rows.filter((r) => r.exam === test.examId).map((r) => ({
@@ -127,6 +133,7 @@ for (const test of [CIVICS_2025, CIVICS_2008]) {
       sets.length > 0 && sets.every((s) => s.length === asked && new Set(s).size === asked), `${used.size} different questions`);
     check(`${label}: no question that depends on where you live`, sets.flat().every((id) => !test.local.includes(questionNumber(id))));
     check(`${label}: the same every time`, JSON.stringify(sets) === JSON.stringify(examSets([...pool].reverse(), test, format)));
+    check(`${label}: the number of exams the site advertises is right`, examCount(test, format) === sets.length);
     if (format === "standard") {
       const domains = new Set(test.topics.map((t) => t.domain));
       check(`${label}: every exam covers all sections`,

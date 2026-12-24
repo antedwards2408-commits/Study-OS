@@ -6,6 +6,7 @@ import { LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Section } from "@/components/ui/list";
 import { ProgressBar } from "@/components/ui/progress-bar";
+import { FULL_ACCESS } from "@/lib/billing/pricing";
 import { getAccess } from "@/lib/billing/access";
 import { getBankCounts } from "@/lib/exam/bank";
 import { getActiveTest } from "@/lib/exam/queries";
@@ -50,11 +51,11 @@ export default async function QuestionBankPage() {
             <>
               <h2 className="text-title-2 text-foreground">You&apos;ve used your free questions</h2>
               <p className="mt-2 text-body text-muted">
-                The free plan has {access.freeLimit} a month. Get a pass to keep going now, or come back
-                next month.
+                The free plan has {access.freeLimit} a month. Get every question for ${FULL_ACCESS.usd}, or
+                come back next month.
               </p>
               <LinkButton href="/pricing" className="mt-6">
-                See passes
+                Get full access
               </LinkButton>
             </>
           )}

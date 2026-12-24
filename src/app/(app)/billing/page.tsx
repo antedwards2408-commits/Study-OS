@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Card } from "@/components/ui/card";
-import { RowList, Section, TextLink } from "@/components/ui/list";
+import { Section, TextLink } from "@/components/ui/list";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { daysLeft, planName } from "@/components/billing/plan-label";
 import { CheckoutButton } from "@/components/billing/checkout-button";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
 import { getAccess } from "@/lib/billing/access";
-import { PLANS, countryFromHeaders, priceFor } from "@/lib/billing/pricing";
+import { FULL_ACCESS } from "@/lib/billing/pricing";
 
 export const metadata: Metadata = {
   title: "Billing - StudyOS",
@@ -29,9 +28,7 @@ export default async function BillingPage() {
   const user = await getSessionUser();
   if (!user) redirect("/sign-in");
 
-  const [access, h] = await Promise.all([getAccess(supabase, user.id), headers()]);
-  const country = countryFromHeaders(h);
-  const paidPlans = PLANS.filter((p) => p.id !== "free");
+  const access = await getAccess(supabase, user.id);
   const remaining = daysLeft(access.endsAt);
 
   const used = Math.min(access.questionsUsedThisMonth, access.freeLimit);
@@ -51,8 +48,9 @@ export default async function BillingPage() {
                 </p>
               )}
               <p className="mt-2 text-body text-muted">
-                Unlimited questions
-                {access.endsAt ? ` until ${formatDate(access.endsAt)}. It won't renew by itself.` : "."}
+                Every question and every practice exam
+                {access.endsAt ? `, until ${formatDate(access.endsAt)}` : ", with no end date"}. You won&apos;t be
+                charged again.
               </p>
             </>
           ) : (
@@ -72,49 +70,26 @@ export default async function BillingPage() {
               <p className="mt-4 text-body text-muted">
                 {access.canAnswer
                   ? "Every study tool is included. The count resets at the start of each month."
-                  : "You've used them all. Get a pass to keep going now, or wait for the reset at the start of next month."}
+                  : "You've used them all. Get full access to keep going now, or wait for the reset at the start of next month."}
               </p>
             </>
           )}
         </Card>
       </div>
 
-      <Section
-        title={access.isPaid ? "Add more time" : "Get a pass"}
-        description={
-          access.isPaid
-            ? "If your exam date moves. New days start when your current pass ends."
-            : "Unlimited questions. You pay once and nothing renews."
-        }
-      >
-        <RowList>
-          {paidPlans.map((plan) => {
-            const price = priceFor(plan.id, country);
-            return (
-              <li key={plan.id} className="flex items-center justify-between gap-4 py-4">
-                <div className="min-w-0">
-                  <h3 className="text-title-3 text-foreground">{plan.name}</h3>
-                  <p className="mt-1 text-body text-muted">
-                    <span className="font-mono tabular-nums text-foreground">${price.amountUsd}</span>
-                    {price.regional && ", regional price"}
-                  </p>
-                </div>
-                <CheckoutButton
-                  plan={plan.id as Exclude<typeof plan.id, "free">}
-                  variant={plan.highlight && !access.isPaid ? "primary" : "secondary"}
-                  size="md"
-                  messageClassName="max-w-40"
-                  next="/billing"
-                >
-                  {access.isPaid ? `Add ${plan.days} days` : "Buy"}
-                  {!access.isPaid && <span className="sr-only"> {plan.name}</span>}
-                </CheckoutButton>
-              </li>
-            );
-          })}
-        </RowList>
-        <TextLink href="/pricing">Compare passes</TextLink>
-      </Section>
+      {!(access.isPaid && access.endsAt === null) && (
+        <Section title="Full access" description="Every question and every practice exam, for the 2025 and the 2008 test.">
+          <div className="border-t border-border pt-6">
+            <CheckoutButton size="md" next="/billing">
+              Get full access for ${FULL_ACCESS.usd}
+            </CheckoutButton>
+            <p className="mt-3 text-body text-muted">
+              One payment, no subscription.
+            </p>
+            <TextLink href="/pricing">See what you get</TextLink>
+          </div>
+        </Section>
+      )}
 
       <Section title="Receipts">
         <p className="border-t border-border pt-4 text-body text-muted">

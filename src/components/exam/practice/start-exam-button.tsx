@@ -60,7 +60,7 @@ export function StartExamButton({
           {error.message}
           {error.needsPass && (
             <LinkButton href="/pricing" variant="secondary" size="sm">
-              See passes
+              Get full access
             </LinkButton>
           )}
         </div>

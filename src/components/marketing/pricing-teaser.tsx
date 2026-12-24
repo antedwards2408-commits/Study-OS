@@ -1,19 +1,21 @@
 import { LinkButton } from "@/components/ui/button";
+import { FULL_ACCESS } from "@/lib/billing/pricing";
+import { CIVICS_2008, CIVICS_2025 } from "@/lib/exam/civics";
 
 export function PricingTeaser() {
   return (
     <section aria-labelledby="pricing-title" className="border-t border-border py-16 md:py-24 lg:py-32">
       <div data-reveal="heading" className="page">
         <h2 id="pricing-title" className="text-title-1 text-balance text-foreground">
-          Start free. Pay once if you need more.
+          The full question bank for ${FULL_ACCESS.usd}
         </h2>
         <p className="mt-4 max-w-2xl text-reading text-muted">
-          The free plan has 50 questions a month. A pass for 30, 90 or 180 days removes the limit.
-          Nothing renews by itself.
+          All {CIVICS_2025.bank} official questions of the 2025 test, the {CIVICS_2008.bank} of the 2008
+          test, and every practice exam. You pay once and nothing renews.
         </p>
         <div className="mt-8">
           <LinkButton href="/pricing" variant="secondary" size="lg">
-            See pricing
+            See what you get
           </LinkButton>
         </div>
       </div>

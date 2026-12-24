@@ -2,6 +2,7 @@ import { Card } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { CheckoutButton } from "@/components/billing/checkout-button";
+import { FULL_ACCESS } from "@/lib/billing/pricing";
 
 /**
  * Inline card shown when a free learner has used their monthly question
@@ -27,8 +28,8 @@ export function UpgradePrompt({
         You&apos;ve used all {freeLimit} free questions this month
       </h2>
       <p className="mt-2 max-w-prose text-body text-muted">
-        A pass gives you unlimited questions. You pay once and nothing renews. Your progress is
-        saved, and your free questions reset at the start of next month.
+        Get every question and every practice exam for ${FULL_ACCESS.usd}. You pay once and nothing
+        renews. Your progress is saved, and your free questions reset at the start of next month.
       </p>
 
       <div className="mt-6">
@@ -42,11 +43,11 @@ export function UpgradePrompt({
       </div>
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-start">
-        <CheckoutButton plan="pass_90" size="md" className="w-full sm:w-auto" next={next}>
-          Get 90-day pass
+        <CheckoutButton size="md" className="w-full sm:w-auto" next={next}>
+          Get full access for ${FULL_ACCESS.usd}
         </CheckoutButton>
         <LinkButton href="/pricing" variant="secondary">
-          Compare passes
+          See what you get
         </LinkButton>
       </div>
     </Card>

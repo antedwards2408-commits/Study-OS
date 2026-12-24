@@ -4,24 +4,22 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { PlanId } from "@/lib/billing/pricing";
-
-type PaidPlanId = Exclude<PlanId, "free">;
 
 type Status =
   | { kind: "idle" }
   | { kind: "loading" }
   | { kind: "soon" }
+  | { kind: "owned" }
   | { kind: "error"; message: string };
 
 /**
- * Starts a one-time checkout for a pass. Redirects the browser to the hosted
+ * Starts the one-time checkout for full access. Redirects the browser to the hosted
  * checkout URL returned by POST /api/billing/checkout.
  *  - 401 → send the user to sign up, then back to /pricing
+ *  - 409 already_paid → say so instead of charging twice
  *  - 503 billing_not_configured → friendly "launching soon" message
  */
 export function CheckoutButton({
-  plan,
   children,
   variant = "primary",
   size = "lg",
@@ -29,7 +27,6 @@ export function CheckoutButton({
   messageClassName,
   next = "/pricing",
 }: {
-  plan: PaidPlanId;
   children: React.ReactNode;
   variant?: "primary" | "secondary";
   size?: "sm" | "md" | "lg";
@@ -58,11 +55,7 @@ export function CheckoutButton({
     if (status.kind === "loading") return;
     setStatus({ kind: "loading" });
     try {
-      const res = await fetch("/api/billing/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ plan }),
-      });
+      const res = await fetch("/api/billing/checkout", { method: "POST" });
 
       if (res.status === 401) {
         router.push(`/sign-up?next=${encodeURIComponent(next)}`);
@@ -75,6 +68,11 @@ export function CheckoutButton({
 
       if (res.status === 503 || data?.error === "billing_not_configured") {
         setStatus({ kind: "soon" });
+        return;
+      }
+
+      if (res.status === 409) {
+        setStatus({ kind: "owned" });
         return;
       }
 
@@ -117,6 +115,9 @@ export function CheckoutButton({
           <p className="text-small text-muted">
             Payments are launching soon. You can keep practicing on the free plan until then.
           </p>
+        )}
+        {status.kind === "owned" && (
+          <p className="text-small text-muted">You already have full access. There is nothing to pay.</p>
         )}
         {status.kind === "error" && (
           <p className="text-small text-danger">{status.message}</p>

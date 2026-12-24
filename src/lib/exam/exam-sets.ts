@@ -32,6 +32,13 @@ function hash(text: string): number {
   return h >>> 0;
 }
 
+/** How many questions with fixed answers a format can draw on, and how many exams they make. */
+export function examCount(test: CivicsTest, format: ExamFormat): number {
+  const usable =
+    format === "senior" ? test.senior.filter((n) => !test.local.includes(n)).length : test.bank - test.local.length;
+  return Math.round(usable / rulesFor(test, format).asked);
+}
+
 /** Every practice exam of a format, as lists of question ids. Exam 1 is index 0. */
 export function examSets(pool: PoolItem[], test: CivicsTest, format: ExamFormat): string[][] {
   const { asked } = rulesFor(test, format);

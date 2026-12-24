@@ -12,7 +12,7 @@ const FAQS: FaqItem[] = [
   },
   {
     q: "Can I get the questions for free?",
-    a: "Yes. USCIS publishes them for free at uscis.gov. StudyOS adds the practice around them: a daily plan, practice exams, results by topic and a review of your mistakes. You can use all of it for free, up to 50 questions a month.",
+    a: "Yes. USCIS publishes them for free at uscis.gov. StudyOS adds the practice around them: a daily plan, practice exams, results by topic and a review of your mistakes. You can use all of it for free up to 50 questions a month, or pay $10 once for no limit.",
   },
   {
     q: "How are my answers checked?",

@@ -1,26 +1,18 @@
 import { NextResponse } from "next/server";
 import { createAdminClient, isAdminConfigured } from "@/lib/supabase/admin";
-import { getPaidWindow } from "@/lib/billing/access";
-import { getPlan, isRegionalCountry, normalizeCountry } from "@/lib/billing/pricing";
-import { paddleFetch, planForPriceId, verifyPaddleSignature } from "@/lib/billing/paddle";
+import { FULL_ACCESS } from "@/lib/billing/pricing";
+import { fullAccessPriceId, verifyPaddleSignature } from "@/lib/billing/paddle";
 
 // POST /api/billing/webhook — Paddle Billing notification destination.
-// Verifies Paddle-Signature, then on transaction.completed grants an entitlement:
-//   - plan comes from the configured price id (not from client-supplied custom_data)
+// Verifies Paddle-Signature, then on transaction.completed grants full access without an end date:
+//   - only for the configured price id
 //   - idempotent on (source='consumer', external_ref=<transaction id>)
-//   - starts at the later of now or the end of the user's current paid access
-//   - a regional price paid from a non-regional billing country is still granted, but
-//     logged as a structured warning (tag billing.regional_country_mismatch) for review
 // On adjustment.created / adjustment.updated (refund or chargeback, status approved) it ends
 // the entitlement for that transaction now. Idempotent.
 //
-// Known rare race: two different purchases by the same user processed concurrently both read
-// the same current end date, so the passes overlap instead of queueing (the user loses up to
-// one pass length). Accepted for now; see docs/billing.md.
 // Status codes: 2xx = handled/ignored (Paddle stops retrying), 401 = bad signature,
 // 5xx = transient failure (Paddle retries).
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type PaddleTransactionData = {
@@ -47,13 +39,6 @@ function json(body: Record<string, unknown>, status = 200) {
   return NextResponse.json(body, { status });
 }
 
-async function billingCountry(transactionId: string): Promise<string | null> {
-  const res = await paddleFetch<{ data: { address?: { country_code?: string } | null } }>(
-    `/transactions/${encodeURIComponent(transactionId)}?include=address`,
-  );
-  return normalizeCountry(res.data.address?.country_code);
-}
-
 /**
  * Approved refund or chargeback → end the transaction's entitlement now.
  * Active pass: ends_at = now. Queued pass (starts in the future): moved to an already-ended
@@ -72,27 +57,29 @@ async function handleAdjustment(adj: PaddleAdjustmentData | undefined) {
   const nowIso = now.toISOString();
   const ref = adj.transaction_id;
 
-  const active = await admin
+  const { data: rows, error } = await admin
     .from("entitlements")
-    .update({ ends_at: nowIso })
+    .select("id, starts_at, ends_at")
     .eq("source", "consumer")
-    .eq("external_ref", ref)
-    .lte("starts_at", nowIso)
-    .or(`ends_at.is.null,ends_at.gt.${nowIso}`)
-    .select("id");
-  const queued = await admin
-    .from("entitlements")
-    .update({ starts_at: new Date(now.getTime() - 1000).toISOString(), ends_at: nowIso })
-    .eq("source", "consumer")
-    .eq("external_ref", ref)
-    .gt("starts_at", nowIso)
-    .select("id");
-  const error = active.error ?? queued.error;
+    .eq("external_ref", ref);
   if (error) {
-    console.error("[billing/webhook] revoke failed", error.message);
+    console.error("[billing/webhook] revoke lookup failed", error.message);
     return json({ error: "db_error" }, 500);
   }
-  const revoked = (active.data?.length ?? 0) + (queued.data?.length ?? 0);
+  let revoked = 0;
+  for (const row of rows) {
+    if (row.ends_at !== null && Date.parse(row.ends_at) <= now.getTime()) continue;
+    const queued = Date.parse(row.starts_at) >= now.getTime();
+    const { error: writeError } = await admin
+      .from("entitlements")
+      .update({ ends_at: nowIso, ...(queued ? { starts_at: new Date(now.getTime() - 1000).toISOString() } : {}) })
+      .eq("id", row.id);
+    if (writeError) {
+      console.error("[billing/webhook] revoke failed", writeError.message);
+      return json({ error: "db_error" }, 500);
+    }
+    revoked += 1;
+  }
   console.warn(
     JSON.stringify({
       tag: "billing.entitlement_revoked",
@@ -141,43 +128,12 @@ export async function POST(request: Request) {
     return json({ ok: true, granted: false, reason: "missing_user" });
   }
 
-  // Exactly one of our configured prices must be in the transaction.
-  const matches = (txn.items ?? [])
-    .map((item) => item.price?.id ?? item.price_id)
-    .filter((id): id is string => typeof id === "string")
-    .map(planForPriceId)
-    .filter((m) => m !== null);
-  if (matches.length !== 1) {
-    log(`expected one configured price, found ${matches.length}`);
+  // The price decides, not anything the browser sent.
+  const priceId = fullAccessPriceId();
+  if (!priceId) return json({ error: "billing_not_configured" }, 503);
+  if (!(txn.items ?? []).some((item) => (item.price?.id ?? item.price_id) === priceId)) {
+    log("no full access price in this transaction");
     return json({ ok: true, granted: false, reason: "unknown_price" });
-  }
-  const { plan, tier } = matches[0];
-  if (txn.custom_data?.plan !== plan) {
-    log(`custom_data.plan=${String(txn.custom_data?.plan)} differs from price plan=${plan}; using price`);
-  }
-
-  if (tier === "regional") {
-    let country: string | null;
-    try {
-      country = await billingCountry(txn.id);
-    } catch (err) {
-      // The country is only used for the mismatch log below, so a failed
-      // lookup must never block access the customer has paid for.
-      console.error("[billing/webhook] address lookup failed", err instanceof Error ? err.message : err);
-      country = null;
-    }
-    if (!isRegionalCountry(country)) {
-      // Never take money without granting access: grant anyway, flag for review.
-      console.warn(
-        JSON.stringify({
-          tag: "billing.regional_country_mismatch",
-          transactionId: txn.id,
-          userId,
-          plan,
-          billingCountry: country,
-        }),
-      );
-    }
   }
 
   const admin = createAdminClient();
@@ -196,24 +152,12 @@ export async function POST(request: Request) {
   }
   if (existing.data) return json({ ok: true, granted: true, duplicate: true });
 
-  const now = new Date();
-  let startMs = now.getTime();
-  try {
-    const window = await getPaidWindow(admin, userId, now);
-    if (window.isPaid && window.endsAt) startMs = Math.max(startMs, Date.parse(window.endsAt));
-  } catch (err) {
-    console.error("[billing/webhook]", err instanceof Error ? err.message : err);
-    return json({ error: "db_error" }, 500);
-  }
-  const days = getPlan(plan).days!;
-  const startsAt = new Date(startMs).toISOString();
-  const endsAt = new Date(startMs + days * DAY_MS).toISOString();
-
+  const startsAt = new Date().toISOString();
   const { error } = await admin.from("entitlements").insert({
     user_id: userId,
-    plan,
+    plan: FULL_ACCESS.plan,
     starts_at: startsAt,
-    ends_at: endsAt,
+    ends_at: null, // no end date
     source: "consumer",
     external_ref: externalRef,
   });
@@ -227,5 +171,5 @@ export async function POST(request: Request) {
     return json({ error: "db_error" }, 500);
   }
 
-  return json({ ok: true, granted: true, plan, startsAt, endsAt });
+  return json({ ok: true, granted: true, startsAt });
 }

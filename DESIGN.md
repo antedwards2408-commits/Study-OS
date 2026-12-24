@@ -168,7 +168,8 @@ StudyOS does one thing: practice for the US civics test, in its 2025 and 2008 ve
 | Topic progress | Weakest topic | Every official topic with its section and share of the list |
 | Question bank | "Make a practice set" | Filters show how many questions match before starting. Topics beside it as a divided list |
 | Tutor | The conversation | 720px column that fills the screen; the civics test only |
-| Pricing and billing | Current plan or recommended plan | Not three equal cards |
+| Free diagnostic `/try` | The question, then the score | Five questions without an account. The score names what to study and shows the whole list as squares (`BankMap`), the five filled in. One way on: the $10 offer |
+| Pricing and billing | The one price | One card with one button; what's inside as a `BankMap` beside it. State the price plainly, no countdowns or crossed-out prices |
 
 A standalone focus timer doesn't exist in the product. It is a new feature, so it is **out of scope** for this redesign.
 
