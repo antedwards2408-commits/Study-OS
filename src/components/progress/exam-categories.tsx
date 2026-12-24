@@ -38,7 +38,7 @@ async function load(supabase: Client, userId: string) {
 
 /** The weakest NCLEX category with one way to work on it, then all eight. */
 export async function ExamCategories({ supabase, userId }: { supabase: Client; userId: string }) {
-  // Coursework below must still load if the exam tables can't be read.
+  // Show a message rather than the error page if the exam tables can't be read.
   const data = await load(supabase, userId).catch((err) => {
     console.error("[progress] exam categories failed", err);
     return null;

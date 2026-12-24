@@ -32,20 +32,6 @@ export const MODEL_CHAIN = [
 /** An AI failure with a message safe to show the student. */
 export class AIError extends Error {}
 
-/** Pulls the first JSON array/object out of a model response, tolerating ```json fences. */
-export function extractJson<T>(text: string): T {
-  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const candidate = fenced ? fenced[1] : text;
-  const start = candidate.search(/[[{]/);
-  const end = Math.max(candidate.lastIndexOf("]"), candidate.lastIndexOf("}"));
-  const jsonSlice = start >= 0 && end >= 0 ? candidate.slice(start, end + 1) : candidate;
-  try {
-    return JSON.parse(jsonSlice) as T;
-  } catch {
-    throw new AIError("The AI returned an unreadable response - please try again.");
-  }
-}
-
 export interface ChatMessage {
   role: "system" | "user" | "assistant";
   content: string;

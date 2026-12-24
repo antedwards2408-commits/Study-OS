@@ -76,7 +76,7 @@ Seeded (also in `NCLEX_RN_CATEGORIES` in `src/lib/exam/constants.ts`):
 | sort | id | slug | name | weight |
 | --- | --- | --- | --- | --- |
 | 1 | `c0000000-0000-4000-8000-000000000001` | `management-of-care` | Management of Care | 0.18 |
-| 2 | `c0000000-0000-4000-8000-000000000002` | `safety-infection-control` | Safety and Infection Control | 0.13 |
+| 2 | `c0000000-0000-4000-8000-000000000002` | `safety-infection-control` | Safety and Infection Prevention and Control | 0.13 |
 | 3 | `c0000000-0000-4000-8000-000000000003` | `health-promotion-maintenance` | Health Promotion and Maintenance | 0.09 |
 | 4 | `c0000000-0000-4000-8000-000000000004` | `psychosocial-integrity` | Psychosocial Integrity | 0.09 |
 | 5 | `c0000000-0000-4000-8000-000000000005` | `basic-care-comfort` | Basic Care and Comfort | 0.09 |

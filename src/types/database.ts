@@ -169,7 +169,8 @@ export interface Database {
         Row: {
           id: string;
           user_id: string;
-          course_id: string;
+          /** null: the NCLEX-RN tutor. Set: a chat from the retired coursework tools. */
+          course_id: string | null;
           material_id: string | null;
           role: ChatRole;
           content: string;
@@ -177,7 +178,6 @@ export interface Database {
         };
         Insert: Partial<Database["public"]["Tables"]["chat_messages"]["Row"]> & {
           user_id: string;
-          course_id: string;
           role: ChatRole;
           content: string;
         };

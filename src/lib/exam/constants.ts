@@ -6,7 +6,7 @@ export const NCLEX_RN_EXAM_ID = "a0000000-0000-4000-8000-000000000001";
 /** NCLEX-RN client-need categories, in test-plan order. ids/slugs match the migration seed. */
 export const NCLEX_RN_CATEGORIES = [
   { id: "c0000000-0000-4000-8000-000000000001", slug: "management-of-care", name: "Management of Care", weight: 0.18 },
-  { id: "c0000000-0000-4000-8000-000000000002", slug: "safety-infection-control", name: "Safety and Infection Control", weight: 0.13 },
+  { id: "c0000000-0000-4000-8000-000000000002", slug: "safety-infection-control", name: "Safety and Infection Prevention and Control", weight: 0.13 },
   { id: "c0000000-0000-4000-8000-000000000003", slug: "health-promotion-maintenance", name: "Health Promotion and Maintenance", weight: 0.09 },
   { id: "c0000000-0000-4000-8000-000000000004", slug: "psychosocial-integrity", name: "Psychosocial Integrity", weight: 0.09 },
   { id: "c0000000-0000-4000-8000-000000000005", slug: "basic-care-comfort", name: "Basic Care and Comfort", weight: 0.09 },
