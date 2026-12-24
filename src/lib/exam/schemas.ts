@@ -59,6 +59,10 @@ const payloads = {
     }),
     answer: z.object({ correct: idList.min(1) }),
   },
+  short_answer: {
+    options: z.object({ need: z.number().int().min(1).max(5) }),
+    answer: z.object({ accepted: z.array(z.string().min(1)), note: z.string().min(1).optional() }),
+  },
 } as const;
 
 export const questionResponseSchema = z.discriminatedUnion("type", [
@@ -73,6 +77,7 @@ export const questionResponseSchema = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("drag_drop"), placements: z.record(z.string(), id.nullable()) }),
   z.object({ type: z.literal("highlight"), selected: idList }),
+  z.object({ type: z.literal("short_answer"), answers: z.array(z.string().max(500)).max(5) }),
 ]);
 
 export const caseScenarioSchema = z.object({
@@ -131,6 +136,11 @@ function keyProblems(q: Question): string[] {
       has(q.answer.correct, selectable, "answer.correct");
       break;
     }
+    case "short_answer":
+      if (q.answer.accepted.length === 0 && !q.answer.note) problems.push("answer: no accepted answers and no note");
+      if (q.answer.accepted.length > 0 && q.answer.accepted.length < q.options.need)
+        problems.push("answer.accepted: fewer answers than options.need");
+      break;
   }
   return problems;
 }

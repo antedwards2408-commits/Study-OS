@@ -4,7 +4,7 @@ import { NavLinks } from "./nav-links";
 
 const NAV = [
   { href: "/#how-it-works", label: "How it works" },
-  { href: "/#item-types", label: "Question types" },
+  { href: "/#practice-exams", label: "Practice exams" },
   { href: "/pricing", label: "Pricing" },
   { href: "/#faq", label: "FAQ" },
 ];

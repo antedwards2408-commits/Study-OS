@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-/** Page before a diagnostic or simulation: what it is, the rules, one start button. */
+/** Page before a diagnostic: what it is, the rules, one start button. */
 export function SessionIntro({
   title,
   lead,

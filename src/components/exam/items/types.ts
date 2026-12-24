@@ -9,6 +9,7 @@ import type {
   QuestionResponse,
   QuestionType,
   ResponseOf,
+  ShortAnswerAnswer,
   SataAnswer,
 } from "@/types/exam";
 
@@ -23,12 +24,17 @@ export type AnswerByType = {
   bowtie: BowtieAnswer;
   drag_drop: DragDropAnswer;
   highlight: HighlightAnswer;
+  short_answer: ShortAnswerAnswer;
 };
 
 /** Answer key + rationale, shown after the learner submits. */
 export type ItemReveal<A extends QuestionAnswer = QuestionAnswer> = {
   answer: A;
   rationale: string;
+  /** short_answer only: the learner counted their own wording as correct. */
+  accepted?: boolean;
+  /** short_answer only: lets the learner do that. Left out where it can't be saved. */
+  onAccept?: () => Promise<void>;
 };
 
 /**
@@ -57,3 +63,4 @@ export type MatrixItemProps = TypedItemProps<"matrix">;
 export type BowtieItemProps = TypedItemProps<"bowtie">;
 export type DragDropItemProps = TypedItemProps<"drag_drop">;
 export type HighlightItemProps = TypedItemProps<"highlight">;
+export type ShortAnswerItemProps = TypedItemProps<"short_answer">;

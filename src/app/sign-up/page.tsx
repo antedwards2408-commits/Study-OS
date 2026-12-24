@@ -5,7 +5,7 @@ import { isGoogleEnabled } from "@/lib/supabase/auth-settings";
 
 export const metadata: Metadata = {
   title: "Sign up - StudyOS",
-  description: "Create a free StudyOS account and start preparing for the NCLEX-RN.",
+  description: "Create a free StudyOS account and start preparing for the US citizenship civics test.",
 };
 
 export default async function SignUpPage({

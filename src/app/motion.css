@@ -7,7 +7,7 @@
   - .enter            plays on load (CSS only, never waits for JavaScript)
   - [data-reveal]     appears once when scrolled to   \ RevealObserver adds
   - [data-play]       holds the .play-* parts inside  / .is-visible
-  - .play-*           small demonstrations: a dot is picked, a line is drawn
+  - .play-*           small demonstrations: a tick appears, a line is drawn
   Set `--at` on an element to delay it.
 */
 
@@ -156,53 +156,9 @@
   }
 }
 
-/* The four demonstrations. Each has a twin so a hover can play it again. */
 @keyframes pick {
   from {
     transform: scale(0);
-  }
-}
-@keyframes pick-again {
-  from {
-    transform: scale(0);
-  }
-}
-@keyframes draw {
-  from {
-    transform: scaleX(0);
-  }
-}
-@keyframes draw-again {
-  from {
-    transform: scaleX(0);
-  }
-}
-@keyframes move-up {
-  from {
-    translate: 0 20px;
-  }
-  35% {
-    translate: 8px 20px;
-  }
-}
-@keyframes move-up-again {
-  from {
-    translate: 0 20px;
-  }
-  35% {
-    translate: 8px 20px;
-  }
-}
-@keyframes make-room {
-  from,
-  35% {
-    translate: 0 -20px;
-  }
-}
-@keyframes make-room-again {
-  from,
-  35% {
-    translate: 0 -20px;
   }
 }
 
@@ -333,9 +289,6 @@
   /* ---------- Demonstrations ---------- */
 
   .play-pick,
-  .play-draw,
-  .play-up,
-  .play-down,
   .play-wipe {
     animation: var(--name) var(--time) var(--ease-out) var(--at, 0ms) both;
   }
@@ -348,41 +301,11 @@
   .play-tick {
     animation: wipe 320ms ease-out var(--at, 0ms) both;
   }
-  .play-draw {
-    --name: draw;
-    --time: 560ms;
-  }
-  .play-up {
-    --name: move-up;
-    --time: 800ms;
-  }
-  .play-down {
-    --name: make-room;
-    --time: 800ms;
-  }
   .play-wipe {
     --name: wipe;
     --time: 1200ms;
   }
-  [data-play]:not(.is-visible) :is(.play-pick, .play-draw, .play-up, .play-down, .play-wipe) {
+  [data-play]:not(.is-visible) :is(.play-pick, .play-wipe) {
     animation-play-state: paused;
-  }
-
-  /* Adding a second name replays on enter; dropping it on leave changes nothing. */
-  @media (hover: hover) {
-    .replay.is-visible:hover {
-      .play-pick {
-        animation-name: pick, pick-again;
-      }
-      .play-draw {
-        animation-name: draw, draw-again;
-      }
-      .play-up {
-        animation-name: move-up, move-up-again;
-      }
-      .play-down {
-        animation-name: make-room, make-room-again;
-      }
-    }
   }
 }

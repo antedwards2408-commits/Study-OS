@@ -72,7 +72,7 @@ export function FeaturedPlan({ signedIn, ...priced }: PricedPlan & { signedIn: b
   return (
     <Card className="lift sm:p-8">
       <h2 className="text-title-2 text-foreground">{plan.name}</h2>
-      <p className="mt-1 text-body text-muted">Our suggestion for 6 to 12 weeks of study.</p>
+      <p className="mt-1 text-body text-muted">Our suggestion if you have a few months to prepare.</p>
       <p className="mt-6 flex items-baseline gap-3 font-mono text-metric tabular-nums text-foreground">
         {formatUsd(amountUsd)}
         <StandardPrice {...priced} />

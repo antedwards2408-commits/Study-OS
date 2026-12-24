@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { AlertTriangle, X } from "lucide-react";
+import { postAccept } from "@/components/exam/accept-answer";
 import { gradeReview } from "@/app/(app)/exam/actions";
 import { CaseStudyPanel } from "@/components/exam/case-study-panel";
 import { ItemRenderer } from "@/components/exam/items";
@@ -41,10 +42,13 @@ const GRADES: { grade: Grade; label: string; hint: string }[] = [
  */
 export function ReviewSession({
   items: loadedItems,
+  sessionId = null,
   resultsHref,
   unavailable = 0,
 }: {
   items: ReviewItem[];
+  /** The session whose mistakes these are; null for due cards. */
+  sessionId?: string | null;
   resultsHref: string | null;
   /** Questions left out because they are no longer in the question bank. */
   unavailable?: number;
@@ -60,6 +64,7 @@ export function ReviewSession({
   const [attempt, setAttempt] = useState<QuestionResponse | null>(null);
   const [counts, setCounts] = useState<Record<Grade, number>>({ 1: 0, 2: 0, 3: 0, 4: 0 });
   const [finished, setFinished] = useState(false);
+  const [accepted, setAccepted] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -179,7 +184,7 @@ export function ReviewSession({
             ? "The questions to review are no longer in the question bank."
             : browsing
               ? "You didn't miss or flag any questions in this session."
-              : "Questions you miss come back here a day later, then less often as you remember them. Mistakes from an unfinished diagnostic or simulation appear once you finish it."}
+              : "Questions you miss come back here a day later, then less often as you remember them. Mistakes from an unfinished diagnostic appear once you finish it."}
         </FocusMessage>
       </>
     );
@@ -233,7 +238,21 @@ export function ReviewSession({
               question={q}
               value={revealed ? (attempt ?? current.lastResponse) : attempt}
               onChange={setAttempt}
-              reveal={revealed ? { answer: q.answer, rationale: q.rationale } : null}
+              reveal={
+                revealed
+                  ? {
+                      answer: q.answer,
+                      rationale: q.rationale,
+                      accepted: browsing && (!current.missed || accepted.includes(q.id)),
+                      onAccept: sessionId
+                        ? async () => {
+                            await postAccept(sessionId, q.id);
+                            setAccepted((ids) => [...ids, q.id]);
+                          }
+                        : undefined,
+                    }
+                  : null
+              }
             />
             {revealed && (
               <div className="mt-4 flex flex-col gap-1 text-small text-muted">

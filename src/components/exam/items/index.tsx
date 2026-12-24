@@ -7,12 +7,14 @@ import { HighlightItem } from "./highlight";
 import { MatrixItem } from "./matrix";
 import { McqItem } from "./mcq";
 import { SataItem } from "./sata";
+import { ShortAnswerItem } from "./short-answer";
 import type { AnswerByType, ItemReveal, TypedItemProps } from "./types";
 
 export { McqItem } from "./mcq";
 export { SataItem } from "./sata";
 export { MatrixItem } from "./matrix";
 export { HighlightItem } from "./highlight";
+export { OfficialAnswers, ShortAnswerItem } from "./short-answer";
 export { RevealPanel, ScoreVerdict, verdictOf, scoreRevealed } from "./item-shell";
 export type { VerdictTone } from "./item-shell";
 export type * from "./types";
@@ -55,6 +57,8 @@ export function ItemRenderer({ question, value, onChange, disabled, reveal }: It
       return <BowtieItem {...props<"bowtie">(question)} />;
     case "drag_drop":
       return <DragDropItem {...props<"drag_drop">(question)} />;
+    case "short_answer":
+      return <ShortAnswerItem {...props<"short_answer">(question)} />;
     default: {
       const unknown: never = question;
       return (

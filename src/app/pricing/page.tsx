@@ -18,23 +18,22 @@ import {
 } from "@/lib/billing/pricing";
 
 export const metadata: Metadata = {
-  title: "Pricing - NCLEX-RN passes | StudyOS",
+  title: "Pricing | StudyOS",
   description:
-    "One-time NCLEX-RN prep passes for 30, 90 or 180 days. One-time payment, no subscription, no auto-renew.",
+    "Passes for US citizenship test practice, for 30, 90 or 180 days. You pay once and nothing renews.",
 };
 
 /**
  * Free and paid unlock the same screens; the only difference is the monthly cap
- * on answered questions. A simulation needs 85+ answers, so the cap blocks it.
+ * on answered questions.
  */
 const COMPARISON: { label: string; free: string | boolean; paid: string | boolean }[] = [
   { label: "Answered questions", free: `${FREE_LIMIT} per month`, paid: "Unlimited" },
-  { label: "All question types (SATA, bowtie, matrix, case studies)", free: true, paid: true },
-  { label: "Rationales for NCLEX-style questions", free: true, paid: true },
-  { label: "Personalized daily study plan", free: true, paid: true },
-  { label: "Full-length exam simulations (85 questions or more)", free: "Too long for the free limit", paid: true },
+  { label: "Official 2025 and 2008 question lists", free: true, paid: true },
+  { label: "Practice exams with results by topic", free: "2 or 3 per month", paid: true },
+  { label: "Daily study plan", free: true, paid: true },
   { label: "Readiness score", free: true, paid: true },
-  { label: "Mistake review (spaced repetition)", free: true, paid: true },
+  { label: "Mistake review", free: true, paid: true },
 ];
 
 const FAQ: FaqItem[] = [
@@ -44,7 +43,7 @@ const FAQ: FaqItem[] = [
   },
   {
     q: "Which pass should I choose?",
-    a: "Many candidates study for 6 to 12 weeks, which is why we suggest the 90-day pass. If your exam is already booked within a month, the 30-day pass is enough; if you're just starting your review, the 180-day pass gives you the most room.",
+    a: "Pick the one that reaches your interview. If you have an appointment within a month, the 30-day pass is enough. If you have just filed and don't have a date yet, a longer pass gives you more room.",
   },
   {
     q: "What happens when my pass ends?",
@@ -56,7 +55,7 @@ const FAQ: FaqItem[] = [
   },
   {
     q: "Why is my price lower than the standard price?",
-    a: "We offer regional pricing so nurses everywhere can afford quality prep. The price is based on the country you are browsing from.",
+    a: "We offer lower prices in some countries. The price is based on the country you are browsing from.",
   },
   {
     q: "What is your refund policy?",
@@ -64,7 +63,7 @@ const FAQ: FaqItem[] = [
   },
   {
     q: "What's the difference between free and a pass?",
-    a: `The question limit. Free accounts can answer ${FREE_LIMIT} questions per month; every pass includes unlimited questions. The daily plan, readiness score and mistake review are included either way. A full simulation needs at least 85 questions, so you need a pass to finish one.`,
+    a: `The question limit. Free accounts can answer ${FREE_LIMIT} questions per month; every pass includes unlimited questions. Everything else is included either way. The official questions themselves are free at uscis.gov.`,
   },
 ];
 
@@ -95,7 +94,7 @@ export default async function PricingPage() {
       <main className="flex-1">
         <section className="page pt-12 pb-16 md:pt-16 md:pb-24">
           <h1 className="enter text-title-1 text-balance text-foreground">
-            One payment. Study until exam day.
+            One payment. Study until your interview.
           </h1>
           <p className="enter mt-4 max-w-2xl text-reading text-muted" style={at(90)}>
             A pass removes the free plan&apos;s limit of {FREE_LIMIT} questions a month. You pay once,

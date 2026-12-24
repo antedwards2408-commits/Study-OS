@@ -8,6 +8,7 @@ import {
   Settings,
   GraduationCap,
   ListChecks,
+  ClipboardCheck,
   MessageCircle,
   CreditCard,
   Ellipsis,
@@ -24,16 +25,25 @@ interface NavItem {
   icon: LucideIcon;
 }
 
-const EXAM: NavItem = { href: "/exam", label: "Exam prep", icon: GraduationCap };
+const EXAM: NavItem = { href: "/exam", label: "Exam prep", shortLabel: "Prep", icon: GraduationCap };
 const QUESTIONS: NavItem = { href: "/questions", label: "Question bank", shortLabel: "Questions", icon: ListChecks };
+const EXAMS: NavItem = {
+  href: "/practice-exams",
+  label: "Practice exams",
+  shortLabel: "Exams",
+  icon: ClipboardCheck,
+};
 const PROGRESS: NavItem = { href: "/progress", label: "Progress", icon: LineChart };
 const TUTOR: NavItem = { href: "/tutor", label: "Tutor", icon: MessageCircle };
 const BILLING: NavItem = { href: "/billing", label: "Billing", icon: CreditCard };
 const SETTINGS: NavItem = { href: "/settings", label: "Settings", icon: Settings };
 
-const MAIN = [EXAM, QUESTIONS, PROGRESS, TUTOR];
-/** At the bottom of the sidebar on desktop, in the "More" sheet on phones. */
+const MAIN = [EXAM, EXAMS, QUESTIONS, PROGRESS, TUTOR];
+/** At the bottom of the sidebar on desktop. */
 const ACCOUNT = [BILLING, SETTINGS];
+/** Phones have room for four tabs; the rest is in the "More" sheet. */
+const TABS = [EXAM, EXAMS, QUESTIONS, TUTOR];
+const MORE = [PROGRESS, ...ACCOUNT];
 
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(href + "/");
@@ -117,11 +127,11 @@ const tabClass =
 const tabActiveClass =
   "text-brand-text before:absolute before:inset-x-4 before:-top-px before:h-0.5 before:rounded-full before:bg-brand";
 
-/** Bottom bar below 1024px: four tabs, billing and settings in the "More" sheet. */
+/** Bottom bar below 1024px: four tabs, the rest in the "More" sheet. */
 export function MobileTabBar() {
   const pathname = usePathname();
   const sheet = useRef<HTMLDialogElement>(null);
-  const moreActive = ACCOUNT.some((item) => isActive(pathname, item.href));
+  const moreActive = MORE.some((item) => isActive(pathname, item.href));
   const close = () => sheet.current?.close();
 
   // The sheet is hidden at 1024px. Left open, it would keep the page inert.
@@ -137,7 +147,7 @@ export function MobileTabBar() {
   return (
     <>
       <nav aria-label="Main" className="mx-auto flex max-w-xl items-stretch px-2">
-        {MAIN.map((item) => {
+        {TABS.map((item) => {
           const active = isActive(pathname, item.href);
           const Icon = item.icon;
           return (
@@ -174,7 +184,7 @@ export function MobileTabBar() {
         }}
       >
         <div className="flex flex-col gap-1">
-          <NavList items={ACCOUNT} pathname={pathname} onNavigate={close} />
+          <NavList items={MORE} pathname={pathname} onNavigate={close} />
           <div className="mt-2 flex items-center justify-between border-t border-border px-3 pt-2">
             <SignOutButton className="min-h-11" />
             <button

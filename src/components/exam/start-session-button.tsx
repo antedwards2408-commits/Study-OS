@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { BankFilter, ExamSessionMode, QuestionType } from "@/types/exam";
+import type { BankFilter } from "@/types/exam";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md";
@@ -17,9 +17,8 @@ export function StartSessionButton({
   mode,
   categoryId,
   count,
-  types,
+  senior = false,
   show,
-  bank = false,
   disabled = false,
   label,
   children,
@@ -27,16 +26,14 @@ export function StartSessionButton({
   size = "md",
   className,
 }: {
-  mode: ExamSessionMode;
+  mode: "diagnostic" | "daily" | "practice";
   categoryId?: string;
   /** Number of questions to request (practice/daily); omitted = server default. */
   count?: number;
-  /** Practice only: limit the set to these question types (none = every type). */
-  types?: QuestionType[];
+  /** Practice only: limit the set to the 65/20 list. */
+  senior?: boolean;
   /** Practice only: limit the set by the learner's latest answers. */
   show?: BankFilter;
-  /** Practice only: started from the Question bank, so its extra questions may appear. */
-  bank?: boolean;
   disabled?: boolean;
   /** Button text; `children` takes precedence when both are given. */
   label?: string;
@@ -63,9 +60,8 @@ export function StartSessionButton({
           mode,
           ...(categoryId ? { categoryId } : {}),
           ...(typeof count === "number" ? { count } : {}),
-          ...(types?.length ? { types } : {}),
+          ...(senior ? { senior } : {}),
           ...(show && show !== "all" ? { show } : {}),
-          ...(bank ? { bank } : {}),
         }),
       });
       const data = (await res.json().catch(() => null)) as

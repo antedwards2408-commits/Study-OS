@@ -11,7 +11,7 @@ export interface ChatPanelMessage {
   content: string;
 }
 
-/** Conversation with the NCLEX-RN tutor. Fills its parent's height. */
+/** Conversation with the civics tutor. Fills its parent's height. */
 export function ChatPanel({ initialMessages }: { initialMessages: ChatPanelMessage[] }) {
   const [messages, setMessages] = useState<ChatPanelMessage[]>(initialMessages);
   const [input, setInput] = useState("");
@@ -80,8 +80,8 @@ export function ChatPanel({ initialMessages }: { initialMessages: ChatPanelMessa
       >
         {messages.length === 0 && (
           <p className="max-w-prose text-body text-muted">
-            Ask anything about the NCLEX-RN: a topic you find hard, a question you got wrong, or how
-            US practice differs from what you learned.
+            Ask anything about the civics test: what an answer means, the history behind it, or how
+            to remember it.
           </p>
         )}
 
@@ -133,7 +133,8 @@ export function ChatPanel({ initialMessages }: { initialMessages: ChatPanelMessa
         </button>
       </form>
       <p className="mt-2 text-caption font-normal text-muted">
-        The tutor is AI and can be wrong. Check anything important in a trusted nursing source. It is for exam study, not patient care.
+        The tutor is AI and can be wrong. Check answers against the official list at uscis.gov. It does
+        not give legal advice.
       </p>
     </section>
   );

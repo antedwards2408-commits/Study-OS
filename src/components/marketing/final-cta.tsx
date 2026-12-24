@@ -13,8 +13,8 @@ export function FinalCta() {
         <div>
           <SectionHeading
             id="waitlist-title"
-            title="Your exam date deserves a plan, not a guess."
-            description="Join the waitlist to hear when StudyOS opens in your country, or start the free diagnostic today."
+            title="Your interview deserves a plan, not a guess."
+            description="Start the free diagnostic today, or leave your email and we'll write when there is news."
           />
           <p data-reveal="fade" className="mt-6 text-body text-muted">
             Ready now?{" "}

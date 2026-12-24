@@ -11,7 +11,7 @@ const MAX_QUESTION_CHARS = 4000;
 export type SendChatMessageResult = { answer: string } | { error: string };
 
 /**
- * Asks the NCLEX-RN tutor and saves the question and its answer to
+ * Asks the civics tutor and saves the question and its answer to
  * `chat_messages`. Tutor messages have no course; rows with a `course_id` are
  * from the retired coursework chats and are left alone.
  */

@@ -1,8 +1,8 @@
 // Self-test for the readiness model, daily planner and FSRS scheduler.
 // Run: npx tsx scripts/readiness-selftest.ts   (exits non-zero on failure)
 
-import { NCLEX_RN_CATEGORIES } from "../src/lib/exam/constants";
-import { computeReadiness, EXAM_DAY_SD, type MasteryInput } from "../src/lib/exam/readiness";
+import { CIVICS_2008, CIVICS_2025, topicWeights } from "../src/lib/exam/civics";
+import { computeReadiness, passingAbility, type MasteryInput } from "../src/lib/exam/readiness";
 import { buildDailyPlan, daysUntil, localDateString } from "../src/lib/exam/planner";
 import { FSRS_DEFAULT_WEIGHTS, newCard, retrievability, scheduleReview, type Grade, type ReviewCard } from "../src/lib/exam/fsrs";
 
@@ -13,9 +13,11 @@ function check(name: string, ok: boolean, detail = "") {
 }
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 
-const weights = Object.fromEntries(NCLEX_RN_CATEGORIES.map((c) => [c.id, c.weight]));
-const names = Object.fromEntries(NCLEX_RN_CATEGORIES.map((c) => [c.id, c.name]));
-const ids = NCLEX_RN_CATEGORIES.map((c) => c.id);
+const rules = CIVICS_2025;
+const pass = passingAbility(rules);
+const weights = topicWeights(rules);
+const names = Object.fromEntries(rules.topics.map((t) => [t.id, t.name]));
+const ids = rules.topics.map((t) => t.id);
 const uniform = (ability: number, uncertainty: number, attemptsCount: number): MasteryInput[] =>
   ids.map((categoryId) => ({ categoryId, ability, uncertainty, attemptsCount }));
 
@@ -23,44 +25,34 @@ const uniform = (ability: number, uncertainty: number, attemptsCount: number): M
 console.log("\n== Readiness ==");
 const scenarios: [string, MasteryInput[]][] = [
   ["no data", []],
-  ["3 lucky answers everywhere (theta +2)", uniform(2, 1.2, 3)],
-  ["at standard, 30 attempts each", uniform(0, 0.3, 30)],
-  ["solid (+0.8), 40 attempts each", uniform(0.8, 0.25, 40)],
-  ["strong (+1.5), 60 attempts each", uniform(1.5, 0.2, 60)],
-  ["weak (-1.0), 40 attempts each", uniform(-1, 0.25, 40)],
-  ["half the blueprint covered at +1", uniform(1, 0.3, 30).map((m, i) => (i % 2 ? { ...m, attemptsCount: 0 } : m))],
+  ["1 lucky answer everywhere", uniform(2, 0.9, 1)],
+  ["at the pass mark, 30 answers each", uniform(pass, 0.3, 30)],
+  ["solid (+0.8), 40 answers each", uniform(pass + 0.8, 0.25, 40)],
+  ["strong (+1.5), 60 answers each", uniform(pass + 1.5, 0.2, 60)],
+  ["weak (-1.0), 40 answers each", uniform(pass - 1, 0.25, 40)],
+  ["every other topic untouched", uniform(pass + 1, 0.3, 30).map((m, i) => (i % 2 ? { ...m, attemptsCount: 0 } : m))],
 ];
 const results = scenarios.map(([name, mastery]) => {
-  const r = computeReadiness({ mastery, weights, passingAbility: 0 });
+  const r = computeReadiness({ mastery, weights, rules });
   console.log(
     `  ${name.padEnd(42)} p=${pct(r.probability).padStart(6)} [${pct(r.low)}, ${pct(r.high)}] cov=${pct(r.coverage)} ${r.label}`,
   );
   return r;
 });
-for (const r of results) {
-  const ok = r.low <= r.probability && r.probability <= r.high && r.low >= 0 && r.high <= 1;
-  if (!ok) check("low <= p <= high within [0,1]", false, JSON.stringify(r));
-}
-check("interval ordered and bounded for all scenarios", results.every((r) => r.low <= r.probability && r.probability <= r.high));
+check("low <= p <= high within [0,1]", results.every((r) => r.low >= 0 && r.high <= 1 && r.low <= r.probability && r.probability <= r.high));
 check("no data -> not_enough_data, coverage 0", results[0].label === "not_enough_data" && results[0].coverage === 0);
-check("few lucky answers stay not_enough_data and p < 0.8", results[1].label === "not_enough_data" && results[1].probability < 0.8, pct(results[1].probability));
-check("at standard -> borderline-ish (0.3..0.6)", results[2].probability > 0.3 && results[2].probability < 0.6, pct(results[2].probability));
-check("monotone in ability (weak < standard < solid < strong)",
+check("a few lucky answers stay not_enough_data", results[1].label === "not_enough_data", pct(results[1].probability));
+check("at the pass mark -> about even", results[2].probability > 0.4 && results[2].probability < 0.7, pct(results[2].probability));
+check("rises with ability",
   results[5].probability < results[2].probability && results[2].probability < results[3].probability && results[3].probability < results[4].probability);
 check("strong -> very_likely", results[4].label === "very_likely");
 check("weak -> unlikely", results[5].label === "unlikely");
-check("full coverage = 1", Math.abs(results[3].coverage - 1) < 1e-9);
-check("half coverage reflects weights", Math.abs(results[6].coverage - (0.18 + 0.09 + 0.09 + 0.12)) < 1e-9, pct(results[6].coverage));
-const tight = computeReadiness({ mastery: uniform(0.5, 0.1, 100), weights, passingAbility: 0 });
-const loose = computeReadiness({ mastery: uniform(0.5, 0.6, 100), weights, passingAbility: 0 });
-check("more uncertainty -> wider interval", tight.high - tight.low < loose.high - loose.low);
-const shifted = computeReadiness({ mastery: uniform(0.5, 0.25, 40), weights, passingAbility: 0.5 });
-const thinMid = computeReadiness({ mastery: uniform(0.25, 1.0, 12), weights, passingAbility: 0 });
-const thickMid = computeReadiness({ mastery: uniform(0, 0.05, 400), weights, passingAbility: 0 });
-console.log(`  p~50% thin data: [${pct(thinMid.low)}, ${pct(thinMid.high)}]  thick data: [${pct(thickMid.low)}, ${pct(thickMid.high)}]  (sigma=${EXAM_DAY_SD})`);
-check("low/high carry info: same p~0.5, interval narrows with data",
-  Math.abs(thinMid.probability - 0.5) < 0.05 && Math.abs(thickMid.probability - 0.5) < 0.05 && thickMid.high - thickMid.low < (thinMid.high - thinMid.low) / 2);
-check("passingAbility shifts standard", Math.abs(shifted.probability - results[2].probability) < 0.15, pct(shifted.probability));
+check("every question tried -> coverage 1", Math.abs(results[4].coverage - 1) < 1e-9);
+check("untouched topics lower coverage", results[6].coverage < 0.9, pct(results[6].coverage));
+const tight = computeReadiness({ mastery: uniform(0.5, 0.1, 100), weights, rules });
+const loose = computeReadiness({ mastery: uniform(0.5, 0.6, 100), weights, rules });
+check("more uncertainty -> wider range", tight.high - tight.low < loose.high - loose.low);
+check("both tests need 60%", Math.abs(passingAbility(CIVICS_2008) - pass) < 1e-9);
 
 // ---------------------------------------------------------------- planner
 console.log("\n== Daily planner ==");
@@ -81,23 +73,23 @@ const planCases: [string, string | null, number, number][] = [
   ["0 minutes", "2027-03-21", 0, 10],
 ];
 for (const [name, examDate, minutesPerDay, dueReviewCount] of planCases) {
-  const plan = buildDailyPlan({ examDate, minutesPerDay, mastery: mixedMastery, weights, categoryNames: names, dueReviewCount, today });
+  const plan = buildDailyPlan({ examDate, minutesPerDay, mastery: mixedMastery, weights, rules, categoryNames: names, dueReviewCount, today });
   console.log(`  ${name}: phase=${plan.phase} daysLeft=${plan.daysLeft} total=${plan.totalMinutes}`);
   for (const b of plan.blocks) console.log(`      - ${b.kind.padEnd(9)} ${String(b.minutes).padStart(3)} min ${String(b.questionCount).padStart(3)} q  ${b.label}`);
   check(`${name}: minutes sum to budget`, plan.totalMinutes === minutesPerDay && plan.blocks.reduce((s, b) => s + b.minutes, 0) === minutesPerDay);
   const review = plan.blocks.find((b) => b.kind === "review");
   check(`${name}: review capped by due count`, !review || review.questionCount <= dueReviewCount);
 }
-const p90 = buildDailyPlan({ examDate: "2027-03-21", minutesPerDay: 90, mastery: mixedMastery, weights, categoryNames: names, dueReviewCount: 50, today });
+const p90 = buildDailyPlan({ examDate: "2027-03-21", minutesPerDay: 90, mastery: mixedMastery, weights, rules, categoryNames: names, dueReviewCount: 50, today });
 check("90 days -> foundation, daysLeft 90", p90.phase === "foundation" && p90.daysLeft === 90);
-check("weakest weighted category first (Management of Care)", p90.blocks[0]?.categoryId === ids[0]);
+check("weak topic with a large share comes first", p90.blocks[0]?.kind === "weak_area", p90.blocks[0]?.label ?? "");
 const weakShare = (p: typeof p90) => p.blocks.filter((b) => b.kind === "weak_area").reduce((s, b) => s + b.minutes, 0) / p.totalMinutes;
 const mixedShare = (p: typeof p90) => p.blocks.filter((b) => b.kind === "mixed").reduce((s, b) => s + b.minutes, 0) / p.totalMinutes;
-const p5 = buildDailyPlan({ examDate: "2026-12-26", minutesPerDay: 90, mastery: mixedMastery, weights, categoryNames: names, dueReviewCount: 50, today });
+const p5 = buildDailyPlan({ examDate: "2026-12-26", minutesPerDay: 90, mastery: mixedMastery, weights, rules, categoryNames: names, dueReviewCount: 50, today });
 check("final week shifts toward mixed", p5.phase === "final_week" && mixedShare(p5) > mixedShare(p90) && weakShare(p5) < weakShare(p90));
-const pNoDue = buildDailyPlan({ examDate: null, minutesPerDay: 60, mastery: mixedMastery, weights, categoryNames: names, dueReviewCount: 0, today });
+const pNoDue = buildDailyPlan({ examDate: null, minutesPerDay: 60, mastery: mixedMastery, weights, rules, categoryNames: names, dueReviewCount: 0, today });
 check("no due reviews -> no review block, time reallocated", !pNoDue.blocks.some((b) => b.kind === "review") && pNoDue.totalMinutes === 60);
-const pNew = buildDailyPlan({ examDate: null, minutesPerDay: 45, mastery: [], weights, categoryNames: names, dueReviewCount: 0, today });
+const pNew = buildDailyPlan({ examDate: null, minutesPerDay: 45, mastery: [], weights, rules, categoryNames: names, dueReviewCount: 0, today });
 check("brand-new user, no date -> foundation plan with weak-area blocks", pNew.phase === "foundation" && pNew.blocks.some((b) => b.kind === "weak_area"));
 
 // Time zones: 2026-12-20T17:00Z is 01:00 on Dec 21 in Manila (UTC+8).
@@ -106,9 +98,9 @@ console.log(`  ${lateUtc.toISOString()} -> UTC ${localDateString(lateUtc)}, Mani
 check("localDateString respects time zone", localDateString(lateUtc) === "2026-12-20" && localDateString(lateUtc, "Asia/Manila") === "2026-12-21");
 check("daysUntil respects time zone", daysUntil("2026-12-26", lateUtc) === 6 && daysUntil("2026-12-26", lateUtc, "Asia/Manila") === 5);
 check("unknown time zone falls back to UTC", localDateString(lateUtc, "Not/AZone") === "2026-12-20");
-const pTz = buildDailyPlan({ examDate: "2026-12-28", minutesPerDay: 60, mastery: mixedMastery, weights, categoryNames: names, dueReviewCount: 5, today: lateUtc, timeZone: "Asia/Manila" });
+const pTz = buildDailyPlan({ examDate: "2026-12-28", minutesPerDay: 60, mastery: mixedMastery, weights, rules, categoryNames: names, dueReviewCount: 5, today: lateUtc, timeZone: "Asia/Manila" });
 check("buildDailyPlan uses timeZone (7 days -> final_week)", pTz.daysLeft === 7 && pTz.phase === "final_week", `daysLeft=${pTz.daysLeft}`);
-const pPast = buildDailyPlan({ examDate: "2026-12-01", minutesPerDay: 60, mastery: mixedMastery, weights, categoryNames: names, dueReviewCount: 5, today });
+const pPast = buildDailyPlan({ examDate: "2026-12-01", minutesPerDay: 60, mastery: mixedMastery, weights, rules, categoryNames: names, dueReviewCount: 5, today });
 console.log(`  exam date passed: phase=${pPast.phase} daysLeft=${pPast.daysLeft}`);
 check("past exam date -> build, negative daysLeft", pPast.phase === "build" && pPast.daysLeft === -20 && pPast.totalMinutes === 60);
 

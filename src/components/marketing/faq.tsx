@@ -3,36 +3,40 @@ import { SectionHeading } from "./section-heading";
 
 const FAQS: FaqItem[] = [
   {
-    q: "Who is StudyOS for?",
-    a: "Nurses educated outside the US who are preparing for the NCLEX-RN, including nurses from the Philippines, India, Nigeria, Kenya, Nepal and many other countries. If you are a US nursing student you can use it too, but the explanations are written with internationally educated nurses in mind.",
+    q: "Which test does StudyOS prepare me for?",
+    a: "The civics test, which is part of the interview to become a US citizen. You can choose the 2025 test, for Form N-400 filed on or after October 20, 2025, or the 2008 test for earlier applications. The interview also checks your English speaking, reading and writing. StudyOS does not cover those yet.",
+  },
+  {
+    q: "Where do the questions come from?",
+    a: "From the lists U.S. Citizenship and Immigration Services (USCIS) publishes: 128 questions for the 2025 test and 100 for the 2008 test. We use the official wording and the official answers.",
+  },
+  {
+    q: "Can I get the questions for free?",
+    a: "Yes. USCIS publishes them for free at uscis.gov. StudyOS adds the practice around them: a daily plan, practice exams, results by topic and a review of your mistakes. You can use all of it for free, up to 50 questions a month.",
+  },
+  {
+    q: "How are my answers checked?",
+    a: "You type or say your answer, and we compare it with the official answers. Small spelling mistakes and different word order are fine. If you said the same thing in other words and we missed it, you can count it as correct.",
+  },
+  {
+    q: "What about questions with answers that change?",
+    a: "Some answers depend on who is in office or where you live, such as your senators. For those we tell you where to check. Always look them up again shortly before your interview.",
   },
   {
     q: "What does the readiness score mean?",
-    a: "It is our estimate of your probability of passing if you sat the exam today, based on how you perform across the test-plan categories and question difficulty. It is an estimate, not a guarantee. We show what is pulling it down so you know what to work on.",
+    a: "It is our estimate of your chance of passing the civics test if you took it today, based on your latest answers. It is an estimate, not a guarantee, and we always show its range.",
   },
   {
-    q: "Which question types are included?",
-    a: "Multiple choice, select all that apply, matrix/grid, bowtie, drag and drop (ordered response and cloze), highlight, and unfolding case studies, covering all eight client-need categories.",
+    q: "I'm over 65. Is there a shorter list?",
+    a: "If you are 65 or older and have been a permanent resident for at least 20 years, you only need to study 20 marked questions. The question bank and practice exams have them as a separate list.",
   },
   {
-    q: "How long are the daily sessions?",
-    a: "You choose. You set how many minutes a day you have, and the plan splits them into blocks that fit around shifts. For practice, you can stop and resume at any time.",
-  },
-  {
-    q: "How does regional pricing work?",
-    a: "Prices for each pass depend on your country, starting from $19. The pricing page shows the price for where you are.",
-  },
-  {
-    q: "Do you guarantee that I will pass?",
-    a: "No. Nobody can honestly promise that. What we promise is a clear picture of where you stand and a plan that spends your study time where it matters most.",
-  },
-  {
-    q: "Is StudyOS affiliated with NCSBN?",
-    a: "No. NCLEX and NCLEX-RN are registered trademarks of the National Council of State Boards of Nursing (NCSBN). StudyOS is an independent prep tool and is not affiliated with or endorsed by NCSBN. Practice questions are written by StudyOS, not taken from the real exam.",
+    q: "Is StudyOS affiliated with USCIS?",
+    a: "No. StudyOS is an independent study tool. It is not affiliated with or endorsed by USCIS or any government agency, and it does not give legal advice.",
   },
   {
     q: "What happens when I join the waitlist?",
-    a: "We will email you when StudyOS opens up in your country and when there is important news. Your exam date and country are optional; they help us decide what to build first. No spam.",
+    a: "You don't need it to start: accounts are open now. If you'd rather wait, leave your email and we'll write when there is important news. No spam.",
   },
 ];
 

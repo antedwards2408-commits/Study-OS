@@ -5,21 +5,17 @@ import { StartSessionButton } from "@/components/exam/start-session-button";
 import { inputBorder, inputClass } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 import type { BankCount } from "@/lib/exam/bank";
-import type { BankFilter, QuestionType } from "@/types/exam";
-
-const TYPES: { id: QuestionType; label: string }[] = [
-  { id: "mcq", label: "Multiple choice" },
-  { id: "sata", label: "Select all" },
-  { id: "matrix", label: "Matrix" },
-  { id: "bowtie", label: "Bowtie" },
-  { id: "drag_drop", label: "Drag and drop" },
-  { id: "highlight", label: "Highlight" },
-];
+import type { BankFilter } from "@/types/exam";
 
 const SHOW: { id: BankFilter; label: string }[] = [
   { id: "all", label: "All" },
   { id: "new", label: "Unanswered" },
   { id: "missed", label: "Got wrong" },
+];
+
+const LISTS = [
+  { senior: false, label: "Full list" },
+  { senior: true, label: "65/20 list" },
 ];
 
 const LENGTHS = [10, 20, 40, 60];
@@ -36,20 +32,19 @@ export function BankBuilder({
   categories,
   counts,
 }: {
-  categories: { id: string; name: string }[];
+  categories: readonly { id: string; name: string }[];
   counts: BankCount[];
 }) {
   const [categoryId, setCategoryId] = useState("");
-  const [types, setTypes] = useState<QuestionType[]>([]);
+  const [senior, setSenior] = useState(false);
   const [show, setShow] = useState<BankFilter>("all");
   const [length, setLength] = useState(10);
 
-  const available = TYPES.filter(({ id }) => counts.some((c) => c.type === id));
   const matching = counts
     .filter(
       (c) =>
         (!categoryId || c.categoryId === categoryId) &&
-        (types.length === 0 || types.includes(c.type)) &&
+        (!senior || c.senior) &&
         (show === "all" || c.progress === show),
     )
     .reduce((total, c) => total + c.count, 0);
@@ -60,7 +55,7 @@ export function BankBuilder({
 
       <div>
         <label htmlFor="bank-category" className="mb-2 block text-small font-medium text-foreground">
-          Category
+          Topic
         </label>
         <select
           id="bank-category"
@@ -68,7 +63,7 @@ export function BankBuilder({
           onChange={(e) => setCategoryId(e.target.value)}
           className={cn(inputClass, inputBorder(false))}
         >
-          <option value="">All categories</option>
+          <option value="">All topics</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -96,25 +91,26 @@ export function BankBuilder({
       </fieldset>
 
       <fieldset>
-        <legend className="mb-2 text-small font-medium text-foreground">
-          Type <span className="font-normal text-muted">(pick none for every type)</span>
-        </legend>
+        <legend className="mb-2 text-small font-medium text-foreground">List</legend>
         <div className="grid grid-cols-2 gap-2">
-          {available.map(({ id, label }) => {
-            const on = types.includes(id);
-            return (
-              <label key={id} className={chipClass(on)}>
-                <input
-                  type="checkbox"
-                  checked={on}
-                  onChange={() => setTypes(on ? types.filter((t) => t !== id) : [...types, id])}
-                  className="sr-only"
-                />
-                {label}
-              </label>
-            );
-          })}
+          {LISTS.map((list) => (
+            <label key={list.label} className={chipClass(senior === list.senior)}>
+              <input
+                type="radio"
+                name="bank-list"
+                checked={senior === list.senior}
+                onChange={() => setSenior(list.senior)}
+                className="sr-only"
+              />
+              {list.label}
+            </label>
+          ))}
         </div>
+        {senior && (
+          <p className="mt-2 text-small text-muted">
+            The shorter list for people 65 or older who have been permanent residents for at least 20 years.
+          </p>
+        )}
       </fieldset>
 
       <fieldset>
@@ -138,9 +134,8 @@ export function BankBuilder({
       <div className="flex flex-wrap items-center gap-4">
         <StartSessionButton
           mode="practice"
-          bank
           categoryId={categoryId || undefined}
-          types={types}
+          senior={senior}
           show={show}
           count={length}
           disabled={matching === 0}

@@ -2,15 +2,9 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
-import {
-  getCategoryMastery,
-  getExamBySlug,
-  getExamCategories,
-  getExamProfile,
-  getWithheldQuestionIds,
-} from "@/lib/exam/queries";
-import { NCLEX_RN_CATEGORIES, NCLEX_RN_EXAM_ID } from "@/lib/exam/constants";
-import { computeReadiness, type MasteryInput } from "@/lib/exam/readiness";
+import { getCategoryMastery, getExamProfile, getWithheldQuestionIds } from "@/lib/exam/queries";
+import { questionRange, testByExamId, topicWeights } from "@/lib/exam/civics";
+import { computeReadiness, passingAbility, type MasteryInput } from "@/lib/exam/readiness";
 import { buildDailyPlan } from "@/lib/exam/planner";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -24,11 +18,11 @@ import { PlanSettings } from "@/components/exam/home/plan-settings";
 import { ContinueSessionCard } from "@/components/exam/home/continue-session-card";
 import { TimeZoneSync } from "@/components/exam/home/time-zone-sync";
 
-const DEFAULT_MINUTES_PER_DAY = 60;
+const DEFAULT_MINUTES_PER_DAY = 20;
 /** Keeps the "not in" list valid when it would be empty. */
 const NO_ID = "00000000-0000-0000-0000-000000000000";
 
-// Student's NCLEX-RN home. Dynamic, per-user Server Component: every number
+// Study home for the civics test. Dynamic, per-user Server Component: every number
 // here is read fresh on each request (RLS scopes every query to the user).
 export default async function ExamHomePage() {
   const supabase = await createClient();
@@ -37,54 +31,22 @@ export default async function ExamHomePage() {
   if (!user) {
     return (
       <EmptyState
-        title="Sign in to start your NCLEX prep"
+        title="Sign in to start preparing"
         description="Your readiness estimate and daily plan live here once you're signed in."
       />
     );
   }
 
-  const nowIso = new Date().toISOString();
-  const profileLoad = getExamProfile(supabase, user.id);
-  const examIdLoad = profileLoad.then((p) => p?.exam_id || NCLEX_RN_EXAM_ID);
-
-  const [profile, exam, categoriesFromDb, masteryRows, dueCountRes, snapshotsRes, openSessionsRes] = await Promise.all([
-    profileLoad,
-    getExamBySlug(supabase),
-    examIdLoad.then((examId) => getExamCategories(supabase, examId)),
-    getCategoryMastery(supabase, user.id),
-    getWithheldQuestionIds(supabase, user.id).then((withheld) =>
-      supabase
-        .from("review_queue")
-        .select("question_id", { count: "exact", head: true })
-        .eq("user_id", user.id)
-        .lte("due_at", nowIso)
-        .not("question_id", "in", `(${[NO_ID, ...withheld].join(",")})`),
-    ),
-    examIdLoad.then((examId) =>
-      supabase
-        .from("readiness_snapshots")
-        .select("probability, low, high, created_at")
-        .eq("user_id", user.id)
-        .eq("exam_id", examId)
-        .order("created_at", { ascending: false })
-        .limit(30),
-    ),
-    supabase
-      .from("exam_sessions")
-      .select("id, mode, started_at")
-      .eq("user_id", user.id)
-      .is("finished_at", null)
-      .order("started_at", { ascending: false })
-      .limit(3),
-  ]);
-
-  if (!profile) {
+  // A profile for an exam the app no longer offers counts as no profile.
+  const profile = await getExamProfile(supabase, user.id);
+  const test = testByExamId(profile?.exam_id);
+  if (!profile || !test) {
     return (
       <div className="max-w-xl">
         <h1 className="text-title-1 text-foreground">Let&apos;s set up your plan</h1>
         <p className="mt-2 mb-8 text-body text-muted">
-          Three quick questions. We use them to pace a daily plan to your exam date and track how
-          ready you are.
+          Three quick questions. We use them to pick the right test, pace a daily plan to your
+          interview and track how ready you are.
         </p>
         <Card>
           <OnboardingForm />
@@ -93,28 +55,48 @@ export default async function ExamHomePage() {
     );
   }
 
-  const passingAbility = exam?.passing_ability ?? 0;
-  const categories =
-    categoriesFromDb.length > 0
-      ? categoriesFromDb.map((c) => ({ id: c.id, name: c.name, weight: c.weight }))
-      : NCLEX_RN_CATEGORIES.map((c) => ({ id: c.id, name: c.name, weight: c.weight }));
+  const [firstId, lastId] = questionRange(test);
+  const [masteryRows, dueCountRes, snapshotsRes, openSessionsRes] = await Promise.all([
+    getCategoryMastery(supabase, user.id),
+    getWithheldQuestionIds(supabase, user.id).then((withheld) =>
+      supabase
+        .from("review_queue")
+        .select("question_id", { count: "exact", head: true })
+        .eq("user_id", user.id)
+        .gte("question_id", firstId)
+        .lte("question_id", lastId)
+        .lte("due_at", new Date().toISOString())
+        .not("question_id", "in", `(${[NO_ID, ...withheld].join(",")})`),
+    ),
+    supabase
+      .from("readiness_snapshots")
+      .select("probability, low, high, created_at")
+      .eq("user_id", user.id)
+      .eq("exam_id", test.examId)
+      .order("created_at", { ascending: false })
+      .limit(30),
+    supabase
+      .from("exam_sessions")
+      .select("id, mode, started_at")
+      .eq("user_id", user.id)
+      .eq("exam_id", test.examId)
+      .is("finished_at", null)
+      .order("started_at", { ascending: false })
+      .limit(3),
+  ]);
 
-  const masteryByCategory = new Map(masteryRows.map((m) => [m.category_id, m]));
-  const mastery: MasteryInput[] = categories.map((c) => {
-    const row = masteryByCategory.get(c.id);
+  const masteryByTopic = new Map(masteryRows.map((m) => [m.category_id, m]));
+  const mastery: MasteryInput[] = test.topics.map((t) => {
+    const row = masteryByTopic.get(t.id);
     return {
-      categoryId: c.id,
+      categoryId: t.id,
       ability: row?.ability ?? 0,
       uncertainty: row?.uncertainty ?? 1,
       attemptsCount: row?.attempts_count ?? 0,
     };
   });
-  const weights: Record<string, number> = Object.fromEntries(categories.map((c) => [c.id, c.weight]));
-  const categoryNames: Record<string, string> = Object.fromEntries(
-    categories.map((c) => [c.id, c.name]),
-  );
-
-  const readiness = computeReadiness({ mastery, weights, passingAbility });
+  const weights = topicWeights(test);
+  const readiness = computeReadiness({ mastery, weights, rules: test });
 
   const dueReviewCount = dueCountRes.count ?? 0;
   const minutesPerDay = profile.minutes_per_day ?? DEFAULT_MINUTES_PER_DAY;
@@ -125,7 +107,8 @@ export default async function ExamHomePage() {
     minutesPerDay,
     mastery,
     weights,
-    categoryNames,
+    rules: test,
+    categoryNames: Object.fromEntries(test.topics.map((t) => [t.id, t.name])),
     dueReviewCount,
     today,
     timeZone,
@@ -138,17 +121,7 @@ export default async function ExamHomePage() {
     createdAt: s.created_at,
   }));
 
-  const masteryViews = categories.map((c) => {
-    const row = masteryByCategory.get(c.id);
-    return {
-      categoryId: c.id,
-      name: c.name,
-      weight: c.weight,
-      ability: row?.ability ?? 0,
-      uncertainty: row?.uncertainty ?? 1,
-      attemptsCount: row?.attempts_count ?? 0,
-    };
-  });
+  const masteryViews = test.topics.map((t, i) => ({ ...mastery[i], name: t.name, domain: t.domain, weight: t.weight }));
 
   const openSessions = (openSessionsRes.data ?? []).map((s) => ({
     id: s.id,
@@ -157,8 +130,8 @@ export default async function ExamHomePage() {
   }));
 
   const checks = [
-    { href: "/exam/diagnostic", label: "Diagnostic assessment", count: 0 },
-    { href: "/exam/simulation", label: "Full exam simulation", count: 0 },
+    { href: "/practice-exams", label: "Practice exams", count: 0 },
+    { href: "/exam/diagnostic", label: "Diagnostic", count: 0 },
     { href: "/exam/review", label: "Mistake review", count: dueReviewCount },
   ];
 
@@ -182,7 +155,7 @@ export default async function ExamHomePage() {
       </div>
 
       <div className="mt-8 grid items-start gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
-        <CategoryMastery rows={masteryViews} passingAbility={passingAbility} />
+        <CategoryMastery rows={masteryViews} passingAbility={passingAbility(test)} />
         <section aria-labelledby="test-yourself-title">
           <h2 id="test-yourself-title" className="text-title-2 text-foreground">
             Test yourself
@@ -217,7 +190,7 @@ export default async function ExamHomePage() {
           defaults={{
             examDate: profile.exam_date,
             minutesPerDay: profile.minutes_per_day,
-            countryCode: profile.country_code,
+            version: test.version,
           }}
         />
       </PlanSettings>

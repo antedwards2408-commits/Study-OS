@@ -1,7 +1,7 @@
 /**
  * 2PL IRT primitives and EAP ability estimation.
  *
- * Scale: logits, where 0 = the NCLEX-RN passing standard (see docs/exam-prep-contract.md).
+ * Scale: logits. Civics questions have difficulty 0, so theta 0 means half of them right.
  * Model: P(correct | theta) = 1 / (1 + exp(-a (theta - b))), no scaling constant (D = 1).
  * Partial credit scores s in [0, 1] enter the likelihood as a fractional Bernoulli:
  *   L = P^s * (1 - P)^(1 - s)
@@ -14,7 +14,7 @@ export type ItemMeta = { id: string; categoryId: string; difficulty: number; dis
 export type ItemParams = Pick<ItemMeta, 'difficulty' | 'discrimination'>;
 export type ScoredResponse = { difficulty: number; discrimination: number; score: number };
 
-/** Standard-normal prior: mean 0 (passing standard), SD 1. */
+/** Standard-normal prior: mean 0, SD 1. */
 export const PRIOR_MEAN = 0;
 export const PRIOR_SD = 1;
 
@@ -127,22 +127,4 @@ export function estimateAbility(responses: ScoredResponse[]): AbilityState {
   }
   const { theta, se } = summarise(logPost);
   return { theta, se, n: responses.length };
-}
-
-/** Standard normal CDF (Abramowitz–Stegun 7.1.26 erf approximation, |err| < 1.5e-7). */
-export function normalCdf(z: number): number {
-  const x = Math.abs(z) / Math.SQRT2;
-  const t = 1 / (1 + 0.3275911 * x);
-  const y =
-    1 -
-    ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) *
-      t *
-      Math.exp(-x * x);
-  return z >= 0 ? 0.5 * (1 + y) : 0.5 * (1 - y);
-}
-
-/** Posterior probability that true ability is at or above the passing standard. */
-export function passProbability(state: AbilityState, passingAbility: number): number {
-  const se = Number.isFinite(state.se) && state.se > MIN_SE ? state.se : MIN_SE;
-  return normalCdf((state.theta - passingAbility) / se);
 }

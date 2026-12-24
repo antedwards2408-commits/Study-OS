@@ -31,8 +31,9 @@ export function Hero() {
           ))}
         </h1>
         <p className="enter mt-6 max-w-2xl text-reading text-muted" style={at(420)}>
-          NCLEX-RN prep for internationally educated nurses. StudyOS finds your gaps, builds a short
-          plan for each day, and tells you honestly how close you are to passing.
+          Practice for the US citizenship civics test with the official USCIS questions. StudyOS
+          finds your weak topics, builds a short plan for each day, and tells you honestly how close
+          you are to passing.
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
           <div className="enter" style={at(540)}>

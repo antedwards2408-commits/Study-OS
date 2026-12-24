@@ -8,29 +8,6 @@ import { joinWaitlist, type WaitlistState } from "@/app/waitlist-actions";
 
 const INITIAL_STATE: WaitlistState = { status: "idle" };
 
-const COUNTRIES: { code: string; name: string }[] = [
-  { code: "PH", name: "Philippines" },
-  { code: "IN", name: "India" },
-  { code: "NG", name: "Nigeria" },
-  { code: "KE", name: "Kenya" },
-  { code: "NP", name: "Nepal" },
-  { code: "GH", name: "Ghana" },
-  { code: "ZW", name: "Zimbabwe" },
-  { code: "ZA", name: "South Africa" },
-  { code: "UG", name: "Uganda" },
-  { code: "CM", name: "Cameroon" },
-  { code: "PK", name: "Pakistan" },
-  { code: "BD", name: "Bangladesh" },
-  { code: "LK", name: "Sri Lanka" },
-  { code: "JM", name: "Jamaica" },
-  { code: "AE", name: "United Arab Emirates" },
-  { code: "SA", name: "Saudi Arabia" },
-  { code: "GB", name: "United Kingdom" },
-  { code: "CA", name: "Canada" },
-  { code: "AU", name: "Australia" },
-  { code: "US", name: "United States" },
-];
-
 export function WaitlistForm() {
   const [state, formAction, pending] = useActionState(joinWaitlist, INITIAL_STATE);
   const id = useId();
@@ -41,7 +18,7 @@ export function WaitlistForm() {
         <CheckCircle2 className="play-pick h-6 w-6 text-success" strokeWidth={1.5} aria-hidden />
         <p className="mt-4 text-title-2 text-foreground">Thanks, you&apos;re on the list</p>
         <p className="mt-2 text-body text-muted">
-          We&apos;ll email you when StudyOS opens in your country.
+          We&apos;ll email you when there is news.
         </p>
       </div>
     );
@@ -50,7 +27,6 @@ export function WaitlistForm() {
   const errors = state.status === "error" ? state.fieldErrors : undefined;
   const emailError = errors?.email;
   const dateError = errors?.examDate;
-  const countryError = errors?.country;
   // After an action React resets the form to each field's defaultValue, so
   // feeding back what was submitted keeps the visitor's input on errors.
   const values = state.status === "error" ? state.values : undefined;
@@ -87,36 +63,9 @@ export function WaitlistForm() {
         ) : null}
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2">
-        <div>
-          <label htmlFor={`${id}-country`} className="mb-2 block text-small font-medium text-foreground">
-            Country <span className="font-normal text-muted">(optional)</span>
-          </label>
-          <select
-            id={`${id}-country`}
-            name="country"
-            key={values?.country ?? ""}
-            defaultValue={values?.country ?? ""}
-            aria-invalid={countryError ? true : undefined}
-            aria-describedby={countryError ? `${id}-country-error` : undefined}
-            className={`${inputClass} ${inputBorder(Boolean(countryError))}`}
-          >
-            <option value="">Select a country</option>
-            {COUNTRIES.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-          {countryError ? (
-            <p id={`${id}-country-error`} className="mt-2 text-small text-danger">
-              {countryError}
-            </p>
-          ) : null}
-        </div>
         <div>
           <label htmlFor={`${id}-date`} className="mb-2 block text-small font-medium text-foreground">
-            Planned exam date <span className="font-normal text-muted">(optional)</span>
+            Interview date <span className="font-normal text-muted">(optional)</span>
           </label>
           <input
             id={`${id}-date`}
@@ -133,7 +82,6 @@ export function WaitlistForm() {
             </p>
           ) : null}
         </div>
-      </div>
 
       <Button type="submit" variant="secondary" size="lg" disabled={pending} className="w-full">
         {pending ? (
