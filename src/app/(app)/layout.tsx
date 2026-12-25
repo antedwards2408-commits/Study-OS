@@ -30,7 +30,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="bar sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-border px-4 md:px-8 lg:justify-end lg:px-12">
           <Link href="/start" className="text-title-3 text-foreground lg:hidden">
-            {t("StudyOS")}
+            {t("PassN400")}
           </Link>
           <div className="flex min-w-0 items-center gap-4">
             <span className="truncate text-small text-muted">

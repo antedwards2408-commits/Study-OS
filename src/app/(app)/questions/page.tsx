@@ -80,7 +80,7 @@ export default async function QuestionBankPage() {
       </div>
 
       <p className="max-w-prose text-small text-muted">
-        {t.rich("Questions and answers are published by U.S. Citizenship and Immigration Services (USCIS). You can also read them for free on {link}. StudyOS is not affiliated with USCIS.", {
+        {t.rich("Questions and answers are published by U.S. Citizenship and Immigration Services (USCIS). You can also read them for free on {link}. PassN400 is not affiliated with USCIS.", {
           link: <a
           href="https://www.uscis.gov/citizenship/find-study-materials-and-resources/study-for-the-test"
           target="_blank"

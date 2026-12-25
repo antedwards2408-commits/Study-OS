@@ -21,5 +21,5 @@ export const getT = cache(async () => {
 /** A page's title and description in the visitor's language. */
 export const pageMeta = (title: string, description?: string) => async (): Promise<Metadata> => {
   const t = await getT();
-  return { title: `${t(title)} - StudyOS`, ...(description && { description: t(description) }) };
+  return { title: `${t(title)} - PassN400`, ...(description && { description: t(description) }) };
 };

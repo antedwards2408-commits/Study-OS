@@ -11,7 +11,7 @@ import { SiteFooter } from "@/components/marketing/site-footer";
 import { RevealObserver } from "@/components/marketing/reveal-observer";
 import { getT } from "@/lib/i18n/server";
 
-const TITLE = "StudyOS: practice for the US citizenship civics test";
+const TITLE = "PassN400: practice for the US citizenship civics test";
 const DESCRIPTION =
   "Official USCIS civics questions, practice tests, a mock interview with an AI officer, reading and writing practice, and a short daily plan.";
 
@@ -33,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     ...META,
     ...text,
-    openGraph: { type: "website", siteName: "StudyOS", ...text, locale: t.locale.replace("-", "_") },
+    openGraph: { type: "website", siteName: "PassN400", ...text, locale: t.locale.replace("-", "_") },
     twitter: { card: "summary", ...text },
   };
 }

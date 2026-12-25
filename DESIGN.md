@@ -1,8 +1,8 @@
-# StudyOS design contract
+# PassN400 design contract
 
 **Status: approved, option A.** Every UI change follows this file. If a screen needs something that isn't here, change this file first.
 
-**Product:** StudyOS, a calm, focused workspace for people preparing for the US citizenship (naturalization) civics test. Many study on a phone around work and family, in their second or third language. Clarity beats cleverness.
+**Product:** PassN400, a calm, focused workspace for people preparing for the US citizenship (naturalization) civics test. Many study on a phone around work and family, in their second or third language. Clarity beats cleverness.
 
 **Languages:** English and Spanish, switched with the button in the header ([docs/spanish.md](docs/spanish.md)). Spanish runs about 25% longer, so check new layouts in both.
 
@@ -155,7 +155,7 @@ Each landing section moves in its own way:
 
 ## 6. Core features and their focal point
 
-StudyOS does one thing: practice for the US civics test, in its 2025 and 2008 versions. It was an NCLEX-RN app until December 2026, and a general study app before that. The database rows and tables of both are kept, unused, and the components for the NCLEX question types are still in `src/components/exam/items`.
+PassN400 does one thing: practice for the US civics test, in its 2025 and 2008 versions. It was an NCLEX-RN app until December 2026, and a general study app before that. Until December 2026 it was called StudyOS; the repository, package and stored keys keep that name. The database rows and tables of both are kept, unused, and the components for the NCLEX question types are still in `src/components/exam/items`.
 
 | View | Focal point | Notes |
 |---|---|---|
@@ -184,7 +184,7 @@ A standalone focus timer doesn't exist in the product. It is a new feature, so i
 - Never overstate readiness: always show the range, never promise a pass.
 - No lorem ipsum, invented testimonials or invented statistics.
 - **Official questions only.** Wording and answers come from the USCIS lists. Never write a question, an answer or an answer choice.
-- Never look like a government site: no seals, no flags. Say that StudyOS is independent, that USCIS publishes the questions for free, and that nothing here is legal advice.
+- Never look like a government site: no seals, no flags. Say that PassN400 is independent, that USCIS publishes the questions for free, and that nothing here is legal advice.
 - Neutral on politics.
 
 ## 8. Build order

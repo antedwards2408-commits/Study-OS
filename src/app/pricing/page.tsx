@@ -26,7 +26,7 @@ import type { T } from "@/lib/i18n/translate";
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
   return {
-    title: `${t("Full access for ${usd}", { usd: FULL_ACCESS.usd })} | StudyOS`,
+    title: `${t("Full access for ${usd}", { usd: FULL_ACCESS.usd })} | PassN400`,
     description: t(
       "All {bank} official questions of the 2025 US citizenship civics test with every practice test and mock interviews. One payment, no subscription.",
       { bank: CIVICS_2025.bank },

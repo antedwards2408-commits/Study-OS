@@ -41,17 +41,17 @@ export function AuthLink({ href, children }: { href: string; children: ReactNode
   );
 }
 
-/** The StudyOS name alone, for pages where site navigation would distract. */
+/** The PassN400 name alone, for pages where site navigation would distract. */
 export function BrandBar() {
   const t = useT();
   return (
     <header className="page flex h-14 items-center justify-between gap-4">
       <Link
         href="/"
-        aria-label={t("StudyOS home")}
+        aria-label={t("PassN400 home")}
         className="flex min-h-11 items-center text-title-3 text-foreground"
       >
-        {t("StudyOS")}
+        {t("PassN400")}
       </Link>
       <LanguageButton />
     </header>

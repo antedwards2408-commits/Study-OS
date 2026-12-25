@@ -3,7 +3,7 @@ import { pageMeta } from "@/lib/i18n/server";
 
 export const generateMetadata = pageMeta(
   "Reset your password",
-  "Get a link to choose a new StudyOS password.",
+  "Get a link to choose a new PassN400 password.",
 );
 
 export default function ForgotPasswordPage() {

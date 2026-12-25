@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
   return {
-    title: "StudyOS",
+    title: "PassN400",
     description: t("Practice for the US citizenship civics test with official USCIS questions and a daily plan."),
   };
 }

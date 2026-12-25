@@ -127,7 +127,7 @@ export default async function PracticeExamsPage() {
         {!paid && (
           <>
             <p className="mt-2 max-w-prose text-body text-foreground">
-              {t("Practice test 1 is free. The other tests and everything else in StudyOS come with full access: ${usd} once, no subscription.", { usd: FULL_ACCESS.usd })}{" "}
+              {t("Practice test 1 is free. The other tests and everything else in PassN400 come with full access: ${usd} once, no subscription.", { usd: FULL_ACCESS.usd })}{" "}
               <Link href="/pricing" className="text-brand-text underline underline-offset-4">
                 {t("See what you get")}
               </Link>

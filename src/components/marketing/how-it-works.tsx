@@ -28,7 +28,7 @@ export async function HowItWorks() {
         <SectionHeading
           id="how-it-works-title"
           title={t("Diagnose, study, check. Repeat until ready.")}
-          description={t("You could read the whole official list again and again. StudyOS picks the part that is worth your time today.")}
+          description={t("You could read the whole official list again and again. PassN400 picks the part that is worth your time today.")}
         />
         <ol className="border-b border-border">
           {STEPS.map((step, i) => (

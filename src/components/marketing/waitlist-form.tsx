@@ -102,7 +102,7 @@ export function WaitlistForm() {
         {state.status === "error" ? (
           <span className="text-danger">{t(state.message)}</span>
         ) : (
-          <span className="text-muted">{t("No spam. We only email about StudyOS.")}</span>
+          <span className="text-muted">{t("No spam. We only email about PassN400.")}</span>
         )}
       </p>
     </form>

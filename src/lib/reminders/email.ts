@@ -66,7 +66,7 @@ function message(r: Reminder, origin: string, c: { secret: string; from: string 
       .map((l) => `<p style="margin:0 0 12px">${l}</p>`)
       .join(
         "",
-      )}<p style="margin:24px 0"><a href="${button}" style="background:#0b57d0;color:#fff;padding:12px 20px;border-radius:999px;text-decoration:none">${open}</a></p><p style="font-size:13px;color:#6e6e73">${t("You turned these on in StudyOS.")} <a href="${stop}" style="color:#6e6e73">${end}</a></p></div>`,
+      )}<p style="margin:24px 0"><a href="${button}" style="background:#0b57d0;color:#fff;padding:12px 20px;border-radius:999px;text-decoration:none">${open}</a></p><p style="font-size:13px;color:#6e6e73">${t("You turned these on in PassN400.")} <a href="${stop}" style="color:#6e6e73">${end}</a></p></div>`,
     headers: {
       "List-Unsubscribe": `<${origin}/api/unsubscribe?${query}>`,
       "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",

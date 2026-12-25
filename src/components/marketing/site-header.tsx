@@ -29,10 +29,10 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
         <div className="page flex h-14 items-center justify-between gap-4">
           <Link
             href="/"
-            aria-label={t("StudyOS home")}
+            aria-label={t("PassN400 home")}
             className="flex min-h-11 items-center text-title-3 text-foreground"
           >
-            {t("StudyOS")}
+            {t("PassN400")}
           </Link>
 
           <NavLinks items={NAV} linkClass={linkClass} />
@@ -43,7 +43,7 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
             </div>
             {signedIn ? (
               <LinkButton href="/start" variant="secondary" size="sm">
-                {t("Open StudyOS")}
+                {t("Open PassN400")}
               </LinkButton>
             ) : (
               <>

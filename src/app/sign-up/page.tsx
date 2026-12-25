@@ -5,7 +5,7 @@ import { pageMeta } from "@/lib/i18n/server";
 
 export const generateMetadata = pageMeta(
   "Sign up",
-  "Create a free StudyOS account and start preparing for the US citizenship civics test.",
+  "Create a free PassN400 account and start preparing for the US citizenship civics test.",
 );
 
 export default async function SignUpPage({

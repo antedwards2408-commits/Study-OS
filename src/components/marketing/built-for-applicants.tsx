@@ -39,7 +39,7 @@ export async function BuiltForApplicants() {
         <SectionHeading
           id="applicants-title"
           title={t("You've come a long way. This is one of the last steps.")}
-          description={t("StudyOS is for people applying to become US citizens who study around work and family, often in their second or third language.")}
+          description={t("PassN400 is for people applying to become US citizens who study around work and family, often in their second or third language.")}
         />
         <dl className="mt-12 grid gap-x-16 gap-y-8 md:grid-cols-2">
           {REASONS.map((reason) => (

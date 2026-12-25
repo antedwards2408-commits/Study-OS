@@ -66,7 +66,7 @@ export function studyCalendar(o: {
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    `PRODID:-//StudyOS//Study plan//EN`,
+    `PRODID:-//PassN400//Study plan//EN`,
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     ...study,

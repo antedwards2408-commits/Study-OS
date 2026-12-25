@@ -11,7 +11,7 @@ export default async function SessionNotFound() {
           {t("The link may be old, or the session belongs to another account.")}
         </p>
       </div>
-      <LinkButton href="/start">{t("Go to StudyOS")}</LinkButton>
+      <LinkButton href="/start">{t("Go to PassN400")}</LinkButton>
     </main>
   );
 }

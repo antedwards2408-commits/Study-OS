@@ -28,7 +28,7 @@ export function SiteFooter() {
         </nav>
         <div className="mt-6 max-w-prose space-y-2 text-caption font-normal text-muted">
           <p>
-            {t.rich("StudyOS is an independent study tool. It is not affiliated with or endorsed by U.S. Citizenship and Immigration Services (USCIS) or any government agency, and it does not give legal advice. USCIS publishes the civics questions for free at {link}.", {
+            {t.rich("PassN400 is an independent study tool. It is not affiliated with or endorsed by U.S. Citizenship and Immigration Services (USCIS) or any government agency, and it does not give legal advice. USCIS publishes the civics questions for free at {link}.", {
               link: <a
               href="https://www.uscis.gov/citizenship"
               target="_blank"
@@ -39,7 +39,7 @@ export function SiteFooter() {
             </a>,
             })}
           </p>
-          <p>{t("© {value} StudyOS. All rights reserved.", { value: new Date().getFullYear() })}</p>
+          <p>{t("© {value} PassN400. All rights reserved.", { value: new Date().getFullYear() })}</p>
         </div>
       </div>
     </footer>

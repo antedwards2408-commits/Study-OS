@@ -7,7 +7,7 @@ import { getT, pageMeta } from "@/lib/i18n/server";
 
 export const generateMetadata = pageMeta(
   "Sign in",
-  "Sign in to StudyOS to continue preparing for the civics test.",
+  "Sign in to PassN400 to continue preparing for the civics test.",
 );
 
 export default async function SignInPage({

@@ -154,7 +154,7 @@ function SidebarNav({ paid }: { paid: boolean }) {
         href={paid ? "/exam" : "/practice-tests"}
         className="flex h-14 shrink-0 items-center px-3 text-title-3 text-foreground"
       >
-        {t("StudyOS")}
+        {t("PassN400")}
       </Link>
 
       <div className="mt-4">

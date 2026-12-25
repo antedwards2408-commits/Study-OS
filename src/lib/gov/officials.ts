@@ -28,7 +28,7 @@ async function load<T>(
   try {
     const res = await fetch(url, {
       next: { revalidate: DAY },
-      headers: { "User-Agent": "Mozilla/5.0 (compatible; StudyOS)" },
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; PassN400)" },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (!res.ok) throw new Error(`status ${res.status}`);
