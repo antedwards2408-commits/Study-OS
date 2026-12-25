@@ -158,6 +158,12 @@ export function SignUp({ next, google }: { next: string; google: boolean }) {
           {loading ? t("Creating account…") : t("Create account")}
         </Button>
       </form>
+      <p className="mt-4 text-small text-muted">
+        {t.rich("When you create an account, you agree to our rules: {terms}, {privacy}.", {
+          terms: <AuthLink href="/terms">{t("Terms")}</AuthLink>,
+          privacy: <AuthLink href="/privacy">{t("Privacy")}</AuthLink>,
+        })}
+      </p>
     </AuthShell>
   );
 }

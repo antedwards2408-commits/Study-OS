@@ -98,8 +98,8 @@ Rules:
 ## 3. Layout
 
 - **Top bar:** 56px, sticky, `rgb(250 250 250 / 0.8)` with `backdrop-filter: blur(20px) saturate(180%)` and a hairline. Solid `--background` when `backdrop-filter` is unsupported or `prefers-reduced-transparency` is set.
-- **App, 1024px and up:** 232px sidebar on the canvas colour with a hairline. Exam prep, Practice tests, Mock interview, Question bank, Reading and writing, Your state, Tutor and Progress at the top; Billing and Settings at the bottom. Without full access, everything but Practice tests, Billing and Settings has a small lock and leads to `/pricing`.
-- **App, below 1024px:** bottom bar with Prep, Tests, Questions, Tutor and More (a sheet with Mock interview, Reading and writing, Your state, Progress, Billing, Settings and Sign out). Respects the safe-area inset.
+- **App, 1024px and up:** 232px sidebar on the canvas colour with a hairline. Exam prep, Practice tests, Mock interview, Question bank, Reading and writing, N-400 words, Your state, Tutor and Progress at the top; I passed!, Billing and Settings at the bottom. Without full access, everything but Practice tests, I passed!, Billing and Settings has a small lock and leads to `/pricing`.
+- **App, below 1024px:** bottom bar with Prep, Tests, Questions, Tutor and More (a sheet with Mock interview, Reading and writing, N-400 words, Your state, Progress, I passed!, Billing, Settings and Sign out). Respects the safe-area inset.
 - **No default three-card row.** Group with space and hairlines first; use a card only when the content is a separate object. Prefer asymmetric splits (7/5, 8/4), divided lists and one large number.
 - **One focal point per screen**, visible at 375px without scrolling.
 
@@ -164,6 +164,7 @@ PassN400 does one thing: practice for the US civics test, in its 2025 and 2008 v
 | Session runner | The question | 720px column; mono timer; no sidebar |
 | Mock interview `/interview/run` | What the officer says | 720px column, no sidebar. Choose the length and the civics list first. The voice first, then the caption. One 96px button: tap to record (blue), tap to send (red). Writing has a text box and no microphone. Mute in the top bar. Scorecard: passed or not, what changed since the last interview, then each part with every answer |
 | Reading and writing `/english` | The two practice cards | One filled button; rules and official word lists below |
+| N-400 words `/words` | One card | Three groups as a choice above it, the whole list below. Word, "Hear the word" and an official sentence first; the meaning after a tap, with ours in the reader's language under it. Meanings come from USCIS, never from us |
 | Your state `/state` | The answers | One select; big names; a link to the official site where a name can't be known |
 | Practice tests `/practice-tests` | The numbered tests | One filled button: the test to go on with. Without full access test 1 is marked "Free", the rest have a lock and lead to `/pricing`. "Work on these first" beside it; results by section, added up, below; 65/20 tests last |
 | Practice test runner | The question | Free movement with Back and Next, "Mark for review", a clock you can hide, the question grid in a sheet and a "Check your work" page before Submit. Nothing is scored until then |
@@ -174,6 +175,10 @@ PassN400 does one thing: practice for the US civics test, in its 2025 and 2008 v
 | Question bank | "Make a practice set" | Filters show how many questions match before starting. Topics beside it as a divided list |
 | Tutor | The conversation | 720px column that fills the screen; the civics test only |
 | Free diagnostic `/try` | The question, then the score | Five questions without an account. The score names what to study and shows the whole list as squares (`BankMap`), the five filled in. One way on: the $10 offer |
+| Civics questions `/civics-questions` | The question, then its official answers | Public, one page each, for people who search for a question. The filled button is "Try 5 questions". The explanations stay in full access |
+| Groups `/groups` | The total | Three steps beside a card with name, number of people and the total. The link and the places taken are on Billing. `/join/<code>` says who pays and has one button |
+| I passed! `/passed` | The review form | Sharing beside it. A review shows on the landing page only with the writer's consent and after we approved it; without any, the section isn't there |
+| Privacy, terms, refunds, contact | The first sentence | It gives the answer; titled sections below for the details |
 | Pricing and billing | The one price | One card with one button; what's inside as a `BankMap` beside it. State the price plainly, no countdowns or crossed-out prices |
 
 A standalone focus timer doesn't exist in the product. It is a new feature, so it is **out of scope** for this redesign.

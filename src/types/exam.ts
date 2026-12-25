@@ -302,6 +302,10 @@ export type OrganizationRow = {
   name: string;
   slug: string;
   seats: number;
+  /** The rest: migration 0012. */
+  join_code: string | null;
+  external_ref: string | null;
+  closed_at: string | null;
   created_at: string;
 };
 

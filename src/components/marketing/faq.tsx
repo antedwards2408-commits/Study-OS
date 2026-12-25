@@ -40,6 +40,10 @@ const FAQS: FaqItem[] = [
     a: "No. PassN400 is an independent study tool. It is not affiliated with or endorsed by USCIS or any government agency, and it does not give legal advice.",
   },
   {
+    q: "What if I don't like it?",
+    a: "If you are not satisfied with PassN400 or with our service, you get a full refund. Write to us on the contact page. You don't have to give a reason.",
+  },
+  {
     q: "What happens when I join the waitlist?",
     a: "You don't need it to start: accounts are open now. If you'd rather wait, leave your email and we'll write when there is important news. No spam.",
   },

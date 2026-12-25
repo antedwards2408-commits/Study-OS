@@ -1,11 +1,17 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
+import { createAdminClient, isAdminConfigured } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getPaidWindow } from "@/lib/billing/access";
+import { GROUP } from "@/lib/billing/pricing";
 import { PRICE_ENV, PaddleError, fullAccessPriceId, paddleFetch } from "@/lib/billing/paddle";
 
-// POST /api/billing/checkout (no body: there is one thing to buy)
+// POST /api/billing/checkout
+//   no body                          → full access for the person who is signed in
+//   { group: { name, places } }      → that many places for a group; people join with a link
 // → 200 { url } (Paddle hosted checkout for a new transaction)
-// → 409 already_paid when the learner has full access already
+// → 409 already_paid when the learner has full access already (never for a group)
+// → 422 invalid_group when the name or the number of places is not allowed
 
 function fail(error: string, status: number) {
   return NextResponse.json({ error }, { status });
@@ -13,7 +19,16 @@ function fail(error: string, status: number) {
 
 type PaddleTransaction = { data: { id: string; checkout?: { url?: string | null } | null } };
 
-export async function POST() {
+const bodySchema = z.object({
+  group: z
+    .object({
+      name: z.string().trim().min(1).max(GROUP.maxName),
+      places: z.number().int().min(GROUP.minPlaces).max(GROUP.maxPlaces),
+    })
+    .optional(),
+});
+
+export async function POST(request: Request) {
   if (!process.env.PADDLE_API_KEY) return fail("billing_not_configured", 503);
 
   const supabase = await createClient();
@@ -28,10 +43,31 @@ export async function POST() {
     return fail("billing_not_configured", 503);
   }
 
-  // Paying twice for something without an end date helps nobody.
+  const raw = await request.text();
+  let json: unknown = {};
   try {
-    const window = await getPaidWindow(supabase, user.id);
-    if (window.isPaid && window.endsAt === null) return fail("already_paid", 409);
+    if (raw) json = JSON.parse(raw);
+  } catch {
+    return fail("invalid_json", 400);
+  }
+  const body = bodySchema.safeParse(json);
+  if (!body.success) return fail("invalid_group", 422);
+  const { group } = body.data;
+
+  try {
+    if (group) {
+      // Never take money for a group we couldn't store: migration 0012 has to be there.
+      if (!isAdminConfigured()) return fail("billing_not_configured", 503);
+      const { error } = await createAdminClient().from("organizations").select("join_code").limit(1);
+      if (error) {
+        console.error("[billing/checkout] groups are not ready", error.message);
+        return fail("billing_not_configured", 503);
+      }
+    } else {
+      // Paying twice for something without an end date helps nobody.
+      const window = await getPaidWindow(supabase, user.id);
+      if (window.isPaid && window.endsAt === null) return fail("already_paid", 409);
+    }
   } catch (err) {
     console.error("[billing/checkout]", err instanceof Error ? err.message : err);
     return fail("checkout_failed", 502);
@@ -42,8 +78,8 @@ export async function POST() {
     const txn = await paddleFetch<PaddleTransaction>("/transactions", {
       method: "POST",
       body: {
-        items: [{ price_id: priceId, quantity: 1 }],
-        custom_data: { userId: user.id },
+        items: [{ price_id: priceId, quantity: group?.places ?? 1 }],
+        custom_data: { userId: user.id, ...(group ? { group: group.name } : {}) },
         ...(checkoutUrl ? { checkout: { url: checkoutUrl } } : {}),
       },
     });

@@ -7,6 +7,7 @@ import { BuiltForApplicants } from "@/components/marketing/built-for-applicants"
 import { PricingTeaser } from "@/components/marketing/pricing-teaser";
 import { Faq } from "@/components/marketing/faq";
 import { FinalCta } from "@/components/marketing/final-cta";
+import { Reviews } from "@/components/marketing/reviews";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { RevealObserver } from "@/components/marketing/reveal-observer";
 import { getT } from "@/lib/i18n/server";
@@ -47,6 +48,7 @@ export default function Home() {
         <HowItWorks />
         <PracticeExams />
         <BuiltForApplicants />
+        <Reviews />
         <PricingTeaser />
         <Faq />
         <FinalCta />

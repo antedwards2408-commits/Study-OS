@@ -3,6 +3,9 @@ import { Card } from "@/components/ui/card";
 import { Section, TextLink } from "@/components/ui/list";
 import { daysLeft, planName } from "@/components/billing/plan-label";
 import { CheckoutButton } from "@/components/billing/checkout-button";
+import { ProgressBar } from "@/components/ui/progress-bar";
+import { ShareButtons } from "@/components/share-buttons";
+import { getOwnGroups } from "@/lib/groups";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
 import { getPaidWindow } from "@/lib/billing/access";
@@ -26,7 +29,7 @@ export default async function BillingPage() {
   const user = await getSessionUser();
   if (!user) redirect("/sign-in");
 
-  const access = await getPaidWindow(supabase, user.id);
+  const [access, groups] = await Promise.all([getPaidWindow(supabase, user.id), getOwnGroups(user.id)]);
   const remaining = daysLeft(access.endsAt);
 
   return (
@@ -72,6 +75,34 @@ export default async function BillingPage() {
           </div>
         </Section>
       )}
+
+      {groups.map((group) => (
+        <Section key={group.id} title={group.name} description={t("The group you paid for.")}>
+          <div className="border-t border-border pt-6">
+            {group.closed ? (
+              <p className="text-body text-muted">{t("This group was refunded. Its link doesn't work any more.")}</p>
+            ) : (
+              <>
+                <p className="text-body text-foreground">
+                  {t("{used} of {seats} places taken", { used: group.used, seats: group.seats })}
+                </p>
+                <ProgressBar className="mt-3 max-w-md" value={(group.used / group.seats) * 100} label={t("Places taken")} />
+                <p className="mt-6 mb-4 text-body text-muted">
+                  {t("Send this link to your people. Everyone who opens it, signs in and joins gets full access, until all places are taken. Open it yourself if you want a place too.")}
+                </p>
+                <ShareButtons url={group.link} text={t("Practice for the US citizenship test with full access, paid by {name}:", { name: group.name })} />
+              </>
+            )}
+          </div>
+        </Section>
+      ))}
+
+      <Section title={t("Refunds")}>
+        <div className="border-t border-border pt-4">
+          <p className="text-body text-muted">{t("Not satisfied? You get a full refund.")}</p>
+          <TextLink href="/refunds">{t("How refunds work")}</TextLink>
+        </div>
+      </Section>
 
       <Section title={t("Receipts")}>
         <p className="border-t border-border pt-4 text-body text-muted">

@@ -4,8 +4,10 @@ import { RowLink, RowList, Section } from "@/components/ui/list";
 import { SignOutButton } from "@/components/app-shell/sign-out-button";
 import { EmailReminders, LanguageChoice } from "@/components/settings/learner-choices";
 import { hasFullAccess } from "@/lib/billing/gate";
+import { getOwnGroups } from "@/lib/groups";
 import { getLearnerSettings } from "@/lib/learner/settings";
 import { remindersConfigured } from "@/lib/reminders/email";
+import { DeleteAccount } from "@/components/settings/delete-account";
 import { ProfileForm } from "@/components/settings/profile-form";
 import { getT, pageMeta } from "@/lib/i18n/server";
 
@@ -16,7 +18,7 @@ export default async function SettingsPage() {
   const supabase = await createClient();
   const user = await getSessionUser();
 
-  const [settings, paid] = await Promise.all([getLearnerSettings(), hasFullAccess()]);
+  const [settings, paid, groups] = await Promise.all([getLearnerSettings(), hasFullAccess(), user ? getOwnGroups(user.id) : []]);
   let email = user?.email ?? "";
   let fullName = "";
 
@@ -88,6 +90,7 @@ export default async function SettingsPage() {
             <RowLink href="/practice-tests" title={t("Test version")} meta={t("On your Practice tests page")} />
           )}
           <RowLink href="/billing" title={t("Billing")} meta={t("Your plan")} />
+          <RowLink href="/contact" title={t("Contact")} meta={t("Questions, refunds, or something that doesn't work")} />
           <li className="flex min-h-14 items-center justify-between gap-4 py-3">
             <div>
               <p className="text-body font-medium text-foreground">{t("Sign out")}</p>
@@ -95,9 +98,12 @@ export default async function SettingsPage() {
             </div>
             <SignOutButton className="min-h-11 shrink-0 font-medium" />
           </li>
-          <li className="py-4">
-            <p className="text-body font-medium text-foreground">{t("Delete account")}</p>
-            <p className="mt-1 text-small text-muted">{t("You can't do this in the app yet.")}</p>
+          <li className="flex min-h-14 items-center justify-between gap-4 py-3">
+            <div>
+              <p className="text-body font-medium text-foreground">{t("Delete account")}</p>
+              <p className="mt-1 text-small text-muted">{t("Your account and everything in it, for good.")}</p>
+            </div>
+            <DeleteAccount paid={paid} group={groups.some((g) => !g.closed)} />
           </li>
         </RowList>
       </Section>

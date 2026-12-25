@@ -6,8 +6,10 @@ All Paddle calls use plain `fetch` against the v1 API; there is no Paddle SDK de
 
 - **Free account:** practice test 1 (standard format, of the 2025 or the 2008 test), as often as people like, with its results. Nothing else. Every other page calls `requireFullAccess()`, which leads to `/pricing`; the APIs answer `402`; and the database refuses the answers (function in migration 0011, trigger in 0006). `isFreeTest` in `src/lib/exam/exam-sets.ts` and 0011 must name the same test. **Run 0011 before deploying:** without it the free test can't be submitted. Running 0006 or 0009 again brings the old limit back, so run 0011 after them.
 - **Full access:** everything, with 150 AI requests a day. Stored in `entitlements` as `plan = 'pass_180'` with `ends_at = null`: the enum has no better value, and this needs no migration. The timed passes and the regional prices are gone.
-- Open to everyone signed in: `/practice-tests`, `/settings`, `/billing`. After signing in, `/start` leads to `/exam` with full access and to `/practice-tests` without.
+- Open to everyone signed in: `/practice-tests`, `/passed`, `/settings`, `/billing`. After signing in, `/start` leads to `/exam` with full access and to `/practice-tests` without.
 - "Free" means *no active entitlement* (see `docs/exam-prep-contract.md`).
+- **Refund rule (shown on `/refunds`, `/pricing`, `/terms`):** not satisfied = full refund, no reason needed, no time limit stated. Requests arrive through `/contact` in the `support_messages` table; refund them in the Paddle dashboard, and the webhook ends the access.
+- **Groups:** one person pays for 5 to 100 places at the same price and shares one link. See below.
 - **Public teaser:** `/try` asks five official questions without an account, shows a score, and leads to `/pricing`. Nothing is stored on the server.
 
 ## Code map
@@ -19,7 +21,9 @@ All Paddle calls use plain `fetch` against the v1 API; there is no Paddle SDK de
 | `src/lib/billing/gate.ts` | `requireFullAccess()` for pages that need full access, `hasFullAccess()`. **Every new page in the app calls the first one**, unless it is meant to be free. Server-only. |
 | `src/lib/billing/paddle.ts` | Paddle API base URL, price id, `paddleFetch`, `verifyPaddleSignature`. Server-only. |
 | `src/app/api/billing/checkout/route.ts` | `POST` → `{url}` (Paddle hosted checkout); `409 already_paid` for people who have full access. |
-| `src/app/api/billing/webhook/route.ts` | Paddle notification destination; grants and ends access. |
+| `src/app/api/billing/webhook/route.ts` | Paddle notification destination; grants and ends access, makes and closes groups. |
+| `src/lib/groups.ts` | Join codes, the groups someone paid for, the group behind a link. Server-only. |
+| `src/lib/actions/groups.ts` | `joinGroup(code)`: takes a place through the database function `join_group`. |
 
 ## Environment variables
 
@@ -38,7 +42,7 @@ The old `PADDLE_PRICE_PASS_…` and `TRUST_CF_IPCOUNTRY` variables are no longer
 
 ## Paddle setup
 
-1. Create a Paddle account (start with **sandbox**). In *Catalog → Products* create one product, "PassN400 full access", with one **one-time** price of USD 10. Copy its `pri_…` id into `PADDLE_PRICE_FULL_ACCESS`.
+1. Create a Paddle account (start with **sandbox**). In *Catalog → Products* create one product, "PassN400 full access", with one **one-time** price of USD 10. Copy its `pri_…` id into `PADDLE_PRICE_FULL_ACCESS`. Leave its quantity limits at 1 to 100: groups buy up to 100 of it (`GROUP` in `pricing.ts`).
 2. *Checkout → Checkout settings*: set the **default payment link** to `https://<your-host>/pricing` and add the domain to the approved domains.
 3. *Developer tools → Notifications*: add a destination `https://<your-host>/api/billing/webhook` subscribed to `transaction.completed`, `adjustment.created` and `adjustment.updated`. Copy its secret key to `PADDLE_WEBHOOK_SECRET`.
 4. *Developer tools → Authentication*: create an API key and a client-side token.
@@ -51,6 +55,15 @@ The old `PADDLE_PRICE_PASS_…` and `TRUST_CF_IPCOUNTRY` variables are no longer
 4. Other event types are acknowledged with `200` and ignored.
 
 Response codes from the webhook: `200` handled or deliberately ignored, `401` bad signature, `5xx` transient errors (Paddle retries with backoff).
+
+## Groups
+
+1. `/groups` sends `{ group: { name, places } }` to the checkout route. It creates a transaction with `quantity = places` and `custom_data: { userId, group }`. It refuses with `503` until migration 0012 has run, so nobody pays for a group we can't store.
+2. `transaction.completed` with `custom_data.group` makes a row in `organizations` (seats = the quantity **paid for**, `external_ref` = transaction id, a random `join_code`) and an owner in `org_members`. The buyer gets no access from it; they can open their own link.
+3. `/join/<code>` → `join_group()` locks the group, checks the places and adds an `entitlements` row with `source = 'agency'` and the group's `org_id`. People who have access already don't use a place.
+4. A **full** refund or chargeback sets `closed_at` and ends every entitlement of the group. A **partial** refund of a group changes nothing by itself: lower `seats` by hand in the Table Editor.
+
+A bigger group: insert it by hand in `organizations` (name, slug, seats, join_code: 10 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`) and add its owner to `org_members`.
 
 ## Testing locally (sandbox)
 

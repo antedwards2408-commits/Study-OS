@@ -6,6 +6,7 @@ import { join } from "node:path";
 import ts from "typescript";
 import { CIVICS_2008, CIVICS_2025 } from "../src/lib/exam/civics";
 import { READING_WORDS, WRITING_WORDS } from "../src/lib/exam/english-test";
+import { WORD_DECKS } from "../src/lib/exam/words";
 import { LANGS } from "../src/lib/i18n/languages";
 
 const SRC = join(__dirname, "../src");
@@ -18,7 +19,7 @@ const files = (readdirSync(SRC, { recursive: true }) as string[])
 const TEXT = /^(title|label|shortLabel|body|detail|term|hint|word|text|q|a|name|lead|domain|message|error|feedback|upgrade)$/;
 /** English on purpose: what the officer says, the test itself, names and emails. */
 const ENGLISH =
-  /lib\/(interview\/(script|lines)|exam\/(english-test|short-answer|spanish|local-answers|engine)|gov|ai\/(tutor|officer|tutor-context|wav|groq))|app\/api|global-error/;
+  /lib\/(interview\/(script|lines)|exam\/(words|english-test|short-answer|spanish|local-answers|engine)|gov|ai\/(tutor|officer|tutor-context|wav|groq))|app\/api|global-error/;
 
 const wanted = new Map<string, string>();
 const literals = new Set<string>();
@@ -43,6 +44,7 @@ for (const file of files) {
     if (ts.isCallExpression(node)) {
       const callee = node.expression.getText();
       if (/^(t|t\.rich|pageMeta|\(await getT\(\)\))$/.test(callee)) node.arguments.forEach((a, i) => (i === 0 || callee === "pageMeta") && want(a));
+      if (callee === "fail" && /lib\/actions/.test(file) && node.arguments[0]) want(node.arguments[0]);
       if (/^(setError|onError)$/.test(callee) && node.arguments[0]) want(node.arguments[0]);
     }
     if (ts.isNewExpression(node) && node.expression.getText() === "AIError" && node.arguments?.[0]) want(node.arguments[0]);
@@ -55,6 +57,8 @@ for (const file of files) {
       const value = ts.isStringLiteralLike(node.initializer) ? node.initializer.text : " ";
       if (/^[A-Z0-9]|[ .]/.test(value)) want(node.initializer);
     }
+    if (ts.isJsxAttribute(node) && node.name.getText() === "soon" && node.initializer && ts.isStringLiteral(node.initializer)) want(node.initializer);
+    if (ts.isVariableDeclaration(node) && node.name.getText() === "failed" && /lib\/actions/.test(file) && node.initializer) want(node.initializer);
     // const NAMES: Record<Kind, string> = { … }
     if (ts.isVariableDeclaration(node) && /Record<.*, string>$/.test(node.type?.getText() ?? "") && !ENGLISH.test(file))
       if (node.initializer && ts.isObjectLiteralExpression(node.initializer))
@@ -66,8 +70,10 @@ for (const file of files) {
 }
 
 for (const test of [CIVICS_2025, CIVICS_2008])
-  for (const text of [test.name, ...test.topics.flatMap((t) => [t.name, t.domain])]) wanted.set(text, "civics.ts");
+  for (const text of [test.name, test.filed, ...test.topics.flatMap((t) => [t.name, t.domain])]) wanted.set(text, "civics.ts");
 for (const { name } of [...READING_WORDS, ...WRITING_WORDS]) wanted.set(name, "english-test.ts");
+
+for (const deck of WORD_DECKS) for (const text of [deck.name, ...deck.cards.map((c) => c.meaning)]) wanted.set(text, "words.ts");
 
 const names = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join();
 const problems: string[] = [];

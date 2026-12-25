@@ -18,6 +18,7 @@ import { getPaidWindow } from "@/lib/billing/access";
 import { FULL_ACCESS } from "@/lib/billing/pricing";
 import { CIVICS_2008, CIVICS_2025, SENIOR_RULES } from "@/lib/exam/civics";
 import { DAILY_AI_LIMIT } from "@/lib/ai/limit";
+import { WORD_COUNT } from "@/lib/exam/words";
 import { READING, WRITING } from "@/lib/exam/english-test";
 import { examCount } from "@/lib/exam/exam-sets";
 import { LANGS } from "@/lib/i18n/languages";
@@ -51,6 +52,7 @@ const INCLUDED: Text[] = [
   ["All {count} questions of the 2008 test, if you filed earlier", { count: CIVICS_2008.bank }],
   ["{new} full practice tests, or {old} for the 2008 test", { new: EXAMS.new, old: EXAMS.old }],
   ["Results by section and topic, weakest first"],
+  ["{count} N-400 and oath words with their meanings", { count: WORD_COUNT }],
   ["All {count} reading and writing sentences", { count: READING.length + WRITING.length }],
   ["Unlimited practice and mistake review"],
 ];
@@ -69,6 +71,7 @@ const COMPARISON: { label: string; free: Text | boolean; paid: Text | boolean }[
     free: false,
     paid: ["{count} sentences", { count: READING.length + WRITING.length }],
   },
+  { label: "N-400 words with their meanings", free: false, paid: ["{count} words", { count: WORD_COUNT }] },
   { label: "Answers for your state", free: false, paid: true },
   { label: "Official Spanish text", free: false, paid: true },
   { label: "Daily study plan", free: false, paid: true },
@@ -106,7 +109,7 @@ const FAQ: FaqItem[] = [
   },
   {
     q: "What is your refund policy?",
-    a: "Refunds are handled under our refund policy.",
+    a: "If you are not satisfied with PassN400 or with our service, you get a full refund. Write to us on the contact page. You don't have to give a reason.",
   },
 ];
 
@@ -170,6 +173,12 @@ export default async function PricingPage() {
                     <p className="mt-2 text-small text-muted">
                       {t("One payment in US dollars. Taxes may apply at checkout.")}
                     </p>
+                    <p className="mt-4 text-body text-foreground">
+                      {t("Not satisfied? You get a full refund.")}{" "}
+                      <Link href="/refunds" className="text-brand-text underline underline-offset-4">
+                        {t("How refunds work")}
+                      </Link>
+                    </p>
                     <div className="mt-6">
                       {user ? (
                         <>
@@ -203,6 +212,12 @@ export default async function PricingPage() {
                   ))}
                 </ul>
               </Card>
+              <p className="mt-4 text-body text-muted">
+                {t("Paying for a class, a library or a church?")}{" "}
+                <Link href="/groups" className="text-brand-text underline underline-offset-4">
+                  {t("See group access")}
+                </Link>
+              </p>
             </div>
 
             <div className="enter-fade" style={at(420)}>

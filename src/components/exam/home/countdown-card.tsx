@@ -1,3 +1,5 @@
+import { PartyPopper } from "lucide-react";
+import { LinkButton } from "@/components/ui/button";
 import { formatExamDate } from "./format";
 import { getT } from "@/lib/i18n/server";
 import type { T } from "@/lib/i18n/translate";
@@ -58,6 +60,12 @@ export async function CountdownHeader({
           </>
         )}
       </p>
+      {daysLeft !== null && daysLeft <= 0 && (
+        <LinkButton href="/passed" variant="secondary" className="mt-4">
+          <PartyPopper className="h-5 w-5" strokeWidth={1.5} aria-hidden />
+          {t("I passed!")}
+        </LinkButton>
+      )}
     </header>
   );
 }

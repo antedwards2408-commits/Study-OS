@@ -4,6 +4,7 @@ import { BrandBar } from "@/components/auth/auth-shell";
 import { LinkButton } from "@/components/ui/button";
 import { CheckAgainButton } from "@/components/billing/check-again-button";
 import { daysLeft } from "@/components/billing/plan-label";
+import { getOwnGroups } from "@/lib/groups";
 import { createClient } from "@/lib/supabase/server";
 import { getPaidWindow } from "@/lib/billing/access";
 import { getT, pageMeta } from "@/lib/i18n/server";
@@ -12,7 +13,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return { ...(await pageMeta("Full access")()), robots: { index: false } };
 }
 
-export default async function CheckoutSuccessPage() {
+export default async function CheckoutSuccessPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
   const t = await getT();
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
@@ -28,9 +33,27 @@ export default async function CheckoutSuccessPage() {
     );
   }
 
-  const access = await getPaidWindow(supabase, auth.user.id);
+  // Paddle's checkout adds the payment to the address, so we can say what came of this one.
+  const { txn } = await searchParams;
+  const [access, groups, bought] = await Promise.all([
+    getPaidWindow(supabase, auth.user.id),
+    getOwnGroups(auth.user.id),
+    typeof txn === "string"
+      ? supabase.from("entitlements").select("id").eq("user_id", auth.user.id).eq("external_ref", txn).maybeSingle()
+      : null,
+  ]);
+  const group = typeof txn === "string" ? groups.find((g) => g.txn === txn) : groups.find((g) => !g.closed);
+  const arrived = typeof txn !== "string" || group !== undefined || !!bought?.data;
 
-  if (!access.isPaid) {
+  if (group && (typeof txn === "string" || !access.isPaid)) {
+    return (
+      <Shell title={t("Your group is ready")} actions={<LinkButton href="/billing">{t("Get the link to share")}</LinkButton>}>
+        {t("Share one link with your people. Your receipt comes by email.")}
+      </Shell>
+    );
+  }
+
+  if (!access.isPaid || !arrived) {
     return (
       <Shell
         title={t("Confirming your payment")}
