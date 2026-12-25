@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { changesSchema, submitPracticeExam } from "@/lib/exam/practice-exams";
 import { readBody, withAuth } from "@/lib/exam/session-service";
 
-/** POST /api/exam/sessions/[sessionId]/submit — body { answers, marks, elapsedMs }, only what changed → { ok }. Submits and scores a practice exam (safe to repeat). */
+/** POST /api/exam/sessions/[sessionId]/submit — body { answers, marks, elapsedMs }, only what changed → { ok }. Submits and scores a practice test (safe to repeat). */
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ sessionId: string }> },

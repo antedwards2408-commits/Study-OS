@@ -10,8 +10,6 @@ import { closeTo, joinNumbers } from "./short-answer";
 
 /** Tries on the real test. One right is enough. */
 export const TRIES = 3;
-/** Sentences of each kind on the free plan. */
-export const FREE_SENTENCES = 3;
 
 export const READING: readonly string[] = [
   "Who was the first President?",

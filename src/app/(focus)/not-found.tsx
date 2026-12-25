@@ -9,7 +9,7 @@ export default function SessionNotFound() {
           The link may be old, or the session belongs to another account.
         </p>
       </div>
-      <LinkButton href="/exam">Go to Exam prep</LinkButton>
+      <LinkButton href="/start">Go to StudyOS</LinkButton>
     </main>
   );
 }

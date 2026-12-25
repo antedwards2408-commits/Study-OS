@@ -4,9 +4,9 @@ StudyOS sells one thing: **full access for $10, paid once, without an end date**
 Paddle Billing is the merchant of record (it collects tax/VAT and handles invoices and refunds).
 All Paddle calls use plain `fetch` against the v1 API; there is no Paddle SDK dependency.
 
-- **Free plan:** 10 answered questions per calendar month (UTC), counted from `attempts`. The database enforces it too (function in migration 0009, trigger in 0006): change both. The diagnostic inside the app has 10 questions on the free plan and 20 with full access. The 20-question practice exams of the 2025 test need full access; a free month covers one 10-question exam.
-- **Full access:** no limit. Stored in `entitlements` as `plan = 'pass_180'` with `ends_at = null`: the enum has no better value, and this needs no migration. The timed passes and the regional prices are gone.
-- **Also in full access:** mock interviews, all reading and writing sentences, and a tutor that sees the learner's results (150 AI requests a day; free accounts get 3 tutor messages).
+- **Free account:** practice test 1 (standard format, of the 2025 or the 2008 test), as often as people like, with its results. Nothing else. Every other page calls `requireFullAccess()`, which leads to `/pricing`; the APIs answer `402`; and the database refuses the answers (function in migration 0011, trigger in 0006). `isFreeTest` in `src/lib/exam/exam-sets.ts` and 0011 must name the same test. **Run 0011 before deploying:** without it the free test can't be submitted. Running 0006 or 0009 again brings the old limit back, so run 0011 after them.
+- **Full access:** everything, with 150 AI requests a day. Stored in `entitlements` as `plan = 'pass_180'` with `ends_at = null`: the enum has no better value, and this needs no migration. The timed passes and the regional prices are gone.
+- Open to everyone signed in: `/practice-tests`, `/settings`, `/billing`. After signing in, `/start` leads to `/exam` with full access and to `/practice-tests` without.
 - "Free" means *no active entitlement* (see `docs/exam-prep-contract.md`).
 - **Public teaser:** `/try` asks five official questions without an account, shows a score, and leads to `/pricing`. Nothing is stored on the server.
 
@@ -14,8 +14,9 @@ All Paddle calls use plain `fetch` against the v1 API; there is no Paddle SDK de
 
 | File | Purpose |
 | --- | --- |
-| `src/lib/billing/pricing.ts` | `FULL_ACCESS` (name, price shown), free limit. Pure, client-safe. |
-| `src/lib/billing/access.ts` | `getAccess(supabase, userId)`: plan, `endsAt`, monthly usage, `canAnswer`. Server-only. |
+| `src/lib/billing/pricing.ts` | `FULL_ACCESS` (name, price shown). Pure, client-safe. |
+| `src/lib/billing/access.ts` | `getPaidWindow(supabase, userId)`: plan, `isPaid`, `endsAt`. Server-only. |
+| `src/lib/billing/gate.ts` | `requireFullAccess()` for pages that need full access, `hasFullAccess()`. **Every new page in the app calls the first one**, unless it is meant to be free. Server-only. |
 | `src/lib/billing/paddle.ts` | Paddle API base URL, price id, `paddleFetch`, `verifyPaddleSignature`. Server-only. |
 | `src/app/api/billing/checkout/route.ts` | `POST` → `{url}` (Paddle hosted checkout); `409 already_paid` for people who have full access. |
 | `src/app/api/billing/webhook/route.ts` | Paddle notification destination; grants and ends access. |

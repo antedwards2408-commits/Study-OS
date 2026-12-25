@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
-import { Button, LinkButton } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import type { ExamFormat } from "@/lib/exam/exam-sets";
 
-/** Opens a practice exam, or the learner's unfinished copy of it. */
+/** Opens a practice test, or the learner's unfinished copy of it. */
 export function StartExamButton({
   format,
   number,
@@ -17,7 +17,7 @@ export function StartExamButton({
 }: {
   format: ExamFormat;
   number: number;
-  /** Which exam, for screen readers. */
+  /** Which test, for screen readers. */
   title: string;
   children: string;
   variant?: "primary" | "secondary";
@@ -25,7 +25,7 @@ export function StartExamButton({
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<{ message: string; needsPass: boolean } | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   async function start() {
     setPending(true);
@@ -39,11 +39,15 @@ export function StartExamButton({
       const data = (await res.json().catch(() => null)) as { sessionId?: string; error?: string } | null;
       if (res.ok && data?.sessionId) {
         router.push(`/exam/session/${data.sessionId}`);
-        return; // stays locked while the exam opens
+        return; // stays locked while the test opens
       }
-      setError({ message: data?.error || "Couldn't open the exam. Try again.", needsPass: res.status === 402 });
+      if (res.status === 402) {
+        router.push("/pricing");
+        return;
+      }
+      setError(data?.error || "Couldn't open the test. Try again.");
     } catch {
-      setError({ message: "Network error. Check your connection and try again.", needsPass: false });
+      setError("Network error. Check your connection and try again.");
     }
     setPending(false);
   }
@@ -56,14 +60,9 @@ export function StartExamButton({
         <span className="sr-only"> {title}</span>
       </Button>
       {error && (
-        <div role="alert" className="flex max-w-56 flex-col items-end gap-2 text-right text-small text-danger">
-          {error.message}
-          {error.needsPass && (
-            <LinkButton href="/pricing" variant="secondary" size="sm">
-              Get full access
-            </LinkButton>
-          )}
-        </div>
+        <p role="alert" className="max-w-56 text-right text-small text-danger">
+          {error}
+        </p>
       )}
     </div>
   );

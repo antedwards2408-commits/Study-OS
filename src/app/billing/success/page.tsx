@@ -5,7 +5,7 @@ import { LinkButton } from "@/components/ui/button";
 import { CheckAgainButton } from "@/components/billing/check-again-button";
 import { daysLeft } from "@/components/billing/plan-label";
 import { createClient } from "@/lib/supabase/server";
-import { getAccess } from "@/lib/billing/access";
+import { getPaidWindow } from "@/lib/billing/access";
 
 export const metadata: Metadata = {
   title: "Full access - StudyOS",
@@ -27,20 +27,13 @@ export default async function CheckoutSuccessPage() {
     );
   }
 
-  const access = await getAccess(supabase, auth.user.id);
+  const access = await getPaidWindow(supabase, auth.user.id);
 
   if (!access.isPaid) {
     return (
       <Shell
         title="Confirming your payment"
-        actions={
-          <>
-            <CheckAgainButton />
-            <LinkButton href="/billing" variant="secondary">
-              Billing
-            </LinkButton>
-          </>
-        }
+        actions={<CheckAgainButton />}
       >
         This usually takes a few seconds. You don&apos;t need to pay again.
       </Shell>
@@ -61,7 +54,7 @@ export default async function CheckoutSuccessPage() {
         </>
       }
     >
-      Every question and every practice exam is open
+      Every question and every practice test is open
       {days !== null && ` for ${days} ${days === 1 ? "day" : "days"}`}. You won&apos;t be charged again. Your
       receipt comes by email.
     </Shell>

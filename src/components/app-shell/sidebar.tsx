@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { Suspense, use, useEffect, useRef } from "react";
 import {
   LineChart,
   Settings,
@@ -15,6 +15,7 @@ import {
   PencilLine,
   CreditCard,
   Ellipsis,
+  Lock,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -31,9 +32,9 @@ interface NavItem {
 const EXAM: NavItem = { href: "/exam", label: "Exam prep", shortLabel: "Prep", icon: GraduationCap };
 const QUESTIONS: NavItem = { href: "/questions", label: "Question bank", shortLabel: "Questions", icon: ListChecks };
 const EXAMS: NavItem = {
-  href: "/practice-exams",
-  label: "Practice exams",
-  shortLabel: "Exams",
+  href: "/practice-tests",
+  label: "Practice tests",
+  shortLabel: "Tests",
   icon: ClipboardCheck,
 };
 const INTERVIEW: NavItem = { href: "/interview", label: "Mock interview", icon: Mic };
@@ -51,27 +52,47 @@ const ACCOUNT = [BILLING, SETTINGS];
 const TABS = [EXAM, EXAMS, QUESTIONS, TUTOR];
 const MORE = [INTERVIEW, ENGLISH, STATE, PROGRESS, ...ACCOUNT];
 
-function isActive(pathname: string, href: string) {
-  return pathname === href || pathname.startsWith(href + "/");
+/** Open to everyone. The rest needs full access and leads to the $10 page without it. */
+const FREE = [EXAMS, ...ACCOUNT];
+
+function isActive(pathname: string, item: NavItem, paid: boolean) {
+  // Without full access the only results there are come from the practice tests page.
+  if (!paid && pathname.startsWith("/exam/")) return item === EXAMS;
+  return pathname === item.href || pathname.startsWith(item.href + "/");
+}
+
+/** Resolves to whether the learner has full access. */
+type Paid = Promise<boolean>;
+const target = (item: NavItem, paid: boolean) => (paid || FREE.includes(item) ? item.href : "/pricing");
+
+function LockMark({ className }: { className?: string }) {
+  return (
+    <>
+      <Lock className={cn("h-4 w-4 shrink-0", className)} strokeWidth={1.5} aria-hidden />
+      <span className="sr-only">, needs full access</span>
+    </>
+  );
 }
 
 function NavLink({
   item,
   active,
+  paid,
   onNavigate,
 }: {
   item: NavItem;
   active: boolean;
+  paid: boolean;
   onNavigate?: () => void;
 }) {
   const Icon = item.icon;
   return (
     <Link
-      href={item.href}
+      href={target(item, paid)}
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "press flex min-h-11 items-center gap-3 rounded-lg px-3 text-body lg:min-h-10 lg:text-small",
+        "press flex min-h-11 items-center gap-3 rounded-lg px-3 text-body whitespace-nowrap lg:min-h-10 lg:text-small",
         active
           ? "bg-fill font-medium text-foreground"
           : "text-muted hover:bg-fill hover:text-foreground",
@@ -79,6 +100,7 @@ function NavLink({
     >
       <Icon className={cn("h-5 w-5", active && "text-brand-text")} strokeWidth={1.5} aria-hidden />
       {item.label}
+      {target(item, paid) !== item.href && <LockMark className="-mr-2 ml-auto h-3.5 w-3.5" />}
     </Link>
   );
 }
@@ -86,17 +108,19 @@ function NavLink({
 function NavList({
   items,
   pathname,
+  paid,
   onNavigate,
 }: {
   items: NavItem[];
   pathname: string;
+  paid: boolean;
   onNavigate?: () => void;
 }) {
   return (
     <ul className="flex flex-col gap-1">
       {items.map((item) => (
         <li key={item.href}>
-          <NavLink item={item} active={isActive(pathname, item.href)} onNavigate={onNavigate} />
+          <NavLink item={item} active={isActive(pathname, item, paid)} paid={paid} onNavigate={onNavigate} />
         </li>
       ))}
     </ul>
@@ -104,24 +128,37 @@ function NavList({
 }
 
 /** Desktop navigation (1024px and up). */
-export function Sidebar() {
+export function Sidebar({ paid }: { paid: Paid }) {
+  // Not held up by the lookup: until it is in, the menu shows without locks.
+  return (
+    <Suspense fallback={<SidebarNav paid />}>
+      <Known paid={paid} as={SidebarNav} />
+    </Suspense>
+  );
+}
+
+function Known({ paid, as: Nav }: { paid: Paid; as: typeof SidebarNav | typeof TabBar }) {
+  return <Nav paid={use(paid)} />;
+}
+
+function SidebarNav({ paid }: { paid: boolean }) {
   const pathname = usePathname();
 
   return (
     <nav aria-label="Main" className="flex h-full flex-col overflow-y-auto px-4 pb-4">
       <Link
-        href="/exam"
+        href={paid ? "/exam" : "/practice-tests"}
         className="flex h-14 shrink-0 items-center px-3 text-title-3 text-foreground"
       >
         StudyOS
       </Link>
 
       <div className="mt-4">
-        <NavList items={MAIN} pathname={pathname} />
+        <NavList items={MAIN} pathname={pathname} paid={paid} />
       </div>
 
       <div className="mt-auto pt-6">
-        <NavList items={ACCOUNT} pathname={pathname} />
+        <NavList items={ACCOUNT} pathname={pathname} paid={paid} />
       </div>
     </nav>
   );
@@ -134,10 +171,18 @@ const tabActiveClass =
   "text-brand-text before:absolute before:inset-x-4 before:-top-px before:h-0.5 before:rounded-full before:bg-brand";
 
 /** Bottom bar below 1024px: four tabs, the rest in the "More" sheet. */
-export function MobileTabBar() {
+export function MobileTabBar({ paid }: { paid: Paid }) {
+  return (
+    <Suspense fallback={<TabBar paid />}>
+      <Known paid={paid} as={TabBar} />
+    </Suspense>
+  );
+}
+
+function TabBar({ paid }: { paid: boolean }) {
   const pathname = usePathname();
   const sheet = useRef<HTMLDialogElement>(null);
-  const moreActive = MORE.some((item) => isActive(pathname, item.href));
+  const moreActive = MORE.some((item) => isActive(pathname, item, paid));
   const close = () => sheet.current?.close();
 
   // The sheet is hidden at 1024px. Left open, it would keep the page inert.
@@ -154,17 +199,20 @@ export function MobileTabBar() {
     <>
       <nav aria-label="Main" className="mx-auto flex max-w-xl items-stretch px-2">
         {TABS.map((item) => {
-          const active = isActive(pathname, item.href);
+          const active = isActive(pathname, item, paid);
           const Icon = item.icon;
           return (
             <Link
               key={item.href}
-              href={item.href}
+              href={target(item, paid)}
               aria-current={active ? "page" : undefined}
               className={cn(tabClass, active ? tabActiveClass : "text-muted")}
             >
               <Icon className="h-5 w-5" strokeWidth={1.5} aria-hidden />
               {item.shortLabel ?? item.label}
+              {target(item, paid) !== item.href && (
+                <LockMark className="absolute top-1.5 left-1/2 ml-3 h-3.5 w-3.5" />
+              )}
             </Link>
           );
         })}
@@ -190,7 +238,7 @@ export function MobileTabBar() {
         }}
       >
         <div className="flex flex-col gap-1">
-          <NavList items={MORE} pathname={pathname} onNavigate={close} />
+          <NavList items={MORE} pathname={pathname} paid={paid} onNavigate={close} />
           <div className="mt-2 flex items-center justify-between border-t border-border px-3 pt-2">
             <SignOutButton className="min-h-11" />
             <button

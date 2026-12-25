@@ -4,6 +4,7 @@ import { getSessionUser } from "@/lib/supabase/session-user";
 import { RowLink, RowList, Section } from "@/components/ui/list";
 import { SignOutButton } from "@/components/app-shell/sign-out-button";
 import { EmailReminders, LanguageChoice } from "@/components/settings/learner-choices";
+import { hasFullAccess } from "@/lib/billing/gate";
 import { getLearnerSettings } from "@/lib/learner/settings";
 import { remindersConfigured } from "@/lib/reminders/email";
 import { ProfileForm } from "@/components/settings/profile-form";
@@ -16,7 +17,7 @@ export default async function SettingsPage() {
   const supabase = await createClient();
   const user = await getSessionUser();
 
-  const settings = await getLearnerSettings();
+  const [settings, paid] = await Promise.all([getLearnerSettings(), hasFullAccess()]);
   let email = user?.email ?? "";
   let fullName = "";
 
@@ -46,36 +47,47 @@ export default async function SettingsPage() {
         </div>
       </Section>
 
-      <Section
-        title="Language"
-        description="The test is in English. With Spanish on, questions get a button with the official USCIS Spanish text, and the tutor explains in Spanish."
-      >
-        <div className="border-t border-border pt-6">
-          <LanguageChoice value={settings.language} />
-        </div>
-      </Section>
+      {/* Spanish help and the daily plan the reminders lead to come with full access. */}
+      {paid && (
+        <Section
+          title="Language"
+          description="The test is in English. With Spanish on, questions get a button with the official USCIS Spanish text, and the tutor explains in Spanish. Practice tests stay in English."
+        >
+          <div className="border-t border-border pt-6">
+            <LanguageChoice value={settings.language} />
+          </div>
+        </Section>
+      )}
 
-      <Section title="Reminders" description="A study slot every day until your interview.">
-        <div className="flex flex-col items-start gap-4 border-t border-border pt-6">
-          {/* A plain link: this is a file, not a page. */}
-          <a
-            href="/api/calendar"
-            download
-            className="press btn inline-flex min-h-11 items-center justify-center rounded-full bg-fill px-5 py-2 text-body font-medium text-foreground hover:bg-fill-strong"
-          >
-            Add to my calendar
-          </a>
-          <p className="text-small text-muted">
-            Your phone or computer then reminds you at 6 pm. You can move the time in your calendar.
-          </p>
-          {remindersConfigured() && <EmailReminders value={settings.emailReminders} />}
-        </div>
-      </Section>
+      {paid && (
+        <Section title="Reminders" description="A study slot every day until your interview.">
+          <div className="flex flex-col items-start gap-4 border-t border-border pt-6">
+            {/* A plain link: this is a file, not a page. */}
+            <a
+              href="/api/calendar"
+              download
+              className="press btn inline-flex min-h-11 items-center justify-center rounded-full bg-fill px-5 py-2 text-body font-medium text-foreground hover:bg-fill-strong"
+            >
+              Add to my calendar
+            </a>
+            <p className="text-small text-muted">
+              Your phone or computer then reminds you at 6 pm. You can move the time in your calendar.
+            </p>
+            {remindersConfigured() && <EmailReminders value={settings.emailReminders} />}
+          </div>
+        </Section>
+      )}
 
       <Section title="Account">
         <RowList>
-          <RowLink href="/exam#plan-settings" title="Test version, interview date and study time" meta="On your Exam prep page" />
-          <RowLink href="/state" title="Your state" meta={settings.state?.name ?? "Not picked yet"} />
+          {paid ? (
+            <>
+              <RowLink href="/exam#plan-settings" title="Test version, interview date and study time" meta="On your Exam prep page" />
+              <RowLink href="/state" title="Your state" meta={settings.state?.name ?? "Not picked yet"} />
+            </>
+          ) : (
+            <RowLink href="/practice-tests" title="Test version" meta="On your Practice tests page" />
+          )}
           <RowLink href="/billing" title="Billing" meta="Your plan" />
           <li className="flex min-h-14 items-center justify-between gap-4 py-3">
             <div>

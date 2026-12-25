@@ -6,8 +6,7 @@ import { z } from "zod";
 import { trustedClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
-import { getAccess, getPaidWindow } from "@/lib/billing/access";
-import { diagnosticLength } from "@/lib/billing/pricing";
+import { getPaidWindow } from "@/lib/billing/access";
 import { computeReadiness, passEstimate, passingAbility } from "@/lib/exam/readiness";
 import type { Database } from "@/types/database";
 import type {
@@ -33,6 +32,7 @@ import {
   upsertCategoryMastery,
 } from "./queries";
 import { loadLatestResults } from "./bank";
+import { DIAGNOSTIC_LENGTH } from "./constants";
 import {
   SENIOR_RULES,
   questionNumber,
@@ -59,7 +59,7 @@ import { isBlank } from "./short-answer";
 //                    reconcile() repairs it if the request died part-way
 //   - answered:      one entry per scored item, in order ({ q: questionId, c: categoryId, s: partialScore })
 //   - ability:       running AbilityState ({ theta, se, n }); mirrored to exam_sessions.ability_estimate
-//   - exam:          practice exams only (mode "simulation"), see practice-exams.ts
+//   - exam:          practice tests only (mode "simulation"), see practice-exams.ts
 //   - final:         the finish payload, written once by finishSession (makes finish idempotent)
 // Answer keys never leave this module before the item is answered: /next sends toDeliverable().
 
@@ -69,6 +69,7 @@ export type ItemParams = { id: string; categoryId: string; difficulty: number; d
 export const SESSION_MODES = ["diagnostic", "simulation", "practice", "daily"] as const;
 
 const PRACTICE_ITEMS = 10;
+const NEEDS_FULL_ACCESS = "This comes with full access.";
 const DAILY_ITEMS = 20;
 /** Answers looked at, newest first, to avoid repeating questions. */
 const ATTEMPTS_READ = 5000;
@@ -82,8 +83,6 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
-    /** Extra fields merged into the `{ error }` JSON body. */
-    readonly extra: Record<string, unknown> = {},
   ) {
     super(message);
   }
@@ -114,7 +113,7 @@ export async function withAuth(
     res = await fn({ supabase, trusted: trustedClient(supabase), user });
   } catch (err) {
     if (err instanceof ApiError) {
-      res = NextResponse.json({ error: err.message, ...err.extra }, { status: err.status });
+      res = NextResponse.json({ error: err.message }, { status: err.status });
     } else {
       console.error("[exam] session API error", err);
       res = NextResponse.json({ error: "Internal server error" }, { status: 500 });
@@ -146,7 +145,7 @@ export async function readBody<T>(request: Request, schema: z.ZodType<T>): Promi
 // ============================================================================
 
 export const createSessionSchema = z.object({
-  /** Practice exams (mode "simulation") have their own route, see practice-exams.ts. */
+  /** Practice tests (mode "simulation") have their own route, see practice-exams.ts. */
   mode: z.enum(["diagnostic", "practice", "daily"]),
   categoryId: z.guid().optional(),
   /** Item count for practice / daily (default 10 / 20). */
@@ -174,10 +173,10 @@ export const answerSchema = z.object({
 const abilitySchema = z.object({ theta: z.number(), se: z.number(), n: z.number() });
 
 
-/** What a practice exam keeps while it is open. Nothing is scored until it is submitted. */
+/** What a practice test keeps while it is open. Nothing is scored until it is submitted. */
 const practiceExamSchema = z.object({
   format: z.enum(EXAM_FORMATS),
-  /** Which practice exam of that format, from 1. */
+  /** Which practice test of that format, from 1. */
   number: z.number().int().positive(),
   /** Answers so far, by question id. */
   draft: z.record(z.string(), z.array(z.string())),
@@ -447,16 +446,17 @@ export async function createSession(
   if (input.categoryId && !test.topics.some((t) => t.id === input.categoryId)) {
     throw new ApiError(400, "Unknown categoryId");
   }
-  if (input.interview && (input.mode !== "practice" || !(await getPaidWindow(ctx.supabase, ctx.user.id)).isPaid)) {
-    throw new ApiError(402, "The mock interview comes with full access.");
+  if (input.interview && input.mode !== "practice") {
+    throw new ApiError(400, "interview is only supported for practice sessions");
   }
+  if (!(await getPaidWindow(ctx.supabase, ctx.user.id)).isPaid) throw new ApiError(402, NEEDS_FULL_ACCESS);
   const pool = await loadPool(ctx.supabase, test);
   const weights = topicWeights(test);
   let planned: string[];
 
   if (input.mode === "diagnostic") {
     const checkable = withoutLocal(pool, test);
-    const total = diagnosticLength((await getPaidWindow(ctx.supabase, ctx.user.id)).isPaid);
+    const total = DIAGNOSTIC_LENGTH;
     const groups = caseGroups(checkable);
     const ids = buildDiagnosticBlueprint({
       pool: shuffle(selectablePool(checkable, groups)),
@@ -727,8 +727,8 @@ function chooseNextId(state: SessionState, skip: Set<string>): string | null {
 export async function nextItem(ctx: AuthedContext, sessionId: string): Promise<NextResult> {
   const { row, state } = await loadSession(ctx, sessionId);
   if (row.finished_at) return { done: true };
-  // Practice exams are answered all at once, see practice-exams.ts.
-  if (row.mode === "simulation") throw new ApiError(409, "This is a practice exam");
+  // Practice tests are answered all at once, see practice-exams.ts.
+  if (row.mode === "simulation") throw new ApiError(409, "This is a practice test");
 
   await reconcile(ctx, sessionId, state);
 
@@ -788,7 +788,7 @@ export async function answerItem(
 
   const { row, state } = await loadSession(ctx, sessionId);
   if (row.finished_at) throw new ApiError(409, "Session is already finished");
-  if (row.mode === "simulation") throw new ApiError(409, "This is a practice exam");
+  if (row.mode === "simulation") throw new ApiError(409, "This is a practice test");
 
   await reconcile(ctx, sessionId, state);
   if (state.answered.some((a) => a.q === input.questionId)) {
@@ -798,13 +798,7 @@ export async function answerItem(
     throw new ApiError(409, "Question is not the session's current item");
   }
 
-  const access = await getAccess(ctx.supabase, ctx.user.id);
-  if (!access.canAnswer) {
-    throw new ApiError(402, "free_limit_reached", {
-      questionsUsed: access.questionsUsedThisMonth,
-      freeLimit: access.freeLimit,
-    });
-  }
+  if (!(await getPaidWindow(ctx.supabase, ctx.user.id)).isPaid) throw new ApiError(402, NEEDS_FULL_ACCESS);
 
   const found = await getLiveQuestion(ctx.trusted, input.questionId);
   if (!found) throw new ApiError(404, "Question not found");
@@ -838,12 +832,9 @@ export async function answerItem(
     await saveState(ctx, sessionId, { ...claimed, currentItemId: input.questionId, pendingItemId: null }).catch(
       () => undefined,
     );
-    // Parallel answers that passed the check above are stopped by a database trigger (0006).
+    // The database checks it too (migrations 0006 and 0011).
     if (err instanceof Error && err.message.includes("free_limit_reached")) {
-      throw new ApiError(402, "free_limit_reached", {
-        questionsUsed: access.freeLimit,
-        freeLimit: access.freeLimit,
-      });
+      throw new ApiError(402, NEEDS_FULL_ACCESS);
     }
     throw err;
   }

@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { Section, TextLink } from "@/components/ui/list";
-import { ProgressBar } from "@/components/ui/progress-bar";
 import { daysLeft, planName } from "@/components/billing/plan-label";
 import { CheckoutButton } from "@/components/billing/checkout-button";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
-import { getAccess } from "@/lib/billing/access";
+import { getPaidWindow } from "@/lib/billing/access";
 import { FULL_ACCESS } from "@/lib/billing/pricing";
 
 export const metadata: Metadata = {
@@ -28,10 +27,8 @@ export default async function BillingPage() {
   const user = await getSessionUser();
   if (!user) redirect("/sign-in");
 
-  const access = await getAccess(supabase, user.id);
+  const access = await getPaidWindow(supabase, user.id);
   const remaining = daysLeft(access.endsAt);
-
-  const used = Math.min(access.questionsUsedThisMonth, access.freeLimit);
 
   return (
     <div className="flex max-w-[720px] flex-col gap-12">
@@ -48,37 +45,21 @@ export default async function BillingPage() {
                 </p>
               )}
               <p className="mt-2 text-body text-muted">
-                Every question and every practice exam
+                Every question and every practice test
                 {access.endsAt ? `, until ${formatDate(access.endsAt)}` : ", with no end date"}. You won&apos;t be
                 charged again.
               </p>
             </>
           ) : (
-            <>
-              <p className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-foreground">
-                <span className="font-mono text-metric tabular-nums">
-                  {used}/{access.freeLimit}
-                </span>
-                <span className="text-body text-muted">questions used this month</span>
-              </p>
-              <ProgressBar
-                value={access.freeLimit > 0 ? (used / access.freeLimit) * 100 : 100}
-                tone={access.canAnswer ? "brand" : "warning"}
-                label="Free questions used this month"
-                className="mt-6"
-              />
-              <p className="mt-4 text-body text-muted">
-                {access.canAnswer
-                  ? "Every study tool is included. The count resets at the start of each month."
-                  : "You've used them all. Get full access to keep going now, or wait for the reset at the start of next month."}
-              </p>
-            </>
+            <p className="mt-2 text-body text-muted">
+              Practice test 1 with its results. Everything else comes with full access.
+            </p>
           )}
         </Card>
       </div>
 
       {!(access.isPaid && access.endsAt === null) && (
-        <Section title="Full access" description="Every question and every practice exam, for the 2025 and the 2008 test.">
+        <Section title="Full access" description="Every question, every practice test, mock interviews and the tutor, for the 2025 and the 2008 test.">
           <div className="border-t border-border pt-6">
             <CheckoutButton size="md" next="/billing">
               Get full access for ${FULL_ACCESS.usd}

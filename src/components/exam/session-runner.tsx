@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   Flag,
@@ -15,7 +15,6 @@ import { ItemRenderer } from "@/components/exam/items";
 import { CaseStudyPanel } from "@/components/exam/case-study-panel";
 import { postAccept } from "@/components/exam/accept-answer";
 import { Key, exitClass } from "@/components/exam/session-chrome";
-import { UpgradePrompt } from "@/components/billing/upgrade-prompt";
 import { isBlank } from "@/lib/exam/short-answer";
 import { cn } from "@/lib/utils";
 import type {
@@ -61,11 +60,11 @@ type CurrentItem = {
 
 type RetryAction = "next" | "answer" | "finish";
 
-type Phase = "blocked" | "loading" | "answering" | "submitting" | "revealed" | "finishing" | "error";
+type Phase = "loading" | "answering" | "submitting" | "revealed" | "finishing" | "error";
 
 const PRIMARY_ACTION_ID = "exam-primary-action";
 
-/** Practice exams have their own screen, see practice-exam-runner.tsx. */
+/** Practice tests have their own screen, see practice-exam-runner.tsx. */
 type RunnerMode = Exclude<ExamSessionMode, "simulation">;
 
 const MODE_LABEL: Record<RunnerMode, string> = {
@@ -82,13 +81,10 @@ class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
-    readonly body: Record<string, unknown> | null = null,
   ) {
     super(message);
   }
 }
-
-type FreeLimit = { questionsUsed: number; freeLimit: number };
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -106,7 +102,7 @@ async function requestJson<T>(url: string, init?: RequestInit, retries = 2): Pro
       if (res.ok && data) return data;
       const message =
         (data && typeof data.error === "string" && data.error) || `Request failed (${res.status}).`;
-      const error = new ApiError(message, res.status, data as Record<string, unknown> | null);
+      const error = new ApiError(message, res.status);
       // Client errors are not transient: don't retry them.
       if (res.status < 500 && res.status !== 429) throw error;
       lastError = error;
@@ -242,8 +238,6 @@ export function SessionRunner({
   const [flagged, setFlagged] = useState<string[]>(() => readFlags(sessionId));
   const [now, setNow] = useState(() => Date.now());
   const questionRef = useRef<HTMLDivElement>(null);
-  const [freeLimit, setFreeLimit] = useState<FreeLimit | null>(null);
-  const pathname = usePathname();
 
   const busy = useRef(false);
   const itemShownAt = useRef(0);
@@ -349,15 +343,10 @@ export function SessionRunner({
           await loadNext();
         }
       } catch (err) {
-        // 402 = free plan limit reached: show the upgrade prompt instead of an error.
+        // 402 = full access ended while this session was open.
         if (err instanceof ApiError && err.status === 402) {
-          const body = err.body ?? {};
-          setFreeLimit({
-            questionsUsed: typeof body.questionsUsed === "number" ? body.questionsUsed : 0,
-            freeLimit: typeof body.freeLimit === "number" ? body.freeLimit : 0,
-          });
-          setPhase("blocked");
-          return; // busy stays locked: nothing more can be submitted on this plan.
+          router.push("/pricing");
+          return; // busy stays locked: nothing more can be submitted.
         }
         // 409 = this item was already recorded (a retried request reached the server); move on.
         if (err instanceof ApiError && err.status === 409) {
@@ -371,7 +360,7 @@ export function SessionRunner({
         setError({ message: describeError(err), action: "answer" });
       }
     },
-    [loadNext, sessionId, showFeedback],
+    [loadNext, router, sessionId, showFeedback],
   );
 
   const submit = useCallback(async () => {
@@ -507,23 +496,6 @@ export function SessionRunner({
       <ProgressBar value={percent} label="Questions answered" className="absolute inset-x-0 -bottom-px rounded-none" />
     </header>
   );
-
-  if (phase === "blocked" && freeLimit) {
-    return (
-      <>
-        {header}
-        <main className="page flex-1 py-8 md:py-12">
-          <div className="mx-auto max-w-[720px]">
-            <UpgradePrompt
-              questionsUsed={freeLimit.questionsUsed}
-              freeLimit={freeLimit.freeLimit}
-              next={pathname}
-            />
-          </div>
-        </main>
-      </>
-    );
-  }
 
   if (phase === "finishing") {
     return (

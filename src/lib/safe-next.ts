@@ -1,5 +1,5 @@
 /** Where to send someone after sign-in/sign-up when no `next` is given. */
-export const DEFAULT_AFTER_AUTH = "/exam";
+export const DEFAULT_AFTER_AUTH = "/start";
 
 /**
  * Returns `next` only if it is a same-site relative path, so `?next=` can't be

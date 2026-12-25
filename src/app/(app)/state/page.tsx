@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { StatePicker } from "@/components/settings/learner-choices";
+import { requireFullAccess } from "@/lib/billing/gate";
 import { questionId } from "@/lib/exam/civics";
 import { LOCAL } from "@/lib/exam/local-answers";
 import { getActiveTest } from "@/lib/exam/queries";
@@ -9,7 +9,6 @@ import { homeState } from "@/lib/gov/states";
 import { getLearnerSettings } from "@/lib/learner/settings";
 import { trustedClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { getSessionUser } from "@/lib/supabase/session-user";
 import { safeParseQuestion } from "@/lib/exam/schemas";
 
 export const metadata: Metadata = { title: "Your state - StudyOS" };
@@ -38,8 +37,7 @@ export default async function StatePage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const [{ of }, user] = await Promise.all([searchParams, getSessionUser()]);
-  if (!user) redirect("/sign-in");
+  const [{ of }, user] = await Promise.all([searchParams, requireFullAccess()]);
   const supabase = await createClient();
   const [settings, test] = await Promise.all([getLearnerSettings(), getActiveTest(supabase, user.id)]);
   const state = homeState(typeof of === "string" ? of : null) ?? settings.state;

@@ -1,30 +1,22 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { BankBuilder } from "@/components/exam/bank/bank-builder";
 import { StartSessionButton } from "@/components/exam/start-session-button";
-import { LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Section } from "@/components/ui/list";
 import { ProgressBar } from "@/components/ui/progress-bar";
-import { FULL_ACCESS } from "@/lib/billing/pricing";
-import { getAccess } from "@/lib/billing/access";
+import { requireFullAccess } from "@/lib/billing/gate";
 import { getBankCounts } from "@/lib/exam/bank";
 import { getActiveTest } from "@/lib/exam/queries";
 import { createClient } from "@/lib/supabase/server";
-import { getSessionUser } from "@/lib/supabase/session-user";
 
 export const metadata: Metadata = { title: "Question bank - StudyOS" };
 
 export default async function QuestionBankPage() {
-  const user = await getSessionUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireFullAccess();
   const supabase = await createClient();
 
   const test = await getActiveTest(supabase, user.id);
-  const [counts, access] = await Promise.all([
-    getBankCounts(supabase, test, user.id),
-    getAccess(supabase, user.id),
-  ]);
+  const counts = await getBankCounts(supabase, test, user.id);
   const categories = test.topics;
 
   const sum = (rows: typeof counts) => rows.reduce((total, row) => total + row.count, 0);
@@ -45,20 +37,7 @@ export default async function QuestionBankPage() {
 
       <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <Card>
-          {access.canAnswer ? (
-            <BankBuilder categories={categories} counts={counts} />
-          ) : (
-            <>
-              <h2 className="text-title-2 text-foreground">You&apos;ve used your free questions</h2>
-              <p className="mt-2 text-body text-muted">
-                The free plan has {access.freeLimit} a month. Get every question for ${FULL_ACCESS.usd}, or
-                come back next month.
-              </p>
-              <LinkButton href="/pricing" className="mt-6">
-                Get full access
-              </LinkButton>
-            </>
-          )}
+          <BankBuilder categories={categories} counts={counts} />
         </Card>
 
         <Section title="By topic">
@@ -84,7 +63,7 @@ export default async function QuestionBankPage() {
                       label={`${category.name}: questions answered`}
                     />
                   </div>
-                  {size > 0 && access.canAnswer && (
+                  {size > 0 && (
                     <StartSessionButton mode="practice" categoryId={category.id} variant="secondary" size="sm">
                       Practice<span className="sr-only"> {category.name}</span>
                     </StartSessionButton>

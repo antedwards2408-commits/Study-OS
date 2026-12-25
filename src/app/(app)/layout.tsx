@@ -3,11 +3,14 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
 import { HelpLanguageProvider } from "@/components/exam/help-language";
+import { hasFullAccess } from "@/lib/billing/gate";
 import { getLearnerSettings } from "@/lib/learner/settings";
 import { Sidebar, MobileTabBar } from "@/components/app-shell/sidebar";
 import { SignOutButton } from "@/components/app-shell/sign-out-button";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
+  // Not awaited. If the lookup fails the menu shows no locks; each page still checks for itself.
+  const paid = hasFullAccess().catch(() => true);
   return (
     <div className="flex min-h-dvh">
       <a
@@ -18,12 +21,12 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       </a>
 
       <aside className="sticky top-0 hidden h-dvh w-58 shrink-0 border-r border-border lg:block">
-        <Sidebar />
+        <Sidebar paid={paid} />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="bar sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-border px-4 md:px-8 lg:justify-end lg:px-12">
-          <Link href="/exam" className="text-title-3 text-foreground lg:hidden">
+          <Link href="/start" className="text-title-3 text-foreground lg:hidden">
             StudyOS
           </Link>
           <div className="flex min-w-0 items-center gap-4">
@@ -43,7 +46,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       </div>
 
       <div className="bar fixed inset-x-0 bottom-0 z-30 border-t border-border pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] lg:hidden">
-        <MobileTabBar />
+        <MobileTabBar paid={paid} />
       </div>
     </div>
   );

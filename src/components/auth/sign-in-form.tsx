@@ -4,11 +4,12 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { DEFAULT_AFTER_AUTH } from "@/lib/safe-next";
 import { ResendEmail } from "@/components/auth/resend-email";
 import { Button } from "@/components/ui/button";
 import { FormError, FormField, authErrorMessage } from "@/components/auth/form-field";
 
-export function SignInForm({ next = "/exam" }: { next?: string }) {
+export function SignInForm({ next = DEFAULT_AFTER_AUTH }: { next?: string }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

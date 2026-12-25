@@ -12,8 +12,8 @@ import { daysUntil } from "@/lib/exam/planner";
 import { safeParseQuestion } from "@/lib/exam/schemas";
 import type { Question } from "@/types/exam";
 
-// What the tutor gets to read before it answers: official questions that match what was asked
-// (everyone), and the learner's own results (full access).
+// What the tutor gets to read before it answers: official questions that match what was asked,
+// and the learner's own results.
 
 const MATCHES = 6;
 const MISSED = 6;
@@ -78,7 +78,6 @@ export async function tutorContext(
   userId: string,
   test: CivicsTest,
   question: string,
-  personal: boolean,
 ): Promise<string> {
   const parts: string[] = [];
   const settings = await getLearnerSettings().catch(() => null);
@@ -117,7 +116,7 @@ export async function tutorContext(
       );
     }
 
-    if (personal) parts.push(await learnerPart(supabase, userId, test, all));
+    parts.push(await learnerPart(supabase, userId, test, all));
   } catch (err) {
     console.error("[tutor] context failed", err instanceof Error ? err.message : err);
   }

@@ -1,13 +1,12 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { getSessionUser } from "@/lib/supabase/session-user";
+import { requireFullAccess } from "@/lib/billing/gate";
 import { getCategoryMastery, getExamProfile, getWithheldQuestionIds } from "@/lib/exam/queries";
 import { questionRange, testByExamId, topicWeights } from "@/lib/exam/civics";
 import { computeReadiness, passingAbility, type MasteryInput } from "@/lib/exam/readiness";
 import { buildDailyPlan } from "@/lib/exam/planner";
 import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
 import { ReadinessGauge } from "@/components/exam/home/readiness-gauge";
 import { CountdownHeader } from "@/components/exam/home/countdown-card";
 import { PlanCard } from "@/components/exam/home/plan-card";
@@ -26,21 +25,13 @@ const NO_ID = "00000000-0000-0000-0000-000000000000";
 // here is read fresh on each request (RLS scopes every query to the user).
 export default async function ExamHomePage() {
   const supabase = await createClient();
-  const user = await getSessionUser();
-
-  if (!user) {
-    return (
-      <EmptyState
-        title="Sign in to start preparing"
-        description="Your readiness estimate and daily plan live here once you're signed in."
-      />
-    );
-  }
+  const user = await requireFullAccess();
 
   // A profile for an exam the app no longer offers counts as no profile.
   const profile = await getExamProfile(supabase, user.id);
   const test = testByExamId(profile?.exam_id);
-  if (!profile || !test) {
+  // Neither does one with only a test version, picked on the practice tests page before paying.
+  if (!profile || !test || (profile.exam_date === null && profile.minutes_per_day === null)) {
     return (
       <div className="max-w-xl">
         <h1 className="text-title-1 text-foreground">Let&apos;s set up your plan</h1>
@@ -49,7 +40,7 @@ export default async function ExamHomePage() {
           interview and track how ready you are.
         </p>
         <Card>
-          <OnboardingForm />
+          <OnboardingForm defaults={test ? { examDate: null, minutesPerDay: null, version: test.version } : undefined} />
         </Card>
       </div>
     );
@@ -130,7 +121,7 @@ export default async function ExamHomePage() {
   }));
 
   const checks = [
-    { href: "/practice-exams", label: "Practice exams", count: 0 },
+    { href: "/practice-tests", label: "Practice tests", count: 0 },
     { href: "/interview", label: "Mock interview", count: 0 },
     { href: "/english", label: "Reading and writing", count: 0 },
     { href: "/exam/diagnostic", label: "Diagnostic", count: 0 },

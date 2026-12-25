@@ -113,7 +113,7 @@ export function CheckoutButton({
       <div aria-live="polite" className={messageClassName}>
         {status.kind === "soon" && (
           <p className="text-small text-muted">
-            Payments are launching soon. You can keep practicing on the free plan until then.
+            Payments are launching soon. Until then, practice test 1 is free.
           </p>
         )}
         {status.kind === "owned" && (

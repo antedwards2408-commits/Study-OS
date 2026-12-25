@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { ProgressBar } from "@/components/ui/progress-bar";
-import { StartSessionButton } from "@/components/exam/start-session-button";
+import { PracticeTopic } from "./practice-topic";
 import type { CivicsTest } from "@/lib/exam/civics";
 import { cn } from "@/lib/utils";
 
@@ -57,12 +57,15 @@ export function DomainBreakdown({
   test,
   scores,
   practice = true,
+  locked = false,
   testedOnly = false,
 }: {
   test: CivicsTest;
   scores: TopicScore[];
   /** Show a practice button on topics with mistakes. */
   practice?: boolean;
+  /** Those buttons lead to the $10 page. */
+  locked?: boolean;
   /** Leave out topics without any question, for sets that cover only part of the list. */
   testedOnly?: boolean;
 }) {
@@ -121,9 +124,7 @@ export function DomainBreakdown({
                       </p>
                     </div>
                     {practice && t.correct < t.total && (
-                      <StartSessionButton mode="practice" categoryId={t.id} variant="secondary" size="sm">
-                        Practice<span className="sr-only"> {t.name}</span>
-                      </StartSessionButton>
+                      <PracticeTopic topicId={t.id} name={t.name} locked={locked} />
                     )}
                   </li>
                 );

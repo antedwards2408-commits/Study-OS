@@ -12,10 +12,12 @@ import { DomainBreakdown, weakestTopics } from "@/components/exam/practice/domai
 import { SavedExamAnswers, type ExamAnswerView } from "@/components/exam/practice/exam-results";
 import { StartSessionButton } from "@/components/exam/start-session-button";
 import { trustedClient } from "@/lib/supabase/admin";
+import { hasFullAccess } from "@/lib/billing/gate";
+import { FULL_ACCESS } from "@/lib/billing/pricing";
 import { SENIOR_RULES, testByExamId, topicById, type CivicsTest } from "@/lib/exam/civics";
 import { examTitle, loadQuestions } from "@/lib/exam/practice-exams";
 import { passEstimate, passingAbility } from "@/lib/exam/readiness";
-import type { ExamFormat } from "@/lib/exam/exam-sets";
+import { examCount, isFreeTest, type ExamFormat } from "@/lib/exam/exam-sets";
 import type { AttemptRow, ExamSessionMode, ExamSessionRow } from "@/types/exam";
 
 export const metadata: Metadata = { title: "Session results" };
@@ -98,19 +100,21 @@ function formatMinutes(ms: number): string {
   return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 }
 
-/** One finished practice exam: pass or fail, scores by section and topic, then every answer. */
+/** One finished practice test: pass or fail, scores by section and topic, then every answer. */
 function PracticeExamResults({
   session,
   test,
   exam,
   topics,
   items,
+  paid,
 }: {
   session: Pick<ExamSessionRow, "id" | "finished_at">;
   test: CivicsTest;
   exam: { format: ExamFormat; number: number };
   topics: TopicResult[];
   items: ExamAnswerView[];
+  paid: boolean;
 }) {
   const { need } = exam.format === "senior" ? SENIOR_RULES : test;
   const correct = items.filter((i) => i.correct).length;
@@ -124,7 +128,7 @@ function PracticeExamResults({
           {examTitle(exam.format, exam.number)}, {formatDay(session.finished_at)}
         </p>
         <h1 className="mt-2 text-title-1 text-foreground">
-          {passed ? "You passed this practice exam" : "You didn't pass this practice exam"}
+          {passed ? "You passed this practice test" : "You didn't pass this practice test"}
         </h1>
         <p className="mt-6 font-mono text-metric tabular-nums text-foreground">
           {correct}
@@ -136,21 +140,29 @@ function PracticeExamResults({
             ? "The real test asks different questions, so keep working on your weak topics."
             : `That's ${need - correct} more. Start with your weakest topics below.`}
         </p>
+        {!paid && (
+          <p className="mt-4 max-w-prose text-body text-foreground">
+            This test had {items.length} of the {test.bank} official questions, and the officer can ask any of them.
+            Full access has the rest, {examCount(test, "standard") - 1} more full tests, practice on your weak topics and the mock
+            interview. You pay ${FULL_ACCESS.usd} once.
+          </p>
+        )}
         <div className="mt-6 flex flex-wrap items-start gap-3">
-          {weakest[0] && (
+          {!paid && <LinkButton href="/pricing">Get full access for ${FULL_ACCESS.usd}</LinkButton>}
+          {paid && weakest[0] && (
             <StartSessionButton mode="practice" categoryId={weakest[0].topicId}>
               {`Practice ${topicById(weakest[0].topicId)?.name}`}
             </StartSessionButton>
           )}
-          <LinkButton href="/practice-exams" variant={weakest[0] ? "secondary" : "primary"}>
-            All practice exams
+          <LinkButton href="/practice-tests" variant={!paid || weakest[0] ? "secondary" : "primary"}>
+            All practice tests
           </LinkButton>
         </div>
       </div>
 
       <div className="grid items-start gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <Section title="Knowledge by section" description="Each block is one question.">
-          <DomainBreakdown test={test} scores={topics} />
+          <DomainBreakdown test={test} scores={topics} locked={!paid} />
         </Section>
         {weakest.length > 0 && (
           <Card>
@@ -169,9 +181,9 @@ function PracticeExamResults({
               ))}
             </ol>
             <p className="mt-4 text-small text-muted">
-              One exam has only a few questions on each topic. The{" "}
-              <Link href="/practice-exams" className="text-brand-text underline underline-offset-4">
-                Practice exams
+              One test has only a few questions on each topic. The{" "}
+              <Link href="/practice-tests" className="text-brand-text underline underline-offset-4">
+                Practice tests
               </Link>{" "}
               page adds up all of yours.
             </p>
@@ -225,10 +237,12 @@ export default async function ExamSessionResultsPage({
       : null;
   const topics = storedByTopic(final);
 
+  const paid = await hasFullAccess();
   if (session.mode === "simulation") {
     const exam = result.exam as { format: ExamFormat; number: number; marked: string[] } | undefined;
     const planned = Array.isArray(result.planned) ? (result.planned as string[]) : [];
     if (!exam) notFound();
+    if (!paid && !isFreeTest(exam.format, exam.number)) redirect("/pricing");
     // The exam is submitted, so the official answers may be shown.
     const questions = await loadQuestions({ supabase, trusted: trustedClient(supabase), user }, planned);
     const byQuestion = new Map(attemptList.map((a) => [a.question_id, a]));
@@ -251,8 +265,9 @@ export default async function ExamSessionResultsPage({
         },
       ];
     });
-    return <PracticeExamResults session={session} test={test} exam={exam} topics={topics} items={items} />;
+    return <PracticeExamResults session={session} test={test} exam={exam} topics={topics} items={items} paid={paid} />;
   }
+  if (!paid) redirect("/pricing");
 
   // ---- headline numbers ---------------------------------------------------------
   const itemCount = attemptList.length;

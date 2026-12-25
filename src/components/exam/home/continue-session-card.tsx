@@ -11,7 +11,7 @@ export interface OpenSessionView {
 
 const MODE_LABEL: Record<ExamSessionMode, string> = {
   diagnostic: "Diagnostic",
-  simulation: "Practice exam",
+  simulation: "Practice test",
   practice: "Topic practice",
   daily: "Daily practice",
 };

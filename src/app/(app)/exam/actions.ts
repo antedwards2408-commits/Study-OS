@@ -5,7 +5,7 @@ import { z } from "zod";
 import { trustedClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { setExamProfile } from "@/lib/exam/queries";
-import { testByVersion } from "@/lib/exam/civics";
+import { testByVersion, type CivicsVersion } from "@/lib/exam/civics";
 import { scheduleReview, type ReviewCard } from "@/lib/exam/fsrs";
 
 // ============================================================================
@@ -128,6 +128,28 @@ export async function saveExamProfile(
 
   revalidatePath("/exam");
   return { status: "success", values, submission };
+}
+
+// ============================================================================
+// saveTestVersion — 2025 or 2008, on the practice tests page
+// ============================================================================
+
+export async function saveTestVersion(version: CivicsVersion): Promise<{ ok: boolean }> {
+  const parsed = profileSchema.shape.version.safeParse(version);
+  if (!parsed.success) return { ok: false };
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false };
+  try {
+    await setExamProfile(supabase, { userId: user.id, examId: testByVersion(parsed.data).examId });
+  } catch (err) {
+    console.error(err);
+    return { ok: false };
+  }
+  revalidatePath("/practice-tests");
+  return { ok: true };
 }
 
 // ============================================================================

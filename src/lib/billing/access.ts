@@ -2,19 +2,9 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
-import { FREE_MONTHLY_QUESTION_LIMIT, type PlanId } from "./pricing";
+import type { PlanId } from "./pricing";
 
 type Client = SupabaseClient<Database>;
-
-export type Access = {
-  plan: PlanId;
-  isPaid: boolean;
-  /** When paid access runs out (end of back-to-back passes); null when free or open-ended. */
-  endsAt: string | null;
-  questionsUsedThisMonth: number;
-  freeLimit: number;
-  canAnswer: boolean;
-};
 
 export type PaidWindow = {
   /** Plan of the entitlement active right now; "free" when none. */
@@ -66,46 +56,5 @@ export async function getPaidWindow(
     plan: current.plan,
     isPaid: current.plan !== "free",
     endsAt: end === Infinity ? null : new Date(end).toISOString(),
-  };
-}
-
-/** First instant of the current calendar month, UTC. */
-function startOfMonthUtc(now: Date): Date {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-}
-
-/** Number of questions the user answered this calendar month (UTC). */
-export async function countQuestionsThisMonth(
-  supabase: Client,
-  userId: string,
-  now: Date = new Date(),
-): Promise<number> {
-  const { count, error } = await supabase
-    .from("attempts")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", userId)
-    .gte("created_at", startOfMonthUtc(now).toISOString());
-  if (error) throw new Error(`countQuestionsThisMonth: ${error.message}`);
-  return count ?? 0;
-}
-
-/**
- * What the user may do right now. Pass the cookie-authenticated server client
- * (RLS lets users read their own entitlements and attempts).
- * Free = no active entitlement; free users may answer FREE_MONTHLY_QUESTION_LIMIT per month.
- */
-export async function getAccess(supabase: Client, userId: string): Promise<Access> {
-  const now = new Date();
-  const [window, used] = await Promise.all([
-    getPaidWindow(supabase, userId, now),
-    countQuestionsThisMonth(supabase, userId, now),
-  ]);
-  return {
-    plan: window.plan,
-    isPaid: window.isPaid,
-    endsAt: window.endsAt,
-    questionsUsedThisMonth: used,
-    freeLimit: FREE_MONTHLY_QUESTION_LIMIT,
-    canAnswer: window.isPaid || used < FREE_MONTHLY_QUESTION_LIMIT,
   };
 }

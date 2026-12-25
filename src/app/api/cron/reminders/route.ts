@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getPaidWindow } from "@/lib/billing/access";
 import { daysUntil } from "@/lib/exam/planner";
 import { BATCH, isCronCall, remindersConfigured, sendReminders, type Reminder } from "@/lib/reminders/email";
 import { createAdminClient, isAdminConfigured } from "@/lib/supabase/admin";
@@ -10,8 +11,8 @@ const DEFAULT_MINUTES = 20;
 const STUDIED_MS = 12 * 60 * 60 * 1000;
 
 /**
- * Called once a day by Vercel (vercel.json). Emails people who asked for it and haven't studied
- * yet. Each person is marked before the email goes out, so a second call sends nothing twice.
+ * Called once a day by Vercel (vercel.json). Emails people with full access who asked for it and
+ * haven't studied yet. Each person is marked before the email goes out, so a second call sends nothing twice.
  */
 export async function GET(request: Request) {
   if (!isCronCall(request)) return NextResponse.json({ error: "Not allowed" }, { status: 401 });
@@ -56,7 +57,7 @@ export async function GET(request: Request) {
     const ids = marked.flatMap((m) => (m.data ?? []).map((d) => d.user_id));
     if (ids.length === 0) continue;
 
-    const [profiles, studied] = await Promise.all([
+    const [profiles, skipped] = await Promise.all([
       admin.from("exam_profiles").select("user_id, exam_date, minutes_per_day, time_zone").in("user_id", ids),
       Promise.all(
         ids.map(async (id) => {
@@ -66,7 +67,10 @@ export async function GET(request: Request) {
             .eq("user_id", id)
             .gte("created_at", new Date(now.getTime() - STUDIED_MS).toISOString())
             .limit(1);
-          return (data ?? []).length > 0 ? id : null;
+          if ((data ?? []).length > 0) return id;
+          // The email leads to the daily plan, which comes with full access.
+          const paid = await getPaidWindow(admin, id, now).catch(() => null);
+          return paid?.isPaid ? null : id;
         }),
       ),
     ]);
@@ -76,7 +80,7 @@ export async function GET(request: Request) {
       failed += ids.length;
       continue;
     }
-    const done = new Set(studied);
+    const done = new Set(skipped);
     const reminders = await Promise.all(
       ids
         .filter((id) => !done.has(id))

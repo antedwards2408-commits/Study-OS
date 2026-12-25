@@ -3,7 +3,7 @@ import { SectionHeading } from "./section-heading";
 const STEPS = [
   {
     title: "Take a short diagnostic",
-    body: "Try five official questions right now, without an account. A longer one in your account builds your plan.",
+    body: "Try five official questions right now, without an account. Then take a full practice test for free and see your weak topics.",
   },
   {
     title: "Follow your daily plan",
@@ -11,7 +11,7 @@ const STEPS = [
   },
   {
     title: "Rehearse the real thing",
-    body: "Take practice exams at the real length, then sit a mock interview out loud: your form, reading, writing and civics. You see which part still needs work.",
+    body: "Take practice tests at the real length, then sit a mock interview out loud: your form, reading, writing and civics. You see which part still needs work.",
   },
 ];
 
