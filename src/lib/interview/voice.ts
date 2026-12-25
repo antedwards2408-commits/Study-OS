@@ -3,6 +3,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AIError } from "@/lib/ai/groq";
+import { takeAiUse } from "@/lib/ai/limit";
 import { isSigned, officerVoice } from "@/lib/ai/voice";
 import { getPaidWindow } from "@/lib/billing/access";
 import { getLiveQuestion } from "@/lib/exam/queries";
@@ -42,7 +43,13 @@ export async function writtenLine(
   ctx: AuthedContext,
   { text, signature }: z.infer<typeof writtenLineSchema>,
 ): Promise<NextResponse> {
-  if (!isSigned(text, signature)) throw new ApiError(403, "Unknown line");
+  if (!isSigned(text, ctx.user.id, signature)) throw new ApiError(403, "Unknown line");
   await requirePaid(ctx);
+  try {
+    // Made again on every call, so it counts.
+    await takeAiUse(ctx.supabase);
+  } catch (err) {
+    throw new ApiError(429, err instanceof AIError ? err.message : "Try again later.");
+  }
   return recording(text, false);
 }

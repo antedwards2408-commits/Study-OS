@@ -1016,6 +1016,19 @@ export async function finishSession(ctx: AuthedContext, sessionId: string): Prom
   return final;
 }
 
+/** Opens a finished practice session again, for a mock interview whose civics part ended too early. */
+export async function reopenPractice(ctx: AuthedContext, sessionId: string): Promise<void> {
+  const { row, state } = await loadSession(ctx, sessionId);
+  if (row.mode !== "practice") throw new ApiError(409, "Only practice can go on");
+  if (!row.finished_at) return;
+  const { error } = await ctx.trusted
+    .from("exam_sessions")
+    .update({ finished_at: null, result: { ...state, final: undefined } })
+    .eq("id", sessionId)
+    .eq("user_id", ctx.user.id);
+  if (error) throw new Error(`reopenPractice: ${error.message}`);
+}
+
 // ============================================================================
 // Count an answer as correct
 // ============================================================================

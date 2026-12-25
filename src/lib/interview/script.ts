@@ -234,9 +234,12 @@ export const fullSpeakingPlan = (random?: () => number): SpeakingQuestion[] => [
   ...pick(WORDS, 2, random),
 ];
 
-/** Doesn't want to swear or affirm: no officer can go on then. */
+/** Doesn't want to swear or affirm, and says nothing else. "I don't understand" is not a no. */
 export const refuses = (answer: string): boolean =>
-  /^\W*(no|nope|never|i (do not|don['’]?t|will not|won['’]?t|can['’]?t|cannot))\b/i.test(answer);
+  /[a-z]/i.test(answer) &&
+  /^\W*(no|nope|never)?\W*(i (do not|don['’]?t|will not|won['’]?t|can['’]?t|cannot|refuse)( want)?( to)?( (swear|affirm|promise|take|do)( (it|that|this|the oath|an oath))?)?)?\W*(sir|ma['’]?am|officer|sorry|thank you)?\W*$/i.test(
+    answer,
+  );
 
 /**
  * The learner asks to hear it again: an officer has to repeat, and it costs nothing. Only clear

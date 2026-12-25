@@ -5,7 +5,7 @@ import { CheckCircle2, XCircle } from "lucide-react";
 import { AcceptAnswer, postAccept } from "@/components/exam/accept-answer";
 import { OfficialAnswers } from "@/components/exam/items";
 import { Button, LinkButton } from "@/components/ui/button";
-import { saveInterview } from "@/lib/actions/interview";
+import { reopenCivics, saveInterview } from "@/lib/actions/interview";
 import { line, textOf } from "@/lib/interview/lines";
 import { PHRASES, givesUp } from "@/lib/interview/script";
 import {
@@ -19,7 +19,7 @@ import {
   type InterviewPart,
   type InterviewScores,
 } from "@/lib/interview/scores";
-import { scoresOf, type InterviewState, type TurnResult } from "@/lib/interview/state";
+import { canGoOn, scoresOf, type InterviewState, type TurnResult } from "@/lib/interview/state";
 import { ChangeList } from "./progress";
 import { isMuted, officerSays } from "./voice";
 
@@ -31,8 +31,8 @@ const sentence = ({ passed, tries }: InterviewScores["reading"], done: string, w
 function summary(part: InterviewPart, s: InterviewScores): string {
   switch (part) {
     case "speaking": {
-      const { clear, asked, unchecked = 0 } = s.speaking;
-      return `${clear} of ${asked} answers understood, ${speakingNeeded(asked)} needed${unchecked > 0 ? `. ${unchecked} could not be checked today` : ""}`;
+      const { clear, asked, unchecked = 0, oath } = s.speaking;
+      return `${oath === false ? "Without the oath no officer can go on. " : ""}${clear} of ${asked} answers understood, ${speakingNeeded(asked)} needed${unchecked > 0 ? `. ${unchecked} could not be checked today` : ""}`;
     }
     case "civics":
       return `${s.civics.correct} of ${s.civics.asked} right, ${s.civics.need} needed`;
@@ -47,7 +47,7 @@ function Mark({ passed, words }: { passed: boolean; words: [yes: string, no: str
   const Icon = passed ? CheckCircle2 : XCircle;
   return (
     <span
-      className={`flex shrink-0 items-center gap-2 text-small font-medium ${passed ? "text-success" : "text-danger"}`}
+      className={`flex shrink-0 items-center gap-2 text-small font-medium whitespace-nowrap ${passed ? "text-success" : "text-danger"}`}
     >
       <Icon className="h-5 w-5" strokeWidth={1.5} aria-hidden />
       {words[passed ? 0 : 1]}
@@ -60,10 +60,13 @@ export function Scorecard({
   state,
   previous,
   onAccept,
+  onGoOn,
 }: {
   state: InterviewState;
   previous: InterviewScores | null;
   onAccept: (turn: TurnResult) => void;
+  /** Back to the civics questions. */
+  onGoOn: () => void;
 }) {
   const scores = scoresOf(state);
   const passed = passedAll(scores);
@@ -73,7 +76,9 @@ export function Scorecard({
   const { plan, sessionId, turns, said } = state;
   const closing = [...said, line(PHRASES.closing)];
   const [saved, setSaved] = useState<"saving" | "saved" | "error">("saving");
+  const [finished, setFinished] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [reopening, setReopening] = useState<"no" | "yes" | "error">("no");
   const heading = useRef<HTMLHeadingElement>(null);
   const json = JSON.stringify(scores);
 
@@ -81,8 +86,12 @@ export function Scorecard({
   useEffect(() => {
     let current = true;
     saveInterview({ id: plan.id, sessionId, test: plan.test, scores: JSON.parse(json) })
-      .catch(() => ({ ok: false }))
-      .then(({ ok }) => current && setSaved(ok ? "saved" : "error"));
+      .catch(() => ({ ok: false, finished: false }))
+      .then((result) => {
+        if (!current) return;
+        setSaved(result.ok ? "saved" : "error");
+        if (result.finished) setFinished(true);
+      });
     return () => {
       current = false;
     };
@@ -113,7 +122,7 @@ export function Scorecard({
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <LinkButton href="/interview">Done</LinkButton>
-            {sessionId && (
+            {sessionId && finished && (
               <LinkButton href={`/exam/sessions/${sessionId}/results`} variant="secondary">
                 Civics by topic
               </LinkButton>
@@ -142,6 +151,34 @@ export function Scorecard({
           )}
         </div>
 
+        {canGoOn(state) && sessionId && (
+          <section aria-labelledby="go-on" className="rounded-2xl border border-border bg-surface p-6">
+            <h2 id="go-on" className="text-title-3 text-foreground">
+              Your civics test isn’t over
+            </h2>
+            <p className="mt-1 mb-4 max-w-prose text-body text-muted">
+              With the answers you counted, the officer would have asked more questions.
+            </p>
+            <Button
+              type="button"
+              disabled={reopening === "yes"}
+              onClick={async () => {
+                setReopening("yes");
+                const { ok } = await reopenCivics(sessionId).catch(() => ({ ok: false }));
+                if (ok) onGoOn();
+                else setReopening("error");
+              }}
+            >
+              Go on with civics
+            </Button>
+            {reopening === "error" && (
+              <p role="alert" className="mt-3 text-small text-danger">
+                That didn’t work. Try again.
+              </p>
+            )}
+          </section>
+        )}
+
         {since && (
           <section aria-labelledby="since">
             <h2 id="since" className="mb-4 text-title-2 text-foreground">
@@ -161,7 +198,7 @@ export function Scorecard({
                 </h2>
                 <p className="mt-1 text-body tabular-nums text-muted">{summary(part, scores)}</p>
               </div>
-              <div className="pt-1.5">
+              <div className="shrink-0 pt-1.5">
                 <Mark passed={parts[part]} words={["Passed", "Not yet"]} />
               </div>
             </div>

@@ -6,9 +6,9 @@ import { AIError } from "./groq";
 
 /**
  * AI requests one person can make per UTC day with full access, across every AI feature.
- * A full mock interview takes about 40.
+ * A full mock interview takes about 60: its answers, and the replies that need a new recording.
  */
-export const DAILY_AI_LIMIT = 100;
+export const DAILY_AI_LIMIT = 150;
 
 /** Tutor messages a day on the free plan. */
 export const FREE_DAILY_AI_LIMIT = 3;

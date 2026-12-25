@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SessionIntro } from "@/components/exam/session-intro";
 import { LinkButton } from "@/components/ui/button";
@@ -124,8 +125,12 @@ export default async function InterviewPage() {
 
       <p className="max-w-prose text-small text-muted">
         The questions are from USCIS: the interview video, Form N-400, the vocabulary self-test and the civics lists.
-        On the real interview the officer has your file and may ask more about your case. This is practice, not USCIS and not
-        legal advice.
+        On the real interview the officer has your file and may ask more about your case. If you are 65 or older
+        and have been a permanent resident for 20 years, your civics test is shorter: practice it under{" "}
+        <Link href="/practice-exams" className="text-brand-text underline underline-offset-4">
+          Practice exams
+        </Link>
+        . This is practice, not USCIS and not legal advice.
       </p>
     </div>
   );

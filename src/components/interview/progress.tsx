@@ -1,5 +1,5 @@
 import { ArrowRight, Minus, TrendingDown, TrendingUp } from "lucide-react";
-import { PART_NAMES, changes, goodNews, passedParts, type InterviewScores, type PartChange } from "@/lib/interview/scores";
+import { PART_NAMES, changes, goodNews, passedAll, passedParts, type InterviewScores, type PartChange } from "@/lib/interview/scores";
 import { cn } from "@/lib/utils";
 
 const TREND = {
@@ -70,11 +70,12 @@ function Dots({ passed }: { passed: boolean[] }) {
 
 /** From the first interview to the newest one. */
 export function InterviewProgress({ history }: { /** Oldest first, at least two. */ history: InterviewScores[] }) {
-  const list = changes(history[0], history[history.length - 1]);
+  const newest = history[history.length - 1];
+  const list = changes(history[0], newest);
   return (
     <>
       <p className="mb-4 max-w-prose text-body text-muted">
-        {goodNews(list) ?? "No part has gone up yet."} Each dot is one of your last {history.length} interviews, the
+        {goodNews(list) ?? (passedAll(newest) ? "You passed every part again." : "No part has gone up yet.")} Each dot is one of your last {history.length} interviews, the
         newest on the right. A filled dot is a pass.
       </p>
       <ChangeList changes={list} history={history} />

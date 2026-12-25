@@ -9,7 +9,7 @@ import spanish from "../src/lib/exam/spanish.json";
 import { HOME_STATES } from "../src/lib/gov/states";
 import { parseGovernors, parseRepresentatives, parseSenators } from "../src/lib/gov/parse";
 import { SPEAKING_QUESTIONS, asksForHelp, asksToRepeat, fullSpeakingPlan, givesUp, isPlainYesNo, refuses, speakingPlan, withoutQuestion } from "../src/lib/interview/script";
-import { forStorage, progress, scoresOf, startState, step, type InterviewEvent, type InterviewPlan, type TurnResult } from "../src/lib/interview/state";
+import { canGoOn, forStorage, progress, scoresOf, startState, step, type InterviewEvent, type InterviewPlan, type TurnResult } from "../src/lib/interview/state";
 import { joinWav, speechPieces } from "../src/lib/ai/wav";
 import { knownLines, line, textOfLine } from "../src/lib/interview/lines";
 import { CIVICS_RULES, changes, goodNews, passedAll, passedParts, type InterviewPart } from "../src/lib/interview/scores";
@@ -86,7 +86,8 @@ const fullPlans = Array.from({ length: 1500 }, () => fullSpeakingPlan());
 check("full: greeting, oath, name, then 12 more", fullPlans.every((p) => p.length === 15 && p[0].id === "greeting" && p[1].id === "oath" && !!p[1].intro && p[2].id === "name" && new Set(p).size === 15));
 for (const [name, list, size] of [["short", plans, SPEAKING_QUESTIONS.length - 2], ["full", fullPlans, SPEAKING_QUESTIONS.length]] as const)
   check(`every question comes up: ${name}`, new Set(list.flat().map((q) => q.id)).size === size, `${new Set(list.flat().map((q) => q.id)).size}/${size}`);
-check("refuses the oath", ["No", "no, I don't", "I do not", "I can’t"].every(refuses) && !["I do", "Yes", "I swear", "I affirm"].some(refuses));
+check("refuses the oath", ["No", "no, I don't", "I do not", "I can’t"].every(refuses) && !["I do", "Yes", "I swear", "I affirm", "I don't understand", "I don’t know what affirm means", "I can't hear you", "No problem, I do", "..."].some(refuses));
+check("refuses in more words", ["No, sorry.", "I do not want to swear", "I won’t take the oath", "No, officer"].every(refuses));
 for (const t of ["Can you repeat that?", "Could you say that again please", "Sorry?", "one more time", "more slowly please"]) check(`asks to repeat: "${t}"`, asksToRepeat(t));
 for (const t of ["I don't understand", "What does affirm mean?", "what is that", "I do not understand the question"]) check(`asks for help: "${t}"`, asksForHelp(t));
 for (const t of ["I work in a hospital", "No, never", "I am married", "Yes, I do", "My name is Ana", "I was born in Honduras"]) check(`just an answer: "${t}"`, !asksToRepeat(t) && !asksForHelp(t));
@@ -155,6 +156,18 @@ const before = scoresOf(run([...toCivics.slice(0, 3), turn("reading", false), tu
 const after = scoresOf(run([...toCivics, ...answers("11111")]));
 check("progress in words", goodNews(changes(before, after)) === "Your civics went from 2 of 5 to 5 of 5.", goodNews(changes(before, after)) ?? "");
 check("progress in every part", changes(before, after).map((c) => c.trend).join() === "same,up,same,up" && changes(after, before)[3].trend === "down" && goodNews(changes(after, before)) === null);
+
+const tooEarly = { ...run(answers("111110" + "00000000"), fullCivics), sessionId: "s" };
+const wrongOne = tooEarly.turns.find((t) => t.part === "civics" && !t.passed)!;
+const counted = step(tooEarly, { type: "accept", turn: wrongOne });
+const resumed = step(counted, { type: "resume" });
+check("goes on when a counted answer means it stopped too early", !canGoOn(tooEarly) && step(tooEarly, { type: "resume" }) === tooEarly && canGoOn(counted) && resumed.phase === "civics" && resumed.index === 14);
+check("then the next answer ends or continues it", step(resumed, turn("civics", false)).phase === "done" && step(resumed, turn("civics", true)).index === 15);
+check("the short one never goes on", !canGoOn({ ...end, sessionId: "s" }) && !canGoOn({ ...step(end, { type: "accept", turn: end.turns.find((t) => !t.passed)! }), sessionId: "s" }));
+const sworn = (ok: boolean) => scoresOf(run([turn("speaking", true), turn("speaking", ok), turn("speaking", true)], startState({ ...fullPlan, speaking: ["greeting", "oath", "name"] })));
+check("no oath, no pass", passedParts(sworn(true)).speaking && !passedParts(sworn(false)).speaking && sworn(false).speaking.clear === 2 && sworn(false).speaking.oath === false);
+const shortBest = scoresOf(run([...toCivics, ...answers("11111")]));
+check("5 of 5, then 12 of 14, is not lower", changes(shortBest, { ...fullEnd, civics: { correct: 12, asked: 14, need: 12 } })[3].trend === "same");
 
 console.log("\n== The officer's voice ==");
 const lines = knownLines();

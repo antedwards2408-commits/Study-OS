@@ -234,7 +234,7 @@ function Interview({
 }) {
   const [state, dispatch] = useReducer(step, initial);
   const typing = useState(false);
-  const { plan, phase, index, said, heard, repeated, sessionId } = state;
+  const { plan, phase, index, said, heard, repeated } = state;
 
   useEffect(() => {
     try {
@@ -244,12 +244,6 @@ function Interview({
       // Private mode: the interview just can't survive a reload.
     }
   }, [state, phase, storageKey]);
-
-  // The civics answers become a normal finished practice session.
-  useEffect(() => {
-    if (!sessionId || phase !== "done") return;
-    fetch(`/api/exam/sessions/${sessionId}/finish`, { method: "POST" }).catch(() => undefined);
-  }, [sessionId, phase]);
 
   useEffect(() => dismissOfficer, []);
   // Fetched while the learner answers, so that the officer goes on without a pause.
@@ -264,7 +258,12 @@ function Interview({
 
   if (phase === "done")
     return (
-      <Scorecard state={state} previous={previous} onAccept={(turn) => dispatch({ type: "accept", turn })} />
+      <Scorecard
+        state={state}
+        previous={previous}
+        onAccept={(turn) => dispatch({ type: "accept", turn })}
+        onGoOn={() => dispatch({ type: "resume" })}
+      />
     );
 
   const question = phase === "speaking" ? speakingQuestion(plan.speaking[index]) : undefined;

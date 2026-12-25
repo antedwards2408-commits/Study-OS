@@ -8,7 +8,13 @@ export const interviewScoresSchema = z.object({
   /** The long interview, as long as the real one. */
   full: z.boolean().optional(),
   /** Questions about the learner, the form and its words that were answered clearly. */
-  speaking: z.object({ clear: count, asked: count, unchecked: count.optional() }),
+  speaking: z.object({
+    clear: count,
+    asked: count,
+    unchecked: count.optional(),
+    /** Full interview: swore or affirmed. Without it no officer goes on. */
+    oath: z.boolean().optional(),
+  }),
   civics: z.object({ correct: count, asked: count, need: count }),
   reading: z.object({ passed: z.boolean(), tries: count }),
   writing: z.object({ passed: z.boolean(), tries: count }),
@@ -34,7 +40,7 @@ export const speakingNeeded = (asked: number): number => Math.ceil((asked * 2) /
 
 export function passedParts(s: InterviewScores): Record<InterviewPart, boolean> {
   return {
-    speaking: s.speaking.asked > 0 && s.speaking.clear >= speakingNeeded(s.speaking.asked),
+    speaking: s.speaking.oath !== false && s.speaking.asked > 0 && s.speaking.clear >= speakingNeeded(s.speaking.asked),
     civics: s.civics.correct >= s.civics.need,
     reading: s.reading.passed,
     writing: s.writing.passed,
@@ -82,7 +88,10 @@ export function goodNews(list: readonly PartChange[]): string | null {
 /** What changed in each part between two interviews. */
 export const changes = (from: InterviewScores, to: InterviewScores): PartChange[] =>
   PARTS.map((part) => {
-    const difference = share(part, to) - share(part, from);
+    // Civics stops as soon as it is passed: 5 of 5, then 12 of 14, is not worse.
+    const bothPassed = passedParts(from)[part] && passedParts(to)[part];
+    const otherLength = part === "civics" && from.civics.asked !== to.civics.asked;
+    const difference = bothPassed && otherLength ? 0 : share(part, to) - share(part, from);
     return {
       part,
       from: partResult(part, from),

@@ -40,15 +40,19 @@ export const useMuted = () => useSyncExternalStore(subscribe, isMuted, () => fal
 
 // ---- Recordings ----
 
-/** Longest wait for a recording before the device speaks. */
+/** Longest wait for a recording before the device speaks. It may still arrive for the next time. */
 export const LOAD_MS = 6000;
-/** After a failure the device speaks for a while, without asking again. */
+/** After a long wait the next ones are short, for a while. */
+const SHORT_MS = 1000;
+let slowUntil = 0;
+const DOWNLOAD_MS = 25_000;
+/** When the server has no voice, the device speaks for a while, without asking again. */
 const REST_MS = 60_000;
 let restUntil = 0;
 const clips = new Map<string, Promise<string>>();
 
 async function download({ text, id, signature }: Line): Promise<string> {
-  const signal = AbortSignal.timeout(LOAD_MS);
+  const signal = AbortSignal.timeout(DOWNLOAD_MS);
   const res = await (id
     ? fetch(`/api/interview/voice/${id}`, { signal })
     : fetch("/api/interview/voice", {
@@ -57,7 +61,10 @@ async function download({ text, id, signature }: Line): Promise<string> {
         body: JSON.stringify({ text, signature }),
         signal,
       }));
-  if (!res.ok) throw new Error(`voice ${res.status}`);
+  if (!res.ok) {
+    restUntil = Date.now() + REST_MS;
+    throw new Error(`voice ${res.status}`);
+  }
   return URL.createObjectURL(await res.blob());
 }
 
@@ -68,11 +75,23 @@ function clip(l: Line): Promise<string> {
   if (Date.now() < restUntil || !(l.id || l.signature)) return Promise.reject(new Error("no recording"));
   const loading = download(l);
   clips.set(key, loading);
-  loading.catch(() => {
-    clips.delete(key);
-    restUntil = Date.now() + REST_MS;
-  });
+  loading.catch(() => clips.delete(key));
   return loading;
+}
+
+/** The recording, or an error when it takes too long now. */
+function soon(recording: Promise<string>): Promise<string> {
+  let timer: ReturnType<typeof setTimeout>;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => {
+        slowUntil = Date.now() + REST_MS;
+        reject(new Error("too slow"));
+      },
+      Date.now() < slowUntil ? SHORT_MS : LOAD_MS,
+    );
+  });
+  return Promise.race([recording, late]).finally(() => clearTimeout(timer));
 }
 
 /** Fetches what the officer will probably say next. */
@@ -147,7 +166,7 @@ export function officerSays(
   void (async () => {
     for (const [i, recording] of recordings.entries()) {
       try {
-        const url = await recording;
+        const url = await soon(recording);
         if (current !== mine) return;
         await play(url, speed, onStart);
       } catch {

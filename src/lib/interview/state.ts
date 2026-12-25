@@ -1,5 +1,6 @@
 import { testByVersion, type CivicsVersion } from "@/lib/exam/civics";
 import type { Line } from "./lines";
+import { OATH } from "./script";
 import { CIVICS_RULES, PARTS, type InterviewPart, type InterviewScores } from "./scores";
 
 // Where a mock interview is. Pure. See `forStorage` for what may stay in the browser tab.
@@ -72,7 +73,9 @@ export type InterviewEvent =
   /** There is no civics question left to ask. */
   | { type: "civics-over" }
   /** The learner counts one of their own answers. */
-  | { type: "accept"; turn: TurnResult };
+  | { type: "accept"; turn: TurnResult }
+  /** That answer means the civics test stopped too early. */
+  | { type: "resume" };
 
 const civicsRules = (plan: InterviewPlan): { asked: number; need: number } =>
   plan.full ? testByVersion(plan.test) : CIVICS_RULES;
@@ -101,6 +104,10 @@ function isOver(plan: InterviewPlan, part: InterviewPart, turns: TurnResult[]): 
   return right >= need || answers.length - right > asked - need;
 }
 
+/** The full test stopped at too many wrong answers, and the learner has counted some of those since. */
+export const canGoOn = (s: InterviewState): boolean =>
+  s.phase === "done" && s.sessionId !== null && !isOver(s.plan, "civics", s.turns);
+
 const nextPart = (s: InterviewState): InterviewState => ({
   ...s,
   phase: s.phase === "done" ? "done" : (PARTS[PARTS.indexOf(s.phase) + 1] ?? "done"),
@@ -114,6 +121,10 @@ export function step(s: InterviewState, e: InterviewEvent): InterviewState {
       ...s,
       turns: s.turns.map((t) => (t === e.turn ? { ...t, passed: true, feedback: "You counted this one." } : t)),
     };
+  if (e.type === "resume")
+    return canGoOn(s)
+      ? { ...s, phase: "civics", index: s.turns.filter((t) => t.part === "civics").length, repeated: 0, said: [], heard: "" }
+      : s;
   if (e.type === "session") return { ...s, sessionId: e.sessionId };
   if (s.phase === "done") return s;
   switch (e.type) {
@@ -143,11 +154,13 @@ export function scoresOf(s: InterviewState): InterviewScores {
   const of = (part: InterviewPart) => s.turns.filter((t) => t.part === part);
   const right = (part: InterviewPart) => of(part).filter((t) => t.passed).length;
   const rules = civicsRules(s.plan);
+  const oath = s.plan.speaking.indexOf(OATH);
   return {
     ...(s.plan.full && { full: true }),
     speaking: {
       clear: right("speaking"),
       asked: s.plan.speaking.length,
+      ...(oath >= 0 && { oath: of("speaking")[oath]?.passed ?? false }),
       unchecked: of("speaking").filter((t) => t.unchecked && t.passed).length,
     },
     reading: { passed: right("reading") > 0, tries: of("reading").length },
