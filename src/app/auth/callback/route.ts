@@ -1,4 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { saveLearnerSettings } from "@/lib/actions/learner";
+import { getLang } from "@/lib/i18n/server";
 import { safeNext } from "@/lib/safe-next";
 import { createClient } from "@/lib/supabase/server";
 
@@ -15,7 +17,10 @@ export async function GET(request: NextRequest) {
   if (code) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(new URL(next, request.nextUrl.origin));
+    if (!error) {
+      if ((await getLang()) === "es") await saveLearnerSettings({ language: "es" });
+      return NextResponse.redirect(new URL(next, request.nextUrl.origin));
+    }
     console.error(`[auth/callback] ${error.message}`);
   }
 

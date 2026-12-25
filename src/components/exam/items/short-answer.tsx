@@ -9,11 +9,13 @@ import { isBlank } from "@/lib/exam/short-answer";
 import { cn } from "@/lib/utils";
 import { ItemStem, RevealPanel, scoreRevealed } from "./item-shell";
 import type { ShortAnswerItemProps } from "./types";
+import { useT } from "@/components/i18n/lang-provider";
 
 const COUNT_WORDS = ["", "", "two", "three", "four", "five"];
 
 /** An open question from the civics test: say or type the answer, no choices to pick from. */
 export function ShortAnswerItem({ question, value, onChange, disabled, reveal }: ShortAnswerItemProps) {
+  const t = useT();
   const uid = useId();
   const stemId = `${uid}-stem`;
   const canDictate = useCanDictate();
@@ -31,7 +33,7 @@ export function ShortAnswerItem({ question, value, onChange, disabled, reveal }:
         <ItemStem
           id={stemId}
           stem={question.stem}
-          instruction={need > 1 ? `Give ${COUNT_WORDS[need]} different answers.` : undefined}
+          instruction={need > 1 ? t("Give {count} different answers.", { count: t(COUNT_WORDS[need]) }) : undefined}
         />
         <div className="flex flex-wrap gap-x-6">
           <HearButton text={question.stem} />
@@ -41,7 +43,7 @@ export function ShortAnswerItem({ question, value, onChange, disabled, reveal }:
 
       <div role="group" aria-labelledby={stemId} className="flex flex-col gap-3">
         {answers.map((answer, i) => {
-          const label = need > 1 ? `Answer ${i + 1}` : "Your answer";
+          const label = need > 1 ? t("Answer {n}", { n: i + 1 }) : t("Your answer");
           return (
             <div key={i}>
               <label htmlFor={`${uid}-${i}`} className="mb-2 block text-small font-medium text-foreground">
@@ -70,10 +72,11 @@ export function ShortAnswerItem({ question, value, onChange, disabled, reveal }:
         })}
         {!locked && (
           <p role="status" className="text-small text-muted">
-            {micError ??
-              (canDictate
-                ? "Type it, or tap the microphone and say it. Your browser may send the recording to its speech service."
-                : "Spelling doesn't have to be perfect.")}
+            {micError !== null
+              ? t(micError)
+              : canDictate
+                ? t("Type it, or tap the microphone and say it. Your browser may send the recording to its speech service.")
+                : t("Spelling doesn't have to be perfect.")}
           </p>
         )}
       </div>
@@ -86,6 +89,7 @@ export function ShortAnswerItem({ question, value, onChange, disabled, reveal }:
 function Result({ question, reveal, value }: Pick<ShortAnswerItemProps, "question" | "value"> & {
   reveal: NonNullable<ShortAnswerItemProps["reveal"]>;
 }) {
+  const t = useT();
   const response = value ?? { type: "short_answer" as const, answers: [] };
   const blank = isBlank(response.answers);
   const score = reveal.accepted ? { correct: true, partialScore: 1 } : scoreRevealed(question, reveal, response);
@@ -95,17 +99,15 @@ function Result({ question, reveal, value }: Pick<ShortAnswerItemProps, "questio
   return (
     <RevealPanel
       score={score}
-      title={
-        score.correct
+      title={score.correct
           ? undefined
           : selfCheck && !blank
-            ? "Check this one yourself"
+            ? t("Check this one yourself")
             : blank
-              ? "Not answered"
+              ? t("Not answered")
               : score.partialScore > 0
                 ? undefined
-                : "No match with the official answers"
-      }
+                : t("No match with the official answers")}
       neutral={selfCheck && !blank && !score.correct}
       rationale={reveal.rationale}
     >
@@ -120,24 +122,25 @@ function Result({ question, reveal, value }: Pick<ShortAnswerItemProps, "questio
 
 /** The answers on the official list, with the note USCIS adds to some of them. */
 export function OfficialAnswers({ accepted, note, need }: { accepted: string[]; note?: string; need: number }) {
+  const t = useT();
   return (
     <div>
       <h2 className="text-small font-medium text-muted">
         {accepted.length > need
-          ? `Official answers, any ${need === 1 ? "one" : COUNT_WORDS[need]} of these`
+          ? t("Official answers, any {word} of these", { word: need === 1 ? t("one") : t(COUNT_WORDS[need]) })
           : accepted.length > 1
-            ? "Official answers"
-            : "Official answer"}
+            ? t("Official answers")
+            : t("Official answer")}
       </h2>
       {accepted.length > 0 && (
-        <ul className={cn("mt-1 max-w-[68ch] text-reading text-foreground", accepted.length > 1 && "list-disc pl-5")}>
+        <ul lang="en" className={cn("mt-1 max-w-[68ch] text-reading text-foreground", accepted.length > 1 && "list-disc pl-5")}>
           {accepted.map((a) => (
             <li key={a}>{a}</li>
           ))}
         </ul>
       )}
       {note && (
-        <p className={cn("mt-1 max-w-[68ch]", accepted.length > 0 ? "text-small text-muted" : "text-reading text-foreground")}>
+        <p lang="en" className={cn("mt-1 max-w-[68ch]", accepted.length > 0 ? "text-small text-muted" : "text-reading text-foreground")}>
           {note}
         </p>
       )}

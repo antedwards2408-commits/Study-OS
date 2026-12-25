@@ -19,6 +19,7 @@ import {
   type AuthedContext,
   type PracticeExamState,
 } from "./session-service";
+import { getT } from "@/lib/i18n/server";
 
 // Practice tests, called exams in the code: fixed, numbered sets of official questions with the real test's length and
 // pass mark. The learner moves freely between questions, marks some for review and submits
@@ -90,8 +91,11 @@ export type OpenPracticeExam = {
   questions: DeliverableQuestion[];
 } & Draft;
 
-export const examTitle = (format: ExamFormat, number: number): string =>
-  format === "senior" ? `65/20 practice test ${number}` : `Practice test ${number}`;
+/** What `t` takes: the text and its number. */
+export const examTitle = (format: ExamFormat, number: number): [text: string, values: { number: number }] => [
+  format === "senior" ? "65/20 practice test {number}" : "Practice test {number}",
+  { number },
+];
 
 async function loadOpenExam(ctx: AuthedContext, sessionId: string) {
   const { row, state } = await loadSession(ctx, sessionId);
@@ -126,7 +130,7 @@ export async function getOpenPracticeExam(
     sessionId,
     format: exam.format,
     number: exam.number,
-    title: examTitle(exam.format, exam.number),
+    title: (await getT())(...examTitle(exam.format, exam.number)),
     need: rulesFor(test, exam.format).need,
     questions: planned.flatMap((id) => {
       const q = questions.get(id);

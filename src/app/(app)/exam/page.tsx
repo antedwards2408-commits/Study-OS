@@ -16,6 +16,7 @@ import { OnboardingForm } from "@/components/exam/home/onboarding-form";
 import { PlanSettings } from "@/components/exam/home/plan-settings";
 import { ContinueSessionCard } from "@/components/exam/home/continue-session-card";
 import { TimeZoneSync } from "@/components/exam/home/time-zone-sync";
+import { getT } from "@/lib/i18n/server";
 
 const DEFAULT_MINUTES_PER_DAY = 20;
 /** Keeps the "not in" list valid when it would be empty. */
@@ -24,6 +25,7 @@ const NO_ID = "00000000-0000-0000-0000-000000000000";
 // Study home for the civics test. Dynamic, per-user Server Component: every number
 // here is read fresh on each request (RLS scopes every query to the user).
 export default async function ExamHomePage() {
+  const t = await getT();
   const supabase = await createClient();
   const user = await requireFullAccess();
 
@@ -34,10 +36,9 @@ export default async function ExamHomePage() {
   if (!profile || !test || (profile.exam_date === null && profile.minutes_per_day === null)) {
     return (
       <div className="max-w-xl">
-        <h1 className="text-title-1 text-foreground">Let&apos;s set up your plan</h1>
+        <h1 className="text-title-1 text-foreground">{t("Let's set up your plan")}</h1>
         <p className="mt-2 mb-8 text-body text-muted">
-          Three quick questions. We use them to pick the right test, pace a daily plan to your
-          interview and track how ready you are.
+          {t("Three quick questions. We use them to pick the right test, pace a daily plan to your interview and track how ready you are.")}
         </p>
         <Card>
           <OnboardingForm defaults={test ? { examDate: null, minutesPerDay: null, version: test.version } : undefined} />
@@ -151,9 +152,9 @@ export default async function ExamHomePage() {
         <CategoryMastery rows={masteryViews} passingAbility={passingAbility(test)} />
         <section aria-labelledby="test-yourself-title">
           <h2 id="test-yourself-title" className="text-title-2 text-foreground">
-            Test yourself
+            {t("Test yourself")}
           </h2>
-          <p className="mt-1 text-body text-muted">Longer checks of where you stand.</p>
+          <p className="mt-1 text-body text-muted">{t("Longer checks of where you stand.")}</p>
           <ul className="mt-4 border-b border-border">
             {checks.map((check) => (
               <li key={check.href} className="border-t border-border">
@@ -161,10 +162,10 @@ export default async function ExamHomePage() {
                   href={check.href}
                   className="press group flex min-h-14 items-center justify-between gap-4 py-3 text-body text-foreground hover:text-brand-text"
                 >
-                  {check.label}
+                  {t(check.label)}
                   <span className="flex items-center gap-2 text-muted">
                     {check.count > 0 && (
-                      <span className="font-mono text-small tabular-nums">{check.count} due</span>
+                      <span className="font-mono text-small tabular-nums">{t("{count} due", { count: check.count })}</span>
                     )}
                     <ChevronRight className="nudge h-5 w-5" strokeWidth={1.5} aria-hidden />
                   </span>

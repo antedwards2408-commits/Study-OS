@@ -1,6 +1,7 @@
 import { DomainBreakdown, type TopicScore } from "@/components/exam/practice/domain-breakdown";
 import { CIVICS_2025 } from "@/lib/exam/civics";
 import { SectionHeading } from "./section-heading";
+import { getT } from "@/lib/i18n/server";
 
 /** Sample result: 13 of 20, spread over the topics as in a real practice test. */
 const SAMPLE: Record<string, [correct: number, total: number]> = {
@@ -33,7 +34,8 @@ const POINTS = [
   },
 ];
 
-export function PracticeExams() {
+export async function PracticeExams() {
+  const t = await getT();
   return (
     <section
       id="practice-tests"
@@ -44,25 +46,25 @@ export function PracticeExams() {
         <div>
           <SectionHeading
             id="practice-tests-title"
-            title="Practice tests that show where you lose points"
-            description="Each result is broken down by section and topic, so you know what to study next. The first test is free."
+            title={t("Practice tests that show where you lose points")}
+            description={t("Each result is broken down by section and topic, so you know what to study next. The first test is free.")}
           />
           <dl className="mt-12 border-b border-border">
             {POINTS.map((point) => (
               <div key={point.title} data-reveal="rule" className="border-t border-border py-6">
-                <dt className="text-title-3 text-foreground">{point.title}</dt>
-                <dd className="mt-2 max-w-prose text-body text-muted">{point.body}</dd>
+                <dt className="text-title-3 text-foreground">{t(point.title)}</dt>
+                <dd className="mt-2 max-w-prose text-body text-muted">{t(point.body)}</dd>
               </div>
             ))}
           </dl>
         </div>
         <figure>
           <div inert data-reveal="object" className="rounded-2xl border border-border bg-surface p-4 select-none sm:p-8">
-            <p className="text-small text-muted">Practice test 1</p>
-            <p className="mt-1 mb-6 text-title-2 text-foreground">13 of 20, passed</p>
+            <p className="text-small text-muted">{t("Practice test 1")}</p>
+            <p className="mt-1 mb-6 text-title-2 text-foreground">{t("13 of 20, passed")}</p>
             <DomainBreakdown test={CIVICS_2025} scores={SCORES} practice={false} />
           </div>
-          <figcaption className="mt-4 text-small text-muted">A result as you will see it. Sample data.</figcaption>
+          <figcaption className="mt-4 text-small text-muted">{t("A result as you will see it. Sample data.")}</figcaption>
         </figure>
       </div>
     </section>

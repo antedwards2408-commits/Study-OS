@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { ExamFormat } from "@/lib/exam/exam-sets";
+import { useT } from "@/components/i18n/lang-provider";
 
 /** Opens a practice test, or the learner's unfinished copy of it. */
 export function StartExamButton({
@@ -23,6 +24,7 @@ export function StartExamButton({
   variant?: "primary" | "secondary";
   size?: "sm" | "md";
 }) {
+  const t = useT();
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +63,7 @@ export function StartExamButton({
       </Button>
       {error && (
         <p role="alert" className="max-w-56 text-right text-small text-danger">
-          {error}
+          {t(error)}
         </p>
       )}
     </div>

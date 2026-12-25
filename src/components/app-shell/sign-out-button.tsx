@@ -4,8 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/i18n/lang-provider";
 
 export function SignOutButton({ className }: { className?: string }) {
+  const t = useT();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
@@ -27,7 +29,7 @@ export function SignOutButton({ className }: { className?: string }) {
         className,
       )}
     >
-      {loading ? "Signing out..." : "Sign out"}
+      {loading ? t("Signing out...") : t("Sign out")}
     </button>
   );
 }

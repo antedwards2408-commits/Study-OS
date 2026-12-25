@@ -1,5 +1,9 @@
+"use client";
+
 import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
+import { useT } from "@/components/i18n/lang-provider";
+import { LanguageButton } from "@/components/i18n/language-button";
 
 /** Page for signing in or up: brand bar, one narrow column, nothing else to click. */
 export function AuthShell({
@@ -39,15 +43,17 @@ export function AuthLink({ href, children }: { href: string; children: ReactNode
 
 /** The StudyOS name alone, for pages where site navigation would distract. */
 export function BrandBar() {
+  const t = useT();
   return (
-    <header className="page flex h-14 items-center">
+    <header className="page flex h-14 items-center justify-between gap-4">
       <Link
         href="/"
-        aria-label="StudyOS home"
+        aria-label={t("StudyOS home")}
         className="flex min-h-11 items-center text-title-3 text-foreground"
       >
-        StudyOS
+        {t("StudyOS")}
       </Link>
+      <LanguageButton />
     </header>
   );
 }

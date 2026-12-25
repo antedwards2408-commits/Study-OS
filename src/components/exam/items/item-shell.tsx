@@ -6,6 +6,7 @@ import { scoreResponse } from "@/lib/exam/scoring";
 import { cn } from "@/lib/utils";
 import type { DeliverableQuestion, Question, QuestionResponse, ScoreResult } from "@/types/exam";
 import type { ItemReveal } from "./types";
+import { useT } from "@/components/i18n/lang-provider";
 
 // Shared building blocks for the exam item components (mcq, sata, matrix, highlight).
 
@@ -49,11 +50,12 @@ export function markLabel(state: MarkState): string | null {
 
 /** Small trailing icon + visible caption for a revealed choice. */
 export function MarkBadge({ state, className }: { state: MarkState; className?: string }) {
+  const t = useT();
   if (state === "correct") {
     return (
       <span className={cn("inline-flex shrink-0 items-center gap-1 text-caption text-success", className)}>
         <Check className="size-4" aria-hidden />
-        <span aria-hidden>Correct</span>
+        <span aria-hidden>{t("Correct")}</span>
       </span>
     );
   }
@@ -61,7 +63,7 @@ export function MarkBadge({ state, className }: { state: MarkState; className?: 
     return (
       <span className={cn("inline-flex shrink-0 items-center gap-1 text-caption text-danger", className)}>
         <X className="size-4" aria-hidden />
-        <span aria-hidden>Incorrect</span>
+        <span aria-hidden>{t("Incorrect")}</span>
       </span>
     );
   }
@@ -69,7 +71,7 @@ export function MarkBadge({ state, className }: { state: MarkState; className?: 
     return (
       <span className={cn("inline-flex shrink-0 items-center gap-1 text-caption text-success", className)}>
         <Check className="size-4" aria-hidden />
-        <span aria-hidden>Missed</span>
+        <span aria-hidden>{t("Missed")}</span>
       </span>
     );
   }
@@ -88,7 +90,7 @@ export function ItemStem({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <p id={id} className="max-w-[68ch] whitespace-pre-line text-reading text-foreground">
+      <p id={id} lang="en" className="max-w-[68ch] whitespace-pre-line text-reading text-foreground">
         {stem}
       </p>
       {instruction && <p className="text-small text-muted">{instruction}</p>}
@@ -114,14 +116,14 @@ export function verdictOf(score: ScoreResult): { tone: VerdictTone; title: strin
   if (score.partialScore > 0) {
     return {
       tone: "warning",
-      title: `Partly correct, ${Math.round(score.partialScore * 100)}% credit`,
+      title: "Partly correct",
     };
   }
   return { tone: "danger", title: "Incorrect" };
 }
 
 /**
- * The verdict line on its own (icon + "Correct" / "Partly correct, N% credit" /
+ * The verdict line on its own (icon + "Correct" / "Partly correct" /
  * "Incorrect"), for reuse outside RevealPanel, e.g. in result lists or case-study summaries.
  */
 export function ScoreVerdict({
@@ -136,6 +138,7 @@ export function ScoreVerdict({
   title?: string;
   className?: string;
 }) {
+  const t = useT();
   const { tone, title } = verdictOf(score);
   const Icon = tone === "success" ? CircleCheck : tone === "warning" ? CircleAlert : CircleX;
   return (
@@ -150,7 +153,7 @@ export function ScoreVerdict({
       )}
     >
       <Icon className="size-5 shrink-0" aria-hidden />
-      {titleOverride ?? title}
+      {titleOverride ?? t(title)}
     </p>
   );
 }
@@ -182,6 +185,7 @@ export function RevealPanel({
   /** Shown between the verdict and the explanation. */
   children?: ReactNode;
 }) {
+  const t = useT();
   const ref = useRef<HTMLElement>(null);
   const titleId = useId();
   const tone = neutral ? null : verdictOf(score).tone;
@@ -213,8 +217,8 @@ export function RevealPanel({
       {children}
       {rationale && (
         <div>
-          <h2 className="text-small font-medium text-muted">Explanation</h2>
-          <p className="mt-1 max-w-[68ch] whitespace-pre-line text-reading text-foreground">
+          <h2 className="text-small font-medium text-muted">{t("Explanation")}</h2>
+          <p lang="en" className="mt-1 max-w-[68ch] whitespace-pre-line text-reading text-foreground">
             {rationale}
           </p>
         </div>

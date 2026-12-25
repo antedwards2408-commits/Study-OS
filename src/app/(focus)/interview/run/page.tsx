@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { EnglishOnly } from "@/components/exam/help-language";
 import { InterviewRunner } from "@/components/interview/interview-runner";
 import { requireFullAccess } from "@/lib/billing/gate";
@@ -8,8 +7,9 @@ import { fullSpeakingPlan, pick, speakingPlan } from "@/lib/interview/script";
 import { interviewScoresSchema } from "@/lib/interview/scores";
 import type { InterviewPlan } from "@/lib/interview/state";
 import { createClient } from "@/lib/supabase/server";
+import { pageMeta } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Mock interview - StudyOS" };
+export const generateMetadata = pageMeta("Mock interview");
 
 export default async function RunInterviewPage() {
   const user = await requireFullAccess();

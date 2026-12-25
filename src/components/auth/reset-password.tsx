@@ -8,6 +8,7 @@ import { Button, LinkButton } from "@/components/ui/button";
 import { DEFAULT_AFTER_AUTH } from "@/lib/safe-next";
 import { createClient } from "@/lib/supabase/client";
 import { createResetClient, parseResetLink, type ResetLink } from "@/lib/supabase/password-reset";
+import { useT } from "@/components/i18n/lang-provider";
 
 function subscribeToHash(onChange: () => void) {
   window.addEventListener("hashchange", onChange);
@@ -38,6 +39,7 @@ function Focused({ children }: { children: ReactNode }) {
 
 /** Where the emailed link lands: choose a new password, or ask for another link. */
 export function ResetPassword() {
+  const t = useT();
   // The part after # never reaches the server, so it's unknown until the page is running.
   const hash = useSyncExternalStore(subscribeToHash, readHash, () => null);
   const [expired, setExpired] = useState<string | null>(null);
@@ -51,9 +53,9 @@ export function ResetPassword() {
   if (hash === null) {
     return (
       <AuthShell
-        title="Choose a new password"
-        description="Checking your link…"
-        footer={<AuthLink href="/sign-in">Back to sign in</AuthLink>}
+        title={t("Choose a new password")}
+        description={t("Checking your link…")}
+        footer={<AuthLink href="/sign-in">{t("Back to sign in")}</AuthLink>}
       />
     );
   }
@@ -62,12 +64,12 @@ export function ResetPassword() {
     return (
       <Focused>
         <AuthShell
-          title="Password saved"
-          description="Sign in with your new password."
-          footer={<AuthLink href="/">Back to the home page</AuthLink>}
+          title={t("Password saved")}
+          description={t("Sign in with your new password.")}
+          footer={<AuthLink href="/">{t("Back to the home page")}</AuthLink>}
         >
           <LinkButton href="/sign-in" className="w-full">
-            Sign in
+            {t("Sign in")}
           </LinkButton>
         </AuthShell>
       </Focused>
@@ -79,12 +81,12 @@ export function ResetPassword() {
     return (
       <Focused>
         <AuthShell
-          title="This link doesn't work"
-          description="Reset links work once and for a short time. Ask for a new one and use the newest email."
-          footer={<AuthLink href="/sign-in">Back to sign in</AuthLink>}
+          title={t("This link doesn't work")}
+          description={t("Reset links work once and for a short time. Ask for a new one and use the newest email.")}
+          footer={<AuthLink href="/sign-in">{t("Back to sign in")}</AuthLink>}
         >
           <LinkButton href="/forgot-password" className="w-full">
-            Get a new link
+            {t("Get a new link")}
           </LinkButton>
         </AuthShell>
       </Focused>
@@ -104,6 +106,7 @@ function NewPasswordForm({
   /** The password was changed, but this browser couldn't be signed in with it. */
   onSaved: () => void;
 }) {
+  const t = useT();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -165,36 +168,36 @@ function NewPasswordForm({
 
   return (
     <AuthShell
-      title="Choose a new password"
-      description={link.email ? `For ${link.email}. You'll be signed out on other devices.` : "You'll be signed out on other devices."}
-      footer={<AuthLink href="/sign-in">Back to sign in</AuthLink>}
+      title={t("Choose a new password")}
+      description={link.email ? t("For {email}. You'll be signed out on other devices.", { email: link.email }) : t("You'll be signed out on other devices.")}
+      footer={<AuthLink href="/sign-in">{t("Back to sign in")}</AuthLink>}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        {error && <FormError>{error}</FormError>}
+        {error && <FormError>{t(error)}</FormError>}
         {/* Lets password managers save the new password under the right account. */}
         <input type="text" name="username" autoComplete="username" value={link.email ?? ""} readOnly hidden />
         <FormField
-          label="New password"
+          label={t("New password")}
           id="password"
           type="password"
           autoComplete="new-password"
-          hint="At least 6 characters."
+          hint={t("At least 6 characters.")}
           minLength={6}
           onChange={() => setMismatch(false)}
           required
         />
         <FormField
           ref={confirmRef}
-          label="Confirm password"
+          label={t("Confirm password")}
           id="confirm_password"
           type="password"
           autoComplete="new-password"
-          error={mismatch ? "The passwords don't match." : null}
+          error={mismatch ? t("The passwords don't match.") : null}
           onChange={() => setMismatch(false)}
           required
         />
         <Button type="submit" aria-disabled={loading} aria-busy={loading} className="mt-2 w-full">
-          {loading ? "Saving…" : "Save password"}
+          {loading ? t("Saving…") : t("Save password")}
         </Button>
       </form>
     </AuthShell>

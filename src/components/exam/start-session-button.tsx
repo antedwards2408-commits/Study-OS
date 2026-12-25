@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { BankFilter } from "@/types/exam";
+import { useT } from "@/components/i18n/lang-provider";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md";
@@ -42,6 +43,7 @@ export function StartSessionButton({
   size?: Size;
   className?: string;
 }) {
+  const t = useT();
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,7 +74,7 @@ export function StartSessionButton({
         return;
       }
       if (!res.ok || !data?.sessionId) {
-        throw new Error(data?.error || `Could not start the session (${res.status}).`);
+        throw new Error(data?.error || "Could not start the session.");
       }
       router.push(`/exam/session/${data.sessionId}`);
       // Keep the button locked while navigating.
@@ -101,11 +103,11 @@ export function StartSessionButton({
         aria-busy={pending}
       >
         {pending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-        {children ?? label ?? "Start"}
+        {children ?? label ?? t("Start")}
       </Button>
       {error && (
         <p role="alert" className="max-w-40 text-small text-danger">
-          {error}
+          {t(error)}
         </p>
       )}
     </div>

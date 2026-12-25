@@ -9,9 +9,11 @@ import { FormError, FormField, authErrorMessage } from "@/components/auth/form-f
 import { GoogleButton } from "@/components/auth/google-button";
 import { ResendEmail } from "@/components/auth/resend-email";
 import { Button, LinkButton } from "@/components/ui/button";
+import { useT } from "@/components/i18n/lang-provider";
 
 /** The sign-up page: the form, then "check your email" when confirmation is required. */
 export function SignUp({ next, google }: { next: string; google: boolean }) {
+  const t = useT();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -94,12 +96,12 @@ export function SignUp({ next, google }: { next: string; google: boolean }) {
     return (
       <div ref={sentRef} tabIndex={-1} className="outline-none">
         <AuthShell
-          title="Check your email"
-          description={`We sent a link to ${sentTo}. Open it on any device, then come back here and sign in. If it isn't there, look in your spam folder.`}
+          title={t("Check your email")}
+          description={t("We sent a link to {sentTo}. Open it on any device, then come back here and sign in. If it isn't there, look in your spam folder.", { sentTo })}
         >
           <div className="flex flex-col items-start gap-6">
             <LinkButton href={signInHref} className="w-full">
-              I opened the link, sign in
+              {t("I opened the link, sign in")}
             </LinkButton>
             <ResendEmail email={sentTo} next={next} justSent />
           </div>
@@ -110,48 +112,50 @@ export function SignUp({ next, google }: { next: string; google: boolean }) {
 
   return (
     <AuthShell
-      title="Create your account"
-      description="Practice test 1 is free. No card needed."
+      title={t("Create your account")}
+      description={t("Practice test 1 is free. No card needed.")}
       footer={
         <>
-          Have an account? <AuthLink href={signInHref}>Sign in</AuthLink>
+          {t.rich("Have an account? {link}", { link: <AuthLink href={signInHref}>{t("Sign in")}</AuthLink> })}
         </>
       }
     >
       {google && <GoogleButton next={next} />}
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        {error && <FormError>{error}</FormError>}
+        {error && <FormError>{t(error)}</FormError>}
         {taken && (
           <p role="alert" className="rounded-xl bg-fill p-4 text-body text-foreground">
-            This email already has an account. <AuthLink href={signInHref}>Sign in instead</AuthLink>
+            {t.rich("This email already has an account. {link}", {
+              link: <AuthLink href={signInHref}>{t("Sign in instead")}</AuthLink>,
+            })}
           </p>
         )}
 
-        <FormField label="Full name" id="full_name" type="text" autoComplete="name" required />
-        <FormField label="Email" id="email" type="email" autoComplete="email" required />
+        <FormField label={t("Full name")} id="full_name" type="text" autoComplete="name" required />
+        <FormField label={t("Email")} id="email" type="email" autoComplete="email" required />
         <FormField
-          label="Password"
+          label={t("Password")}
           id="password"
           type="password"
           autoComplete="new-password"
-          hint="At least 6 characters."
+          hint={t("At least 6 characters.")}
           minLength={6}
           onChange={() => setMismatch(false)}
           required
         />
         <FormField
           ref={confirmRef}
-          label="Confirm password"
+          label={t("Confirm password")}
           id="confirm_password"
           type="password"
           autoComplete="new-password"
-          error={mismatch ? "The passwords don't match." : null}
+          error={mismatch ? t("The passwords don't match.") : null}
           onChange={() => setMismatch(false)}
           required
         />
 
         <Button type="submit" aria-disabled={loading} aria-busy={loading} className="mt-2 w-full">
-          {loading ? "Creating account…" : "Create account"}
+          {loading ? t("Creating account…") : t("Create account")}
         </Button>
       </form>
     </AuthShell>

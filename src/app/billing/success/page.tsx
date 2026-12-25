@@ -6,23 +6,24 @@ import { CheckAgainButton } from "@/components/billing/check-again-button";
 import { daysLeft } from "@/components/billing/plan-label";
 import { createClient } from "@/lib/supabase/server";
 import { getPaidWindow } from "@/lib/billing/access";
+import { getT, pageMeta } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Full access - StudyOS",
-  robots: { index: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return { ...(await pageMeta("Full access")()), robots: { index: false } };
+}
 
 export default async function CheckoutSuccessPage() {
+  const t = await getT();
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
 
   if (!auth.user) {
     return (
       <Shell
-        title="Sign in to see your access"
-        actions={<LinkButton href="/sign-in?next=/billing/success">Sign in</LinkButton>}
+        title={t("Sign in to see your access")}
+        actions={<LinkButton href="/sign-in?next=/billing/success">{t("Sign in")}</LinkButton>}
       >
-        Use the account you bought it with.
+        {t("Use the account you bought it with.")}
       </Shell>
     );
   }
@@ -32,10 +33,10 @@ export default async function CheckoutSuccessPage() {
   if (!access.isPaid) {
     return (
       <Shell
-        title="Confirming your payment"
+        title={t("Confirming your payment")}
         actions={<CheckAgainButton />}
       >
-        This usually takes a few seconds. You don&apos;t need to pay again.
+        {t("This usually takes a few seconds. You don't need to pay again.")}
       </Shell>
     );
   }
@@ -44,19 +45,22 @@ export default async function CheckoutSuccessPage() {
 
   return (
     <Shell
-      title="You have full access"
+      title={t("You have full access")}
       actions={
         <>
-          <LinkButton href="/exam">Start studying</LinkButton>
+          <LinkButton href="/exam">{t("Start studying")}</LinkButton>
           <LinkButton href="/billing" variant="secondary">
-            Billing
+            {t("Billing")}
           </LinkButton>
         </>
       }
     >
-      Every question and every practice test is open
-      {days !== null && ` for ${days} ${days === 1 ? "day" : "days"}`}. You won&apos;t be charged again. Your
-      receipt comes by email.
+      {days === null
+        ? t("Every question and every practice test is open.")
+        : days === 1
+          ? t("Every question and every practice test is open for 1 day.")
+          : t("Every question and every practice test is open for {days} days.", { days })}{" "}
+      {t("You won't be charged again. Your receipt comes by email.")}
     </Shell>
   );
 }

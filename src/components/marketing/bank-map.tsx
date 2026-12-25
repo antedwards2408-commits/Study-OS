@@ -1,6 +1,9 @@
+"use client";
+
 import type { ReactNode } from "react";
 import type { CivicsTest } from "@/lib/exam/civics";
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/i18n/lang-provider";
 
 /**
  * The whole official list as one square per question, by section. Questions the visitor has
@@ -17,10 +20,11 @@ export function BankMap({
   /** Shown under the last section. */
   children?: ReactNode;
 }) {
+  const t = useT();
   // The official list numbers its questions topic by topic.
-  const topics = test.topics.map((t, i) => {
+  const topics = test.topics.map((topic, i) => {
     const first = 1 + test.topics.slice(0, i).reduce((sum, before) => sum + before.size, 0);
-    return { ...t, numbers: Array.from({ length: t.size }, (_, n) => first + n) };
+    return { ...topic, numbers: Array.from({ length: topic.size }, (_, n) => first + n) };
   });
   const sections = [...new Set(topics.map((t) => t.domain))].map((name) => {
     const own = topics.filter((t) => t.domain === name);
@@ -32,25 +36,31 @@ export function BankMap({
   return (
     <div>
       {sections.map((s) => (
-        <section key={s.name} aria-label={s.name} className="border-t border-border py-6">
+        <section key={s.name} aria-label={t(s.name)} className="border-t border-border py-6">
           <div className="flex items-baseline justify-between gap-4">
-            <h3 className="text-title-3 text-foreground">{s.name}</h3>
+            <h3 className="text-title-3 text-foreground">{t(s.name)}</h3>
             <p className="shrink-0 text-small text-muted">
-              <span className="font-mono tabular-nums">{s.numbers.length}</span> questions
+              {t.rich("{value} questions", {
+                value: <span className="font-mono tabular-nums">{s.numbers.length}</span>,
+              })}
             </p>
           </div>
           {s.tried > 0 && (
             <p className="mt-1 text-small text-muted">
-              You got{" "}
-              <span className="font-mono tabular-nums">
-                {s.correct} of {s.tried}
-              </span>{" "}
-              here
+              {t.rich("You got {value} here", {
+                value: <span className="font-mono tabular-nums">
+                {t("{correct} of {tried}", { correct: s.correct, tried: s.tried })}
+              </span>,
+              })}
             </p>
           )}
           <div
             role="img"
-            aria-label={`${s.tried > 0 ? `${s.tried} tried, ` : ""}${s.numbers.length - s.tried} questions to go`}
+            aria-label={
+              s.tried > 0
+                ? t("{tried} tried, {left} questions to go", { tried: s.tried, left: s.numbers.length - s.tried })
+                : t("{left} questions to go", { left: s.numbers.length })
+            }
             className="mt-3 flex flex-wrap gap-1"
           >
             {s.numbers.map((n) => (
@@ -63,7 +73,7 @@ export function BankMap({
               />
             ))}
           </div>
-          <p className="mt-3 text-small text-muted">{s.topics.map((t) => t.name).join(", ")}</p>
+          <p className="mt-3 text-small text-muted">{s.topics.map((topic) => t(topic.name)).join(", ")}</p>
         </section>
       ))}
       {children}

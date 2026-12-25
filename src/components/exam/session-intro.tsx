@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
+import { getT } from "@/lib/i18n/server";
 
 /** Page before a diagnostic: what it is, the rules, one start button. */
-export function SessionIntro({
+export async function SessionIntro({
   title,
   lead,
   facts,
@@ -10,15 +11,16 @@ export function SessionIntro({
 }: {
   title: string;
   lead: string;
-  facts: { term: string; detail: ReactNode }[];
+  facts: { term: string; detail: string }[];
   /** Something the learner should know before starting, e.g. a plan limit. */
   notice?: ReactNode;
   actions: ReactNode;
 }) {
+  const t = await getT();
   return (
     <div className="max-w-[720px]">
-      <h1 className="text-title-1 text-foreground">{title}</h1>
-      <p className="mt-2 text-body text-muted">{lead}</p>
+      <h1 className="text-title-1 text-foreground">{t(title)}</h1>
+      <p className="mt-2 text-body text-muted">{t(lead)}</p>
 
       <dl className="mt-8 border-b border-border">
         {facts.map(({ term, detail }) => (
@@ -26,8 +28,8 @@ export function SessionIntro({
             key={term}
             className="grid gap-1 border-t border-border py-4 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-6"
           >
-            <dt className="text-body font-medium text-foreground">{term}</dt>
-            <dd className="text-body text-muted">{detail}</dd>
+            <dt className="text-body font-medium text-foreground">{t(term)}</dt>
+            <dd className="text-body text-muted">{t(detail)}</dd>
           </div>
         ))}
       </dl>

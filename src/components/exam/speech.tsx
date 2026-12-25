@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { Mic, Square, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/i18n/lang-provider";
 
 // Hearing the question and saying the answer, as on the real test. Both use what the browser
 // has built in; where it has nothing, the buttons don't appear and typing still works.
@@ -67,7 +68,7 @@ const deviceVoice: Voice = { speak, stop: () => window.speechSynthesis?.cancel()
 /** Reads a question aloud. */
 export function HearButton({
   text,
-  label = "Hear the question",
+  label,
   rate,
   voice = deviceVoice,
 }: {
@@ -76,6 +77,7 @@ export function HearButton({
   rate?: number;
   voice?: Voice;
 }) {
+  const t = useT();
   const supported = useSupported(canSpeak);
   const [speaking, setSpeaking] = useState(false);
 
@@ -101,7 +103,7 @@ export function HearButton({
       ) : (
         <Volume2 className="h-5 w-5" strokeWidth={1.5} aria-hidden />
       )}
-      {speaking ? "Stop" : label}
+      {speaking ? t("Stop") : (label ?? t("Hear the question"))}
     </Button>
   );
 }
@@ -126,6 +128,7 @@ export function DictateButton({
   onText: (text: string) => void;
   onError: (message: string | null) => void;
 }) {
+  const t = useT();
   const supported = useCanDictate();
   const [listening, setListening] = useState(false);
   const session = useRef<Recognition | null>(null);
@@ -180,7 +183,7 @@ export function DictateButton({
       onClick={toggle}
       disabled={disabled}
       aria-pressed={listening}
-      aria-label={listening ? `${label}: stop listening` : `${label}: say it`}
+      aria-label={listening ? t("{label}: stop listening", { label }) : t("{label}: say it", { label })}
       className={cn(
         "press inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full disabled:opacity-50",
         listening ? "bg-danger-soft text-danger" : "bg-fill text-foreground hover:bg-fill-strong",

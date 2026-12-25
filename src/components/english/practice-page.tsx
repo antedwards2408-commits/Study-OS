@@ -1,6 +1,7 @@
 import { TextLink } from "@/components/ui/list";
 import { requireFullAccess } from "@/lib/billing/gate";
 import { SentencePractice } from "./sentence-practice";
+import { getT } from "@/lib/i18n/server";
 
 /** Body of the reading and the writing practice pages. */
 export async function EnglishPracticePage({
@@ -14,6 +15,7 @@ export async function EnglishPracticePage({
   intro: string;
   sentences: readonly string[];
 }) {
+  const t = await getT();
   await requireFullAccess();
   return (
     <div className="flex max-w-[720px] flex-col gap-8">
@@ -22,7 +24,7 @@ export async function EnglishPracticePage({
         <p className="mt-2 max-w-prose text-body text-muted">{intro}</p>
       </div>
       <SentencePractice kind={kind} sentences={sentences} />
-      <TextLink href="/english">All about the English test</TextLink>
+      <TextLink href="/english">{t("All about the English test")}</TextLink>
     </div>
   );
 }

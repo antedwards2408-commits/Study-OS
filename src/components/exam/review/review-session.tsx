@@ -12,6 +12,7 @@ import { Button, LinkButton } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { cn } from "@/lib/utils";
 import type { CaseScenario, Question, QuestionResponse } from "@/types/exam";
+import { useT } from "@/components/i18n/lang-provider";
 
 export interface ReviewItem {
   /** Full question incl. answer + rationale (already answered by the learner). */
@@ -53,6 +54,7 @@ export function ReviewSession({
   /** Questions left out because they are no longer in the question bank. */
   unavailable?: number;
 }) {
+  const t = useT();
   // Grading revalidates the route, which reloads `items` without the graded card.
   // Keep the first list so the position in it stays right.
   const [items] = useState(loadedItems);
@@ -139,15 +141,15 @@ export function ReviewSession({
     return () => window.removeEventListener("keydown", onKey);
   }, [browsing, finished, goTo, grade, index, revealed, total]);
 
-  const title = browsing ? "Session review" : "Mistake review";
-  const position = `Question ${index + 1} of ${total}`;
+  const title = browsing ? t("Session review") : t("Mistake review");
+  const position = t("Question {n} of {total}", { n: index + 1, total });
 
   const header = (
     <header className="bar sticky top-0 z-30 border-b border-border">
       <div className="page flex h-14 items-center gap-2">
         <Link href={exitHref} className={exitClass}>
           <X className="h-5 w-5" strokeWidth={1.5} aria-hidden />
-          <span className="sr-only">{browsing ? "Back to results" : "Exit review"}</span>
+          <span className="sr-only">{browsing ? t("Back to results") : t("Exit review")}</span>
         </Link>
         <h1 className="truncate text-small tabular-nums text-foreground">
           {total === 0 || finished ? (
@@ -163,7 +165,7 @@ export function ReviewSession({
       {total > 0 && (
         <ProgressBar
           value={((browsing ? index + 1 : done) / total) * 100}
-          label={browsing ? "Position in this review" : "Questions reviewed"}
+          label={browsing ? t("Position in this review") : t("Questions reviewed")}
           className="absolute inset-x-0 -bottom-px rounded-none"
         />
       )}
@@ -175,16 +177,14 @@ export function ReviewSession({
       <>
         {header}
         <FocusMessage
-          title={browsing ? "Nothing to review" : "Nothing due right now"}
-          action={
-            <LinkButton href={exitHref}>{browsing ? "Back to results" : "Back to Exam prep"}</LinkButton>
-          }
+          title={browsing ? t("Nothing to review") : t("Nothing due right now")}
+          action={<LinkButton href={exitHref}>{browsing ? t("Back to results") : t("Back to Exam prep")}</LinkButton>}
         >
           {unavailable > 0
-            ? "The questions to review are no longer in the question bank."
+            ? t("The questions to review are no longer in the question bank.")
             : browsing
-              ? "You didn't miss or flag any questions in this session."
-              : "Questions you miss come back here a day later, then less often as you remember them. Mistakes from an unfinished diagnostic appear once you finish it."}
+              ? t("You didn't miss or flag any questions in this session.")
+              : t("Questions you miss come back here a day later, then less often as you remember them. Mistakes from an unfinished diagnostic appear once you finish it.")}
         </FocusMessage>
       </>
     );
@@ -196,10 +196,10 @@ export function ReviewSession({
         {header}
         <FocusMessage
           ref={cardRef}
-          title={`You remembered ${counts[3] + counts[4]} of ${total}`}
-          action={<LinkButton href="/exam">Back to Exam prep</LinkButton>}
+          title={t("You remembered {value} of {total}", { value: counts[3] + counts[4], total })}
+          action={<LinkButton href="/exam">{t("Back to Exam prep")}</LinkButton>}
         >
-          New ones come back once more today. The ones you found hard return sooner than the rest.
+          {t("New ones come back once more today. The ones you found hard return sooner than the rest.")}
         </FocusMessage>
       </>
     );
@@ -207,10 +207,11 @@ export function ReviewSession({
 
   const q = current.question;
   const notes = [
-    current.categoryName,
-    browsing && !current.missed && "answered correctly",
-    current.flagged && "flagged",
-    current.lapses > 0 && `forgotten ${current.lapses} ${current.lapses === 1 ? "time" : "times"} before`,
+    t(current.categoryName),
+    browsing && !current.missed && t("answered correctly"),
+    current.flagged && t("flagged"),
+    current.lapses > 0 && 
+      (current.lapses === 1 ? t("forgotten once before") : t("forgotten {count} times before", { count: current.lapses })),
   ].filter(Boolean);
   const columnClass = current.scenario ? undefined : "mx-auto w-full max-w-[720px]";
 
@@ -257,10 +258,10 @@ export function ReviewSession({
             {revealed && (
               <div className="mt-4 flex flex-col gap-1 text-small text-muted">
                 {!browsing && !attempt && current.lastResponse && (
-                  <p>Marked against an earlier answer you gave to this question.</p>
+                  <p>{t("Marked against an earlier answer you gave to this question.")}</p>
                 )}
                 {q.references.length > 0 && (
-                  <ul aria-label="References" className="flex flex-col gap-1">
+                  <ul aria-label={t("References")} className="flex flex-col gap-1">
                     {q.references.map((ref, i) => (
                       <li key={i}>
                         {ref.url ? (
@@ -294,33 +295,33 @@ export function ReviewSession({
             {error && (
               <p role="alert" className="flex items-center gap-2 text-small text-danger">
                 <AlertTriangle className="h-5 w-5 shrink-0" strokeWidth={1.5} aria-hidden />
-                {error} Choose again to retry.
+                {t("{error} Choose again to retry.", { error: t(error) })}
               </p>
             )}
             {browsing ? (
               <div className="flex items-center justify-between gap-3">
                 <Button variant="secondary" onClick={() => goTo(index - 1)} disabled={index === 0}>
-                  Previous
+                  {t("Previous")}
                 </Button>
                 {index + 1 < total ? (
-                  <Button onClick={() => goTo(index + 1)}>Next question</Button>
+                  <Button onClick={() => goTo(index + 1)}>{t("Next question")}</Button>
                 ) : (
-                  <LinkButton href={exitHref}>Back to results</LinkButton>
+                  <LinkButton href={exitHref}>{t("Back to results")}</LinkButton>
                 )}
               </div>
             ) : !revealed ? (
               <div className="flex items-center justify-end gap-6">
                 <p className="mr-auto hidden text-small text-muted md:pointer-fine:block">
-                  <Key>Enter</Key> show answer
+                  {t.rich("{key} show answer", { key: <Key>{t("Enter")}</Key> })}
                 </p>
                 <Button onClick={() => setRevealed(true)} className="w-full sm:w-auto">
-                  Show answer
+                  {t("Show answer")}
                 </Button>
               </div>
             ) : (
               <div role="group" aria-labelledby="grade-title">
                 <p id="grade-title" className="mb-2 text-small text-muted">
-                  How well did you know it?
+                  {t("How well did you know it?")}
                 </p>
                 <div className="grid grid-cols-4 gap-2">
                   {GRADES.map((g) => (
@@ -332,10 +333,10 @@ export function ReviewSession({
                       className="press flex min-h-11 flex-col items-center justify-center rounded-xl bg-fill px-1 py-1.5 text-foreground hover:bg-fill-strong disabled:opacity-50"
                     >
                       <span className="text-body font-medium">
-                        {g.label}
+                        {t(g.label)}
                         <Key className="ml-2 hidden md:pointer-fine:inline">{g.grade}</Key>
                       </span>
-                      <span className="text-caption font-normal">{g.hint}</span>
+                      <span className="text-caption font-normal">{t(g.hint)}</span>
                     </button>
                   ))}
                 </div>

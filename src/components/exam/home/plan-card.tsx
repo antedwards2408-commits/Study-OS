@@ -1,6 +1,8 @@
 import { Card } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/button";
 import { StartSessionButton } from "@/components/exam/start-session-button";
+import { getT } from "@/lib/i18n/server";
+import type { T } from "@/lib/i18n/translate";
 
 // POST /api/exam/sessions accepts 5–60 items for practice/daily sessions.
 const MIN_SESSION_COUNT = 5;
@@ -30,13 +32,23 @@ const KIND_LABEL: Record<PlanBlockView["kind"], string> = {
   mixed: "Mixed practice",
 };
 
-function BlockAction({ block, primary }: { block: PlanBlockView; primary: boolean }) {
+/** The planner's labels are saved with the plan, in English. */
+function planLabel(label: string, t: T): string {
+  const [, topic] = /^Focus: (.+)$/.exec(label) ?? [];
+  if (topic) return t("Focus: {topic}", { topic: t(topic) });
+  const [, due] = /^Review (\d+) due questions?$/.exec(label) ?? [];
+  if (due) return due === "1" ? t("Review 1 due question") : t("Review {count} due questions", { count: due });
+  return t(label);
+}
+
+async function BlockAction({ block, primary }: { block: PlanBlockView; primary: boolean }) {
+  const t = await getT();
   const variant = primary ? "primary" : "secondary";
   const size = primary ? "md" : "sm";
   if (block.kind === "review") {
     return (
       <LinkButton href="/exam/review" size={size} variant={variant}>
-        Review<span className="sr-only">: {block.label}</span>
+        {t.rich("Review{value}", { value: <span className="sr-only">: {planLabel(block.label, t)}</span> })}
       </LinkButton>
     );
   }
@@ -49,7 +61,7 @@ function BlockAction({ block, primary }: { block: PlanBlockView; primary: boolea
       variant={variant}
       size={size}
     >
-      Start<span className="sr-only">: {block.label}</span>
+      {t.rich("Start{value}", { value: <span className="sr-only">: {planLabel(block.label, t)}</span> })}
     </StartSessionButton>
   );
 }
@@ -58,7 +70,7 @@ function BlockAction({ block, primary }: { block: PlanBlockView; primary: boolea
  * Today's plan as a divided list. The first block carries the page's one filled
  * button, unless an unfinished session above it already does.
  */
-export function PlanCard({
+export async function PlanCard({
   blocks,
   totalMinutes,
   hasOpenSession = false,
@@ -67,18 +79,19 @@ export function PlanCard({
   totalMinutes: number;
   hasOpenSession?: boolean;
 }) {
+  const t = await getT();
   return (
     <Card>
       <div className="flex items-baseline justify-between gap-4">
-        <h2 className="text-title-2 text-foreground">Today&apos;s plan</h2>
+        <h2 className="text-title-2 text-foreground">{t("Today's plan")}</h2>
         <span className="shrink-0 font-mono text-small tabular-nums text-muted">
-          {totalMinutes} min
+          {t("{totalMinutes} min", { totalMinutes })}
         </span>
       </div>
 
       {blocks.length === 0 ? (
         <p className="mt-2 text-body text-muted">
-          Nothing scheduled yet. Take the diagnostic so we can build your plan.
+          {t("Nothing scheduled yet. Take the diagnostic so we can build your plan.")}
         </p>
       ) : (
         <ol className="mt-4">
@@ -91,12 +104,17 @@ export function PlanCard({
               >
                 <div className="min-w-0">
                   <p className={i === 0 ? "text-title-3 text-foreground" : "text-body text-foreground"}>
-                    {block.label}
+                    {planLabel(block.label, t)}
                   </p>
                   <p className="mt-1 text-small text-muted">
-                    {KIND_LABEL[block.kind]}, <span className="font-mono tabular-nums">{count}</span> question{count === 1 ? "" : "s"},{" "}
+                    {t.rich(count === 1 ? "{kind}, {count} question," : "{kind}, {count} questions,", {
+                      kind: t(KIND_LABEL[block.kind]),
+                      count: <span className="font-mono tabular-nums">{count}</span>,
+                    })}{" "}
                     <span className="whitespace-nowrap">
-                      <span className="font-mono tabular-nums">{block.minutes}</span> min
+                      {t.rich("{value} min", {
+                        value: <span className="font-mono tabular-nums">{block.minutes}</span>,
+                      })}
                     </span>
                   </p>
                 </div>

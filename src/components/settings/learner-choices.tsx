@@ -6,21 +6,23 @@ import { inputBorder, inputClass } from "@/components/ui/field";
 import { saveLearnerSettings } from "@/lib/actions/learner";
 import { HOME_STATES } from "@/lib/gov/states";
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/i18n/lang-provider";
 
 type Status = { kind: "idle" | "saved" } | { kind: "error"; message: string };
 
 function StatusLine({ pending, status }: { pending: boolean; status: Status }) {
+  const t = useT();
   return (
     <p
       role="status"
       className={cn("mt-2 min-h-5 text-small", status.kind === "error" ? "text-danger" : "text-success")}
     >
       {pending ? (
-        <span className="text-muted">Saving…</span>
+        <span className="text-muted">{t("Saving…")}</span>
       ) : status.kind === "error" ? (
-        status.message
+        t(status.message)
       ) : status.kind === "saved" ? (
-        "Saved"
+        t("Saved")
       ) : (
         ""
       )}
@@ -30,6 +32,7 @@ function StatusLine({ pending, status }: { pending: boolean; status: Status }) {
 
 /** Picks the state people live in. Saves on change and shows its answers. */
 export function StatePicker({ value }: { value: string | null }) {
+  const t = useT();
   const id = useId();
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -51,7 +54,7 @@ export function StatePicker({ value }: { value: string | null }) {
   return (
     <div className="max-w-sm">
       <label htmlFor={id} className="mb-2 block text-small font-medium text-foreground">
-        Where do you live?
+        {t("Where do you live?")}
       </label>
       <select
         id={id}
@@ -59,7 +62,7 @@ export function StatePicker({ value }: { value: string | null }) {
         onChange={(e) => change(e.target.value)}
         className={cn(inputClass, inputBorder(false))}
       >
-        <option value="">Pick your state</option>
+        <option value="">{t("Pick your state")}</option>
         {HOME_STATES.map((s) => (
           <option key={s.code} value={s.code}>
             {s.name}
@@ -73,16 +76,19 @@ export function StatePicker({ value }: { value: string | null }) {
 
 /** Language of the extra help. */
 export function LanguageChoice({ value }: { value: "en" | "es" }) {
+  const t = useT();
   const id = useId();
   const [pending, start] = useTransition();
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   return (
     <div className="max-w-sm">
       <label htmlFor={id} className="mb-2 block text-small font-medium text-foreground">
-        Extra help in
+        {t("Extra help in")}
       </label>
       <select
         id={id}
+        // The language button at the top changes this too.
+        key={t.lang}
         defaultValue={value}
         onChange={(e) => {
           const language = e.target.value as "en" | "es";
@@ -96,9 +102,9 @@ export function LanguageChoice({ value }: { value: "en" | "es" }) {
         }}
         className={cn(inputClass, inputBorder(false))}
       >
-        <option value="en">English only</option>
+        <option value="en">{t("English only")}</option>
         <option value="es" lang="es">
-          Español
+          {t("Español")}
         </option>
       </select>
       <StatusLine pending={pending} status={status} />
@@ -108,6 +114,7 @@ export function LanguageChoice({ value }: { value: "en" | "es" }) {
 
 /** Daily email on or off. */
 export function EmailReminders({ value }: { value: boolean }) {
+  const t = useT();
   const [on, setOn] = useState(value);
   const [pending, start] = useTransition();
   const [status, setStatus] = useState<Status>({ kind: "idle" });
@@ -132,7 +139,7 @@ export function EmailReminders({ value }: { value: boolean }) {
           }}
           className="h-5 w-5 shrink-0 accent-brand"
         />
-        Email me on days I haven&apos;t studied yet
+        {t("Email me on days I haven't studied yet")}
       </label>
       <StatusLine pending={pending} status={status} />
     </div>

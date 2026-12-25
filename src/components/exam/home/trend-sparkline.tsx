@@ -1,5 +1,6 @@
 import { TrendingDown, TrendingUp, Minus } from "lucide-react";
 import { pct, clamp01 } from "./format";
+import { getT } from "@/lib/i18n/server";
 
 export interface ReadinessPoint {
   probability: number;
@@ -17,7 +18,7 @@ const PAD_Y = 8;
  * Readiness over time: line = point estimate, shaded band = low-high range,
  * dashed line = 50%. Renders nothing until there are two estimates.
  */
-export function TrendSparkline({
+export async function TrendSparkline({
   points,
   playOnScroll = false,
 }: {
@@ -25,6 +26,7 @@ export function TrendSparkline({
   /** Draw it when scrolled to. The page must render `RevealObserver`. */
   playOnScroll?: boolean;
 }) {
+  const t = await getT();
   // Oldest -> newest.
   const series = [...points].sort(
     (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
@@ -50,16 +52,16 @@ export function TrendSparkline({
   const TrendIcon = Math.abs(delta) < 0.01 ? Minus : delta > 0 ? TrendingUp : TrendingDown;
   const trendClass = Math.abs(delta) < 0.01 ? "text-muted" : delta > 0 ? "text-success" : "text-danger";
   const fmt = (iso: string) =>
-    new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    new Date(iso).toLocaleDateString(t.locale, { month: "short", day: "numeric" });
 
   return (
     <div data-play={playOnScroll ? "" : undefined} className="mt-6 border-t border-border pt-4">
       <div className="mb-2 flex items-baseline justify-between gap-4 text-small">
-        <h3 className="text-muted">Trend, last {n} estimates</h3>
+        <h3 className="text-muted">{t("Trend, last {n} estimates", { n })}</h3>
         <span className={`inline-flex items-center gap-1 font-mono tabular-nums ${trendClass}`}>
           <TrendIcon className="h-4 w-4" strokeWidth={1.5} aria-hidden />
           {delta >= 0 ? "+" : "−"}
-          {Math.round(Math.abs(delta) * 100)} pts
+          {t("{value} pts", { value: Math.round(Math.abs(delta) * 100) })}
         </span>
       </div>
       <svg
@@ -67,7 +69,7 @@ export function TrendSparkline({
         className="play-wipe h-16 w-full"
         preserveAspectRatio="none"
         role="img"
-        aria-label={`Readiness went from ${pct(first.probability)} to ${pct(last.probability)} over ${n} estimates`}
+        aria-label={t("Readiness went from {value} to {value2} over {n} estimates", { value: pct(first.probability), value2: pct(last.probability), n })}
       >
         <line
           x1={0}

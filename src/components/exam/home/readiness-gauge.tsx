@@ -5,6 +5,7 @@ import { LinkButton } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { READINESS_LABELS, clamp01, pct } from "./format";
 import type { ReadinessLabel } from "@/lib/exam/readiness";
+import { getT } from "@/lib/i18n/server";
 
 export interface ReadinessView {
   probability: number;
@@ -56,13 +57,14 @@ export function RangeScale({
  * Pass estimate as one large number that always travels with its range
  * (DESIGN.md section 7). `children` sits below, e.g. the trend.
  */
-export function ReadinessGauge({
+export async function ReadinessGauge({
   readiness,
   children,
 }: {
   readiness: ReadinessView;
   children?: ReactNode;
 }) {
+  const t = await getT();
   const enoughData = readiness.label !== "not_enough_data";
   const label = READINESS_LABELS[readiness.label];
   const wide = readiness.high - readiness.low >= WIDE_RANGE;
@@ -70,9 +72,9 @@ export function ReadinessGauge({
   return (
     <Card>
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-title-3 text-foreground">Pass readiness</h2>
+        <h2 className="text-title-3 text-foreground">{t("Pass readiness")}</h2>
         <Badge tone={label.tone} className="shrink-0">
-          {label.text}
+          {t(label.text)}
         </Badge>
       </div>
 
@@ -82,34 +84,34 @@ export function ReadinessGauge({
             {pct(readiness.probability)}
           </p>
           <p className="mt-2 text-body text-foreground">
-            Likely range{" "}
+            {t("Likely range")}{" "}
             <span className="font-mono text-small tabular-nums">
-              {pct(readiness.low)} to {pct(readiness.high)}
+              {t("{value} to {value2}", { value: pct(readiness.low), value2: pct(readiness.high) })}
             </span>
           </p>
           <RangeScale readiness={readiness} />
           <p className="mt-2 text-small text-muted">
-            Estimated chance of passing the civics test if you took it today.
-            {wide && " This range is still wide. It narrows as you answer more questions."}
+            {t("Estimated chance of passing the civics test if you took it today.")}
+            {wide && t(" This range is still wide. It narrows as you answer more questions.")}
           </p>
         </>
       ) : (
         <>
           <p className="mt-4 text-body text-muted">
-            Answer more questions and we&apos;ll estimate your chance of passing, with an honest range.
+            {t("Answer more questions and we'll estimate your chance of passing, with an honest range.")}
           </p>
           <LinkButton href="/exam/diagnostic" variant="secondary" size="sm" className="mt-4">
-            Take the diagnostic
+            {t("Take the diagnostic")}
           </LinkButton>
         </>
       )}
 
       <div className="mt-6 border-t border-border pt-4">
         <div className="mb-2 flex items-baseline justify-between text-small">
-          <span className="text-muted">Official questions tried</span>
+          <span className="text-muted">{t("Official questions tried")}</span>
           <span className="font-mono tabular-nums text-foreground">{pct(readiness.coverage)}</span>
         </div>
-        <ProgressBar value={clamp01(readiness.coverage) * 100} label="Official questions tried" />
+        <ProgressBar value={clamp01(readiness.coverage) * 100} label={t("Official questions tried")} />
       </div>
 
       {children}

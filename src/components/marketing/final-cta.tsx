@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { SectionHeading } from "./section-heading";
 import { WaitlistForm } from "./waitlist-form";
+import { getT } from "@/lib/i18n/server";
 
-export function FinalCta() {
+export async function FinalCta() {
+  const t = await getT();
   return (
     <section
       id="waitlist"
@@ -13,13 +15,13 @@ export function FinalCta() {
         <div>
           <SectionHeading
             id="waitlist-title"
-            title="Your interview deserves a plan, not a guess."
-            description="Try five questions today, or leave your email and we'll write when there is news."
+            title={t("Your interview deserves a plan, not a guess.")}
+            description={t("Try five questions today, or leave your email and we'll write when there is news.")}
           />
           <p data-reveal="fade" className="mt-6 text-body text-muted">
-            Ready now?{" "}
+            {t("Ready now?")}{" "}
             <Link href="/try" className="link-draw text-brand-text">
-              Start the free diagnostic
+              {t("Start the free diagnostic")}
             </Link>
           </p>
         </div>

@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { makeT, type T } from "../i18n/translate";
+
+const ENGLISH = makeT("en", null);
 
 // Scores of one mock interview. Never what was said about the learner's own application.
 
@@ -50,14 +53,14 @@ export function passedParts(s: InterviewScores): Record<InterviewPart, boolean> 
 export const passedAll = (s: InterviewScores): boolean => Object.values(passedParts(s)).every(Boolean);
 
 /** How one part went, in a few words. */
-export function partResult(part: InterviewPart, s: InterviewScores): string {
+export function partResult(part: InterviewPart, s: InterviewScores, t: T): string {
   switch (part) {
     case "speaking":
-      return `${s.speaking.clear} of ${s.speaking.asked}`;
+      return t("{correct} of {total}", { correct: s.speaking.clear, total: s.speaking.asked });
     case "civics":
-      return `${s.civics.correct} of ${s.civics.asked}`;
+      return t("{correct} of {total}", { correct: s.civics.correct, total: s.civics.asked });
     default:
-      return s[part].passed ? "passed" : "not yet";
+      return s[part].passed ? t("passed") : t("not yet");
   }
 }
 
@@ -76,17 +79,17 @@ function share(part: InterviewPart, s: InterviewScores): number {
 export type PartChange = { part: InterviewPart; from: string; to: string; trend: "up" | "down" | "same" };
 
 /** The best news in one sentence, civics first. Null when nothing went up. */
-export function goodNews(list: readonly PartChange[]): string | null {
+export function goodNews(list: readonly PartChange[], t: T = ENGLISH): string | null {
   const up = [...list].reverse().find((c) => c.trend === "up");
   if (!up) return null;
-  const name = up.part === "speaking" ? "answers about your form" : PART_NAMES[up.part].toLowerCase();
-  return up.to === "passed"
-    ? `You passed ${name} this time.`
-    : `Your ${name} went from ${up.from} to ${up.to}.`;
+  const name = up.part === "speaking" ? t("answers about your form") : t(PART_NAMES[up.part]).toLowerCase();
+  return up.to === t("passed")
+    ? t("You passed {name} this time.", { name })
+    : t("Your {name} went from {from} to {to}.", { name, from: up.from, to: up.to });
 }
 
 /** What changed in each part between two interviews. */
-export const changes = (from: InterviewScores, to: InterviewScores): PartChange[] =>
+export const changes = (from: InterviewScores, to: InterviewScores, t: T = ENGLISH): PartChange[] =>
   PARTS.map((part) => {
     // Civics stops as soon as it is passed: 5 of 5, then 12 of 14, is not worse.
     const bothPassed = passedParts(from)[part] && passedParts(to)[part];
@@ -94,8 +97,8 @@ export const changes = (from: InterviewScores, to: InterviewScores): PartChange[
     const difference = bothPassed && otherLength ? 0 : share(part, to) - share(part, from);
     return {
       part,
-      from: partResult(part, from),
-      to: partResult(part, to),
+      from: partResult(part, from, t),
+      to: partResult(part, to, t),
       trend: Math.abs(difference) < 0.001 ? "same" : difference > 0 ? "up" : "down",
     };
   });

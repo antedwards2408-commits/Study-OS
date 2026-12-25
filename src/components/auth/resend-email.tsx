@@ -7,6 +7,7 @@ import { DEFAULT_AFTER_AUTH } from "@/lib/safe-next";
 import { createClient } from "@/lib/supabase/client";
 import { confirmLink } from "@/lib/supabase/confirm-link";
 import { sendPasswordReset } from "@/lib/supabase/password-reset";
+import { useT } from "@/components/i18n/lang-provider";
 
 /** Supabase refuses a second email to the same address within a minute. */
 const WAIT_SECONDS = 60;
@@ -24,6 +25,7 @@ export function ResendEmail({
   /** Where the confirmation link leads in the end. */
   next?: string;
 }) {
+  const t = useT();
   const [wait, setWait] = useState(justSent ? WAIT_SECONDS : 0);
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
@@ -69,11 +71,11 @@ export function ResendEmail({
         aria-disabled={sending || wait > 0}
         aria-busy={sending}
       >
-        {sending ? "Sending…" : "Send it again"}
+        {sending ? t("Sending…") : t("Send it again")}
         {wait > 0 && <span className="font-mono tabular-nums">{wait}s</span>}
       </Button>
       <p role="status" className={result?.ok === false ? "text-small text-danger" : "text-small text-muted"}>
-        {result?.text}
+        {result && t(result.text)}
       </p>
     </div>
   );

@@ -1,4 +1,5 @@
 import { SectionHeading } from "./section-heading";
+import { getT } from "@/lib/i18n/server";
 
 const STEPS = [
   {
@@ -15,7 +16,8 @@ const STEPS = [
   },
 ];
 
-export function HowItWorks() {
+export async function HowItWorks() {
+  const t = await getT();
   return (
     <section
       id="how-it-works"
@@ -25,8 +27,8 @@ export function HowItWorks() {
       <div className="page grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
         <SectionHeading
           id="how-it-works-title"
-          title="Diagnose, study, check. Repeat until ready."
-          description="You could read the whole official list again and again. StudyOS picks the part that is worth your time today."
+          title={t("Diagnose, study, check. Repeat until ready.")}
+          description={t("You could read the whole official list again and again. StudyOS picks the part that is worth your time today.")}
         />
         <ol className="border-b border-border">
           {STEPS.map((step, i) => (
@@ -39,8 +41,8 @@ export function HowItWorks() {
                 {i + 1}
               </span>
               <div>
-                <h3 className="text-title-3 text-foreground">{step.title}</h3>
-                <p className="mt-2 max-w-prose text-body text-muted">{step.body}</p>
+                <h3 className="text-title-3 text-foreground">{t(step.title)}</h3>
+                <p className="mt-2 max-w-prose text-body text-muted">{t(step.body)}</p>
               </div>
             </li>
           ))}

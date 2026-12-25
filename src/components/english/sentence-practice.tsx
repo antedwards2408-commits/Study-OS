@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import type { SentenceCheck } from "@/lib/exam/english-test";
 import { ReadingTask, WritingTask } from "./tasks";
+import { useT } from "@/components/i18n/lang-provider";
 
 type Outcome = { result: SentenceCheck; heard: string | null };
 
@@ -19,6 +20,7 @@ export function SentencePractice({
   kind: "reading" | "writing";
   sentences: readonly string[];
 }) {
+  const t = useT();
   const [index, setIndex] = useState(0);
   const [round, setRound] = useState(0);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -51,11 +53,13 @@ export function SentencePractice({
       <Card>
         <div ref={panel} tabIndex={-1} className="flex flex-col gap-4 outline-none">
           <h2 className="text-title-2 text-foreground">
-            <span className="font-mono tabular-nums">{passed.length}</span> of{" "}
-            <span className="font-mono tabular-nums">{sentences.length}</span> right
+            {t.rich("{value} of {value2} right", {
+              value: <span className="font-mono tabular-nums">{passed.length}</span>,
+              value2: <span className="font-mono tabular-nums">{sentences.length}</span>,
+            })}
           </h2>
           <p className="text-body text-muted">
-            On the real test you get three tries and need one right.
+            {t("On the real test you get three tries and need one right.")}
           </p>
           <div className="flex flex-wrap gap-3">
             <Button
@@ -66,7 +70,7 @@ export function SentencePractice({
                 setRound((r) => r + 1);
               }}
             >
-              Start again
+              {t("Start again")}
             </Button>
           </div>
         </div>
@@ -77,11 +81,10 @@ export function SentencePractice({
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <p className="mb-2 text-small text-muted">
-          Sentence <span className="font-mono tabular-nums">{index + 1}</span> of{" "}
-          <span className="font-mono tabular-nums">{sentences.length}</span>
+        <p className="mb-2 text-small tabular-nums text-muted">
+          {t("Sentence {n} of {total}", { n: index + 1, total: sentences.length })}
         </p>
-        <ProgressBar value={(index / sentences.length) * 100} label="Sentences done" />
+        <ProgressBar value={(index / sentences.length) * 100} label={t("Sentences done")} />
       </div>
       <Card>
         <div ref={panel} tabIndex={-1} className="outline-none">
@@ -94,11 +97,11 @@ export function SentencePractice({
             >
               {!outcome.result.passed && (
                 <Button type="button" onClick={retry}>
-                  Try again
+                  {t("Try again")}
                 </Button>
               )}
               <Button type="button" variant={outcome.result.passed ? "primary" : "secondary"} onClick={next}>
-                Next sentence
+                {t("Next sentence")}
               </Button>
             </SentenceResult>
           ) : (
@@ -125,36 +128,37 @@ export function SentenceResult({
   onOverrule: () => void;
   children: React.ReactNode;
 }) {
+  const t = useT();
   const Icon = result.passed ? CheckCircle2 : XCircle;
   return (
     <div className="flex flex-col gap-6">
       <div role="status">
         <p className={`flex items-center gap-2 text-title-3 ${result.passed ? "text-success" : "text-danger"}`}>
           <Icon className="h-5 w-5 shrink-0" strokeWidth={1.5} aria-hidden />
-          {result.passed ? "That passes" : "Not yet"}
+          {result.passed ? t("That passes") : t("Not yet")}
         </p>
         {result.missing.length > 0 && (
           <p className="mt-2 text-body text-muted">
-            Missing or different:{" "}
+            {t("Missing or different:")}{" "}
             <span className="text-foreground">{result.missing.join(", ")}</span>
           </p>
         )}
       </div>
       <dl className="flex flex-col gap-4 text-body">
         <div>
-          <dt className="text-small font-medium text-muted">The sentence</dt>
-          <dd className="mt-1 text-reading text-foreground">{sentence}</dd>
+          <dt className="text-small font-medium text-muted">{t("The sentence")}</dt>
+          <dd lang="en" className="mt-1 text-reading text-foreground">{sentence}</dd>
         </div>
         {heard && (
           <div>
             <dt className="text-small font-medium text-muted">
-              {kind === "reading" ? "What we heard" : "What you wrote"}
+              {kind === "reading" ? t("What we heard") : t("What you wrote")}
             </dt>
             <dd className="mt-1 text-reading wrap-anywhere text-foreground">{heard}</dd>
           </div>
         )}
       </dl>
-      {kind === "reading" && <HearButton text={sentence} label="Hear it" />}
+      {kind === "reading" && <HearButton text={sentence} label={t("Hear it")} />}
       <div className="flex flex-wrap gap-3">{children}</div>
       {kind === "reading" && heard && !result.passed && (
         <button
@@ -162,7 +166,7 @@ export function SentenceResult({
           onClick={onOverrule}
           className="min-h-11 self-start text-small text-brand-text underline underline-offset-4"
         >
-          I read it right, the microphone got it wrong
+          {t("I read it right, the microphone got it wrong")}
         </button>
       )}
     </div>

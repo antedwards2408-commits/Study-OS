@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { trustedClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -9,8 +8,9 @@ import { questionRange, topicById, type CivicsTest } from "@/lib/exam/civics";
 import { withLocalAnswer } from "@/lib/exam/local-answers";
 import type { CaseScenario, Question, QuestionResponse, QuestionRow } from "@/types/exam";
 import { ReviewSession, type ReviewItem } from "@/components/exam/review/review-session";
+import { pageMeta } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Mistake review" };
+export const generateMetadata = pageMeta("Mistake review");
 
 const MAX_DUE_ITEMS = 50;
 /** Keeps the "not in" list valid when it would be empty. */

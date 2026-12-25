@@ -1,6 +1,10 @@
+"use client";
+
 import Link from "next/link";
 import { LinkButton } from "@/components/ui/button";
 import { NavLinks } from "./nav-links";
+import { useT } from "@/components/i18n/lang-provider";
+import { LanguageButton } from "@/components/i18n/language-button";
 
 const NAV = [
   { href: "/#how-it-works", label: "How it works" },
@@ -14,36 +18,46 @@ const linkClass =
 
 /** `signedIn` is left out on pages that are the same for everyone. */
 export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
+  const t = useT();
   return (
-    <header className="bar site-bar sticky top-0 z-40 border-b border-border">
-      <div className="page flex h-14 items-center justify-between gap-4">
-        <Link
-          href="/"
-          aria-label="StudyOS home"
-          className="flex min-h-11 items-center text-title-3 text-foreground"
-        >
-          StudyOS
-        </Link>
-
-        <NavLinks items={NAV} linkClass={linkClass} />
-
-        <div className="flex items-center gap-2">
-          {signedIn ? (
-            <LinkButton href="/start" variant="secondary" size="sm">
-              Open StudyOS
-            </LinkButton>
-          ) : (
-            <>
-              <LinkButton href="/sign-in" variant="secondary" size="sm">
-                Sign in
-              </LinkButton>
-              <LinkButton href="/sign-up" size="sm">
-                Start free
-              </LinkButton>
-            </>
-          )}
-        </div>
+    <>
+      {/* Below 1024px the bar has no room for a third button, so it gets the line above it. */}
+      <div className="lg:hidden">
+        <LanguageButton long />
       </div>
-    </header>
+      <header className="bar site-bar sticky top-0 z-40 border-b border-border">
+        <div className="page flex h-14 items-center justify-between gap-4">
+          <Link
+            href="/"
+            aria-label={t("StudyOS home")}
+            className="flex min-h-11 items-center text-title-3 text-foreground"
+          >
+            {t("StudyOS")}
+          </Link>
+
+          <NavLinks items={NAV} linkClass={linkClass} />
+
+          <div className="flex items-center gap-2">
+            <div className="hidden lg:contents">
+              <LanguageButton />
+            </div>
+            {signedIn ? (
+              <LinkButton href="/start" variant="secondary" size="sm">
+                {t("Open StudyOS")}
+              </LinkButton>
+            ) : (
+              <>
+                <LinkButton href="/sign-in" variant="secondary" size="sm">
+                  {t("Sign in")}
+                </LinkButton>
+                <LinkButton href="/sign-up" size="sm">
+                  {t("Start free")}
+                </LinkButton>
+              </>
+            )}
+          </div>
+        </div>
+      </header>
+    </>
   );
 }

@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 import { AIError } from "./groq";
+import { getT } from "@/lib/i18n/server";
 
 /**
  * AI requests one person can make per UTC day with full access, across every AI feature.
@@ -24,7 +25,9 @@ export async function takeAiUse(supabase: SupabaseClient<Database>): Promise<voi
   }
   if (!allowed) {
     throw new AILimitError(
-      `You've used all ${DAILY_AI_LIMIT} of today's AI requests. You get more at midnight UTC.`,
+      (await getT())("You've used all {limit} of today's AI requests. You get more at midnight UTC.", {
+        limit: DAILY_AI_LIMIT,
+      }),
     );
   }
 }

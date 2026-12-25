@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { inputBorder, inputClass } from "@/components/ui/field";
 import type { CivicsVersion } from "@/lib/exam/civics";
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/i18n/lang-provider";
 
 const initialState: SaveExamProfileState = { status: "idle" };
 
@@ -23,10 +24,11 @@ function useBrowserTimeZone(): string {
 }
 
 function FieldError({ id, message }: { id: string; message?: string }) {
+  const t = useT();
   if (!message) return null;
   return (
     <p id={id} className="mt-2 text-small text-danger">
-      {message}
+      {t(message)}
     </p>
   );
 }
@@ -44,6 +46,7 @@ export function OnboardingForm({
   submitLabel?: string;
   compact?: boolean;
 }) {
+  const t = useT();
   const [state, formAction, pending] = useActionState(saveExamProfile, initialState);
   const timeZone = useBrowserTimeZone();
   const errors = state.fieldErrors ?? {};
@@ -70,7 +73,7 @@ export function OnboardingForm({
       <div className={cn("grid gap-6", compact && "sm:grid-cols-2")}>
         <div>
           <label htmlFor="examDate" className="mb-2 block text-small font-medium text-foreground">
-            Interview date
+            {t("Interview date")}
           </label>
           <input
             id="examDate"
@@ -85,14 +88,14 @@ export function OnboardingForm({
             <FieldError id="examDate-error" message={errors.examDate} />
           ) : (
             <p id="examDate-hint" className="mt-2 text-small text-muted">
-              No appointment yet? Leave it blank and add it later.
+              {t("No appointment yet? Leave it blank and add it later.")}
             </p>
           )}
         </div>
 
         <div>
           <label htmlFor="minutesPerDay" className="mb-2 block text-small font-medium text-foreground">
-            Minutes per day
+            {t("Minutes per day")}
           </label>
           <input
             id="minutesPerDay"
@@ -119,11 +122,11 @@ export function OnboardingForm({
 
       <div className="flex items-center gap-3">
         <Button type="submit" size={compact ? "md" : "lg"} variant={compact ? "secondary" : "primary"} disabled={pending}>
-          {pending ? "Saving..." : submitLabel}
+          {pending ? t("Saving...") : t(submitLabel)}
         </Button>
         <span aria-live="polite" className="text-small">
-          {state.status === "success" && <span className="text-success">Saved</span>}
-          {state.status === "error" && <span className="text-danger">{state.message}</span>}
+          {state.status === "success" && <span className="text-success">{t("Saved")}</span>}
+          {state.status === "error" && <span className="text-danger">{t(state.message ?? "")}</span>}
         </span>
       </div>
     </form>

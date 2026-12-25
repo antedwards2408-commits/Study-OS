@@ -7,6 +7,7 @@ import { inputBorder, inputClass } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 import { MAX_SECONDS, useCanRecord, type Recorder } from "./recorder";
 import { stopOfficer } from "./voice";
+import { useT } from "@/components/i18n/lang-provider";
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
@@ -33,6 +34,7 @@ export function AnswerPanel({
   /** Shown instead of the text box when the answer can't be typed. */
   typing?: ReactNode;
 }) {
+  const t = useT();
   const id = useId();
   const canRecord = useCanRecord();
   const [text, setText] = useState("");
@@ -65,17 +67,17 @@ export function AnswerPanel({
             ) : (
               <Mic className="h-9 w-9" strokeWidth={1.5} aria-hidden />
             )}
-            <span className="sr-only">{recording ? "Tap to send" : "Tap to record"}</span>
+            <span className="sr-only">{recording ? t("Tap to send") : t("Tap to record")}</span>
           </button>
           <div role="status" aria-live="polite">
             <p className="text-title-3 text-foreground">
               {busy
-                ? "The officer is listening to your answer"
+                ? t("The officer is listening to your answer")
                 : recording
-                  ? "Recording. Tap to send"
+                  ? t("Recording. Tap to send")
                   : status === "starting"
-                    ? "Turning the microphone on"
-                    : "Tap to record"}
+                    ? t("Turning the microphone on")
+                    : t("Tap to record")}
             </p>
           </div>
           {recording && (
@@ -97,7 +99,7 @@ export function AnswerPanel({
           >
             <div>
               <label htmlFor={id} className="mb-2 block text-small font-medium text-foreground">
-                Your answer
+                {t("Your answer")}
               </label>
               <input
                 id={id}
@@ -113,14 +115,14 @@ export function AnswerPanel({
             </div>
             <Button type="submit" disabled={!text.trim() || busy} className="self-start">
               {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-              Send
+              {t("Send")}
             </Button>
           </form>
         ))}
 
       {error && status === "idle" && (
         <p role="alert" className={cn("text-small text-danger", !showTyping && "text-center")}>
-          {error}
+          {t(error)}
         </p>
       )}
 
@@ -137,7 +139,7 @@ export function AnswerPanel({
                 onTyped(!typed);
               }}
             >
-              {typed ? "Use the microphone" : typing ? "My microphone doesn’t work" : "Type instead"}
+              {typed ? t("Use the microphone") : typing ? t("My microphone doesn’t work") : t("Type instead")}
             </Button>
           )}
           {onSkip && (
@@ -151,7 +153,7 @@ export function AnswerPanel({
                 onSkip();
               }}
             >
-              I don&apos;t know
+              {t("I don't know")}
             </Button>
           )}
         </div>

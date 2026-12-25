@@ -6,9 +6,11 @@ import { useCanSpeak } from "@/components/exam/speech";
 import { Button } from "@/components/ui/button";
 import { textOf, type Line } from "@/lib/interview/lines";
 import { LOAD_MS, isMuted, officerSays, setMuted, useMuted } from "./voice";
+import { useT } from "@/components/i18n/lang-provider";
 
 /** Turns the officer's voice off and on. Remembered in this browser. */
 export function MuteButton() {
+  const t = useT();
   const off = useMuted();
   const canSpeak = useCanSpeak();
   if (!canSpeak) return null;
@@ -21,7 +23,7 @@ export function MuteButton() {
       className="press ml-auto inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground hover:bg-fill"
     >
       <Icon className="h-5 w-5" strokeWidth={1.5} aria-hidden />
-      <span className="sr-only">Mute the officer</span>
+      <span className="sr-only">{t("Mute the officer")}</span>
     </button>
   );
 }
@@ -54,6 +56,7 @@ export function OfficerLine({
   /** Moves the keyboard and screen readers to what is new. */
   takeFocus?: boolean;
 }) {
+  const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const off = useMuted();
   const canSpeak = useCanSpeak();
@@ -92,15 +95,15 @@ export function OfficerLine({
 
   return (
     <div ref={box} tabIndex={-1} className="flex flex-col items-start gap-3 outline-none">
-      <p className="text-small font-medium text-muted">Officer Taylor</p>
-      <div role="status" className="flex flex-col gap-3">
+      <p className="text-small font-medium text-muted">{t("Officer Taylor")}</p>
+      <div role="status" lang={shown ? "en" : undefined} className="flex flex-col gap-3">
         {shown ? (
           <>
             {words && <p className="text-body text-foreground">{words}</p>}
             {main && <p className="text-title-1 text-balance text-foreground">{main.text}</p>}
           </>
         ) : (
-          <p className="text-body text-muted">Speaking. The words appear in a moment.</p>
+          <p className="text-body text-muted">{t("Speaking. The words appear in a moment.")}</p>
         )}
       </div>
       <div className="flex flex-wrap items-center gap-x-6">
@@ -114,18 +117,18 @@ export function OfficerLine({
             onClick={() => officerSays(main ? [main] : lead, { pace: "slow" })}
           >
             <Volume2 className="h-5 w-5" strokeWidth={1.5} aria-hidden />
-            Say it again
+            {t("Say it again")}
           </Button>
         )}
         {!shown && (
           <Button type="button" variant="ghost" size="sm" onClick={() => setCaptioned(true)}>
-            Show the words now
+            {t("Show the words now")}
           </Button>
         )}
       </div>
       {heard && (
         <p className="text-small wrap-anywhere text-muted">
-          We heard you say: <span className="text-foreground">{heard}</span>
+          {t.rich("We heard you say: {value}", { value: <span className="text-foreground">{heard}</span> })}
         </p>
       )}
     </div>

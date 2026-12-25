@@ -7,6 +7,7 @@ import { AcceptAnswer, postAccept } from "@/components/exam/accept-answer";
 import { OfficialAnswers } from "@/components/exam/items/short-answer";
 import { isBlank } from "@/lib/exam/short-answer";
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/i18n/lang-provider";
 
 export type ExamAnswerView = {
   questionId: string;
@@ -39,6 +40,7 @@ export function ExamAnswers({
   startWith?: Filter;
   onAccept: (questionId: string) => Promise<void>;
 }) {
+  const t = useT();
   const [filter, setFilter] = useState<Filter>(startWith ?? (items.some((i) => !i.correct) ? "wrong" : "all"));
   const shown = items
     .map((item, i) => ({ ...item, number: i + 1 }))
@@ -47,7 +49,7 @@ export function ExamAnswers({
 
   return (
     <div>
-      <div role="group" aria-label="Which questions to show" className="flex flex-wrap gap-2">
+      <div role="group" aria-label={t("Which questions to show")} className="flex flex-wrap gap-2">
         {filters.map((f) => (
           <button
             key={f.id}
@@ -61,14 +63,14 @@ export function ExamAnswers({
                 : "border-border-control bg-surface text-foreground hover:bg-fill",
             )}
           >
-            {f.label}
+            {t(f.label)}
           </button>
         ))}
       </div>
 
       {shown.length === 0 ? (
         <p className="mt-6 text-body text-muted">
-          {filter === "wrong" ? "You got every question right." : "Nothing here."}
+          {filter === "wrong" ? t("You got every question right.") : t("Nothing here.")}
         </p>
       ) : (
         <ul className="mt-6 border-b border-border">
@@ -80,7 +82,7 @@ export function ExamAnswers({
                   <summary className="flex min-h-14 cursor-pointer list-none items-start gap-3 py-4 [&::-webkit-details-marker]:hidden">
                     <span className="mt-0.5 w-6 shrink-0 font-mono text-small tabular-nums text-muted">{item.number}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-body text-foreground">{item.stem}</span>
+                      <span lang="en" className="block text-body text-foreground">{item.stem}</span>
                       <span
                         className={cn(
                           "mt-1 flex items-center gap-1 text-small",
@@ -92,8 +94,8 @@ export function ExamAnswers({
                         ) : (
                           <X className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden />
                         )}
-                        <span className="shrink-0">{item.correct ? "Correct" : blank ? "Not answered" : "Incorrect"}</span>
-                        <span className="ml-1 text-muted">{item.topic}</span>
+                        <span className="shrink-0">{item.correct ? t("Correct") : blank ? t("Not answered") : t("Incorrect")}</span>
+                        <span className="ml-1 text-muted">{t(item.topic)}</span>
                       </span>
                     </span>
                     <ChevronDown
@@ -105,7 +107,7 @@ export function ExamAnswers({
                   <div className="flex flex-col gap-4 pb-6 pl-9">
                     {!blank && (
                       <div>
-                        <h3 className="text-small font-medium text-muted">Your answer</h3>
+                        <h3 className="text-small font-medium text-muted">{t("Your answer")}</h3>
                         <p className="mt-1 text-body wrap-anywhere text-foreground">
                           {item.answers.filter((a) => a.trim()).join("; ")}
                         </p>
@@ -114,8 +116,8 @@ export function ExamAnswers({
                     <OfficialAnswers accepted={item.accepted} note={item.note} need={item.need} />
                     {item.explanation && (
                       <div>
-                        <h3 className="text-small font-medium text-muted">Explanation</h3>
-                        <p className="mt-1 max-w-[68ch] whitespace-pre-line text-body text-foreground">{item.explanation}</p>
+                        <h3 className="text-small font-medium text-muted">{t("Explanation")}</h3>
+                        <p lang="en" className="mt-1 max-w-[68ch] whitespace-pre-line text-body text-foreground">{item.explanation}</p>
                       </div>
                     )}
                     {!item.correct && !blank && <AcceptAnswer onAccept={() => onAccept(item.questionId)} />}

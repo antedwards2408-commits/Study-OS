@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -19,8 +18,10 @@ import { examTitle, loadQuestions } from "@/lib/exam/practice-exams";
 import { passEstimate, passingAbility } from "@/lib/exam/readiness";
 import { examCount, isFreeTest, type ExamFormat } from "@/lib/exam/exam-sets";
 import type { AttemptRow, ExamSessionMode, ExamSessionRow } from "@/types/exam";
+import { getT, pageMeta } from "@/lib/i18n/server";
+import type { T } from "@/lib/i18n/translate";
 
-export const metadata: Metadata = { title: "Session results" };
+export const generateMetadata = pageMeta("Session results");
 
 type TopicResult = { topicId: string; correct: number; total: number };
 type ResultAttempt = Pick<AttemptRow, "question_id" | "correct" | "partial_score" | "time_ms" | "response">;
@@ -68,31 +69,37 @@ function outcome(args: {
   correctCount: number;
   gap: number | null;
   se: number | null;
+  t: T;
 }): { title: string; detail: string } {
-  const { mode, itemCount, correctCount, gap, se } = args;
+  const { mode, itemCount, correctCount, gap, se, t } = args;
   if (itemCount === 0) {
-    return { title: "No questions answered", detail: "This session ended before you submitted an answer." };
+    return {
+      title: t("No questions answered"),
+      detail: t("This session ended before you submitted an answer."),
+    };
   }
   if (mode === "diagnostic" && gap !== null) {
     // "Above" or "below" only when the likely range clears the standard; otherwise hedge.
     const sure = se !== null && Math.abs(gap) > 1.28 * se;
     const title =
       Math.abs(gap) < NEAR_STANDARD
-        ? "You're near the passing standard"
-        : `You're ${sure ? "" : "probably "}${gap > 0 ? "above" : "below"} the passing standard`;
-    return { title, detail: "A first estimate. It gets more reliable as you practice." };
+        ? t("You're near the passing standard")
+        : gap > 0
+          ? t(sure ? "You're above the passing standard" : "You're probably above the passing standard")
+          : t(sure ? "You're below the passing standard" : "You're probably below the passing standard");
+    return { title, detail: t("A first estimate. It gets more reliable as you practice.") };
   }
   return {
-    title: `${correctCount} of ${itemCount} correct`,
+    title: t("{correct} of {total} correct", { correct: correctCount, total: itemCount }),
     detail:
       correctCount === itemCount
-        ? "Nothing to correct in this session."
-        : "Questions you missed come back in mistake review tomorrow.",
+        ? t("Nothing to correct in this session.")
+        : t("Questions you missed come back in mistake review tomorrow."),
   };
 }
 
-const formatDay = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString("en-US", { dateStyle: "medium" }) : "";
+const formatDay = (iso: string | null, t: T) =>
+  iso ? new Date(iso).toLocaleDateString(t.locale, { dateStyle: "medium" }) : "";
 
 function formatMinutes(ms: number): string {
   const minutes = Math.round(ms / 60000);
@@ -101,7 +108,7 @@ function formatMinutes(ms: number): string {
 }
 
 /** One finished practice test: pass or fail, scores by section and topic, then every answer. */
-function PracticeExamResults({
+async function PracticeExamResults({
   session,
   test,
   exam,
@@ -116,6 +123,7 @@ function PracticeExamResults({
   items: ExamAnswerView[];
   paid: boolean;
 }) {
+  const t = await getT();
   const { need } = exam.format === "senior" ? SENIOR_RULES : test;
   const correct = items.filter((i) => i.correct).length;
   const passed = correct >= need;
@@ -125,73 +133,76 @@ function PracticeExamResults({
     <div className="flex flex-col gap-12">
       <div>
         <p className="text-small text-muted">
-          {examTitle(exam.format, exam.number)}, {formatDay(session.finished_at)}
+          {t(...examTitle(exam.format, exam.number))}, {formatDay(session.finished_at, t)}
         </p>
         <h1 className="mt-2 text-title-1 text-foreground">
-          {passed ? "You passed this practice test" : "You didn't pass this practice test"}
+          {passed ? t("You passed this practice test") : t("You didn't pass this practice test")}
         </h1>
         <p className="mt-6 font-mono text-metric tabular-nums text-foreground">
           {correct}
-          <span className="text-title-2 font-normal tracking-normal text-muted"> of {items.length}</span>
+          <span className="text-title-2 font-normal tracking-normal text-muted">{" "}{t("of {items}", { items: items.length })}</span>
         </p>
         <p className="mt-2 max-w-prose text-body text-muted">
-          You need {need} to pass.{" "}
+          {t("You need {need} to pass.", { need })}{" "}
           {passed
-            ? "The real test asks different questions, so keep working on your weak topics."
-            : `That's ${need - correct} more. Start with your weakest topics below.`}
+            ? t("The real test asks different questions, so keep working on your weak topics.")
+            : t("That's {value} more. Start with your weakest topics below.", { value: need - correct })}
         </p>
         {!paid && (
           <p className="mt-4 max-w-prose text-body text-foreground">
-            This test had {items.length} of the {test.bank} official questions, and the officer can ask any of them.
-            Full access has the rest, {examCount(test, "standard") - 1} more full tests, practice on your weak topics and the mock
-            interview. You pay ${FULL_ACCESS.usd} once.
+            {t("This test had {items} of the {bank} official questions, and the officer can ask any of them. Full access has the rest, {value} more full tests, practice on your weak topics and the mock interview. You pay ${usd} once.", {
+              items: items.length,
+              bank: test.bank,
+              value: examCount(test, "standard") - 1,
+              usd: FULL_ACCESS.usd,
+            })}
           </p>
         )}
         <div className="mt-6 flex flex-wrap items-start gap-3">
-          {!paid && <LinkButton href="/pricing">Get full access for ${FULL_ACCESS.usd}</LinkButton>}
+          {!paid && <LinkButton href="/pricing">{t("Get full access for ${usd}", { usd: FULL_ACCESS.usd })}</LinkButton>}
           {paid && weakest[0] && (
             <StartSessionButton mode="practice" categoryId={weakest[0].topicId}>
-              {`Practice ${topicById(weakest[0].topicId)?.name}`}
+              {t("Practice {name}", { name: t(topicById(weakest[0].topicId)?.name ?? "") })}
             </StartSessionButton>
           )}
           <LinkButton href="/practice-tests" variant={!paid || weakest[0] ? "secondary" : "primary"}>
-            All practice tests
+            {t("All practice tests")}
           </LinkButton>
         </div>
       </div>
 
       <div className="grid items-start gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <Section title="Knowledge by section" description="Each block is one question.">
+        <Section title={t("Knowledge by section")} description={t("Each block is one question.")}>
           <DomainBreakdown test={test} scores={topics} locked={!paid} />
         </Section>
         {weakest.length > 0 && (
           <Card>
-            <h2 className="text-title-3 text-foreground">Weakest topics</h2>
+            <h2 className="text-title-3 text-foreground">{t("Weakest topics")}</h2>
             <ol className="mt-4">
-              {weakest.map((t) => (
-                <li key={t.topicId} className="flex justify-between gap-4 border-t border-border py-3 text-body last:pb-0">
+              {weakest.map((score) => (
+                <li key={score.topicId} className="flex justify-between gap-4 border-t border-border py-3 text-body last:pb-0">
                   <span className="text-foreground">
-                    {topicById(t.topicId)?.name}
-                    <span className="block text-small text-muted">{topicById(t.topicId)?.domain}</span>
+                    {t(topicById(score.topicId)?.name ?? "")}
+                    <span className="block text-small text-muted">{t(topicById(score.topicId)?.domain ?? "")}</span>
                   </span>
                   <span className="shrink-0 font-mono text-small tabular-nums text-muted">
-                    {t.correct} of {t.total}
+                    {t("{correct} of {total}", { correct: score.correct, total: score.total })}
                   </span>
                 </li>
               ))}
             </ol>
             <p className="mt-4 text-small text-muted">
-              One test has only a few questions on each topic. The{" "}
-              <Link href="/practice-tests" className="text-brand-text underline underline-offset-4">
-                Practice tests
-              </Link>{" "}
-              page adds up all of yours.
+              {t.rich("One test has only a few questions on each topic. The {link} page adds up all of yours.", {
+                link: <Link href="/practice-tests" className="text-brand-text underline underline-offset-4">
+                {t("Practice tests")}
+              </Link>,
+              })}
             </p>
           </Card>
         )}
       </div>
 
-      <Section title="Your answers" className="max-w-[720px]">
+      <Section title={t("Your answers")} className="max-w-[720px]">
         <SavedExamAnswers sessionId={session.id} items={items} />
       </Section>
     </div>
@@ -205,6 +216,7 @@ export default async function ExamSessionResultsPage({
   params: Promise<{ sessionId: string }>;
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
+  const t = await getT();
   const [{ sessionId }, query] = await Promise.all([params, searchParams]);
   const supabase = await createClient();
   const user = await getSessionUser();
@@ -283,7 +295,7 @@ export default async function ExamSessionResultsPage({
 
   const timed = attemptList.filter((a) => typeof a.time_ms === "number");
   const answeringMs = timed.reduce((sum, a) => sum + (a.time_ms ?? 0), 0);
-  const { title, detail } = outcome({ mode: session.mode, itemCount, correctCount, gap, se });
+  const { title, detail } = outcome({ mode: session.mode, itemCount, correctCount, gap, se, t });
 
   // Flags live in the browser and arrive in the URL: count only this session's questions.
   const answeredIds = new Set(attemptList.map((a) => a.question_id));
@@ -296,19 +308,21 @@ export default async function ExamSessionResultsPage({
   }`;
   const reviewLabel =
     missedCount === 0
-      ? `Review ${flagged.length} flagged`
+      ? t("Review {count} flagged", { count: flagged.length })
       : flagged.length > 0
-        ? "Review missed and flagged"
-        : `Review ${missedCount} ${missedCount === 1 ? "mistake" : "mistakes"}`;
+        ? t("Review missed and flagged")
+        : missedCount === 1
+          ? t("Review 1 mistake")
+          : t("Review {count} mistakes", { count: missedCount });
   const canReview = missedCount > 0 || flagged.length > 0;
 
   const facts = [
-    { term: "Correct", value: `${correctCount} of ${itemCount}` },
-    ...(flagged.length > 0 ? [{ term: "Flagged", value: String(flagged.length) }] : []),
+    { term: t("Correct answers"), value: t("{correct} of {total}", { correct: correctCount, total: itemCount }) },
+    ...(flagged.length > 0 ? [{ term: t("Flagged questions"), value: String(flagged.length) }] : []),
     ...(timed.length > 0
       ? [
-          { term: "Time answering", value: formatMinutes(answeringMs) },
-          { term: "Average per question", value: `${Math.round(answeringMs / timed.length / 1000)} s` },
+          { term: t("Time answering"), value: formatMinutes(answeringMs) },
+          { term: t("Average per question"), value: `${Math.round(answeringMs / timed.length / 1000)} s` },
         ]
       : []),
   ];
@@ -317,14 +331,14 @@ export default async function ExamSessionResultsPage({
     <div className="flex flex-col gap-12">
       <div>
         <p className="text-small text-muted">
-          {MODE_TITLE[session.mode]}, {formatDay(session.finished_at)}
+          {t(MODE_TITLE[session.mode])}, {formatDay(session.finished_at, t)}
         </p>
         <h1 className="mt-2 text-title-1 text-foreground">{title}</h1>
         <p className="mt-2 max-w-prose text-body text-muted">{detail}</p>
         <div className="mt-6 flex flex-wrap gap-3">
           {canReview && <LinkButton href={reviewHref}>{reviewLabel}</LinkButton>}
           <LinkButton href="/exam" variant={canReview ? "secondary" : "primary"}>
-            Back to Exam prep
+            {t("Back to Exam prep")}
           </LinkButton>
         </div>
       </div>
@@ -334,28 +348,28 @@ export default async function ExamSessionResultsPage({
           <div className="flex flex-col gap-8 lg:col-start-2 lg:row-start-1">
             {range && (
               <Card>
-                <h2 className="text-title-3 text-foreground">Chance of passing</h2>
+                <h2 className="text-title-3 text-foreground">{t("Chance of passing")}</h2>
                 <p className="mt-4 font-mono text-metric tabular-nums text-foreground">
                   {pct(range.probability)}
                 </p>
                 <p className="mt-2 text-body text-foreground">
-                  Likely range{" "}
+                  {t("Likely range")}{" "}
                   <span className="font-mono text-small tabular-nums">
-                    {pct(range.low)} to {pct(range.high)}
+                    {t("{value} to {value2}", { value: pct(range.low), value2: pct(range.high) })}
                   </span>
                 </p>
                 <RangeScale readiness={range} />
                 <p className="mt-2 text-small text-muted">
-                  Based on this session alone.
+                  {t("Based on this session alone.")}
                   {range.high - range.low >= WIDE_RANGE &&
-                    " This range is wide, so treat the number as a rough guide."}{" "}
-                  Pass readiness in Exam prep uses all your answers.
+                    t(" This range is wide, so treat the number as a rough guide.")}{" "}
+                  {t("Pass readiness in Exam prep uses all your answers.")}
                 </p>
               </Card>
             )}
             <section aria-labelledby="numbers-title">
               <h2 id="numbers-title" className="text-title-3 text-foreground">
-                This session
+                {t("This session")}
               </h2>
               <dl className="mt-2 border-b border-border">
                 {facts.map((f) => (
@@ -368,7 +382,7 @@ export default async function ExamSessionResultsPage({
             </section>
           </div>
 
-          <Section title="Knowledge by section" className="lg:col-start-1 lg:row-start-1">
+          <Section title={t("Knowledge by section")} className="lg:col-start-1 lg:row-start-1">
             <DomainBreakdown
               test={test}
               scores={topics}

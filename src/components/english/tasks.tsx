@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { inputBorder, inputClass } from "@/components/ui/field";
 import { checkReading, checkWriting, type SentenceCheck } from "@/lib/exam/english-test";
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/i18n/lang-provider";
 
 // One sentence of the English test. Used by the practice pages and by the mock interview.
 
@@ -17,6 +18,7 @@ type Props = {
 
 /** The learner reads the sentence out loud. */
 export function ReadingTask({ sentence, onResult }: Props) {
+  const t = useT();
   const canDictate = useCanDictate();
   const [error, setError] = useState<string | null>(null);
   // Without a working microphone the learner is the judge.
@@ -24,32 +26,33 @@ export function ReadingTask({ sentence, onResult }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-title-1 text-balance text-foreground">{sentence}</p>
+      <p lang="en" className="text-title-1 text-balance text-foreground">{sentence}</p>
       {canDictate && (
         <div className="flex items-center gap-4">
           <DictateButton
-            label="Read it out loud"
+            label={t("Read it out loud")}
             onText={(text) => onResult(checkReading(sentence, text), text)}
             onError={setError}
           />
           <p role="status" className="text-small text-muted">
-            {error ??
-              "Tap the microphone, then read the question out loud. Your browser may send the recording to its speech service."}
+            {error
+              ? t(error)
+              : t("Tap the microphone, then read the question out loud. Your browser may send the recording to its speech service.")}
           </p>
         </div>
       )}
       {selfCheck && (
         <div className="flex flex-col gap-3">
           <p className="text-body text-muted">
-            {canDictate ? "You can also check yourself." : "Your browser can't listen, so check yourself."} Read it out
-            loud. Did you say every important word without long stops?
+            {canDictate ? t("You can also check yourself.") : t("Your browser can't listen, so check yourself.")}{" "}
+            {t("Read it out loud. Did you say every important word without long stops?")}
           </p>
           <div className="flex flex-wrap gap-3">
             <Button type="button" variant="secondary" onClick={() => onResult({ passed: true, missing: [] }, null)}>
-              Yes, I read it
+              {t("Yes, I read it")}
             </Button>
             <Button type="button" variant="ghost" onClick={() => onResult({ passed: false, missing: [] }, null)}>
-              Not yet
+              {t("Not yet")}
             </Button>
           </div>
         </div>
@@ -65,6 +68,7 @@ export function WritingTask({
   onPeek,
   voice,
 }: Props & { /** Looked at the sentence. */ onPeek?: () => void; /** Who reads it out. */ voice?: Voice }) {
+  const t = useT();
   const id = useId();
   const canSpeak = useCanSpeak();
   const [text, setText] = useState("");
@@ -82,11 +86,11 @@ export function WritingTask({
       <div className="flex flex-col items-start gap-3">
         {canSpeak && (
           <div className="flex flex-wrap gap-x-6">
-            <HearButton text={sentence} label="Hear the sentence" voice={voice} />
-            <HearButton text={sentence} label="Slower" rate={0.6} voice={voice} />
+            <HearButton text={sentence} label={t("Hear the sentence")} voice={voice} />
+            <HearButton text={sentence} label={t("Slower")} rate={0.6} voice={voice} />
           </div>
         )}
-        {shown && <p className="text-title-3 text-foreground">{sentence}</p>}
+        {shown && <p lang="en" className="text-title-3 text-foreground">{sentence}</p>}
         <Button
           type="button"
           variant={canSpeak ? "ghost" : "secondary"}
@@ -97,12 +101,12 @@ export function WritingTask({
             setShown(!shown);
           }}
         >
-          {shown ? "Hide it and write" : canSpeak ? "I can’t understand it, show me" : "Show the sentence"}
+          {shown ? t("Hide it and write") : canSpeak ? t("I can’t understand it, show me") : t("Show the sentence")}
         </Button>
       </div>
       <div>
         <label htmlFor={id} className="mb-2 block text-small font-medium text-foreground">
-          Write the sentence
+          {t("Write the sentence")}
         </label>
         <input
           id={id}
@@ -117,10 +121,10 @@ export function WritingTask({
           spellCheck={false}
           className={cn(inputClass, inputBorder(false), "disabled:opacity-50")}
         />
-        <p className="mt-2 text-small text-muted">Small spelling mistakes are fine. Don&apos;t shorten words.</p>
+        <p className="mt-2 text-small text-muted">{t("Small spelling mistakes are fine. Don't shorten words.")}</p>
       </div>
       <Button type="submit" disabled={!text.trim() || shown} className="self-start">
-        {onPeek ? "Send" : "Check"}
+        {onPeek ? t("Send") : t("Check")}
       </Button>
     </form>
   );

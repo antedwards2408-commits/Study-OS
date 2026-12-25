@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { PlanCard, type PlanBlockView } from "@/components/exam/home/plan-card";
 import { ReadinessGauge, type ReadinessView } from "@/components/exam/home/readiness-gauge";
 import { TrendSparkline, type ReadinessPoint } from "@/components/exam/home/trend-sparkline";
+import { getT } from "@/lib/i18n/server";
 
 const BLOCKS: PlanBlockView[] = [
   { kind: "weak_area", minutes: 6, questionCount: 8, label: "Focus: System of Government" },
@@ -36,7 +37,8 @@ const GAUGE_START = { "--gauge-at": "700ms" } as CSSProperties;
  * A still of the real exam home: the same components learners use, fed sample
  * data. `inert` keeps its buttons out of reach of clicks, focus and screen readers.
  */
-export function ProductView() {
+export async function ProductView() {
+  const t = await getT();
   return (
     <figure className="lift-group">
       <div
@@ -58,8 +60,7 @@ export function ProductView() {
         </div>
       </div>
       <figcaption className="mt-4 text-small text-muted">
-        Your exam home: an estimate of your chance of passing, always shown with its range. Sample
-        data.
+        {t("Your exam home: an estimate of your chance of passing, always shown with its range. Sample data.")}
       </figcaption>
     </figure>
   );

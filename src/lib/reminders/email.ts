@@ -1,6 +1,8 @@
 import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { dictionary } from "@/lib/i18n/server";
+import { makeT, type Lang } from "@/lib/i18n/translate";
 
 // Reminder emails go out through Resend's HTTP API. Without the settings below, the switch in
 // Settings doesn't appear and nothing is sent. Steps: docs/reminders.md.
@@ -32,34 +34,39 @@ export function validUnsubscribe(userId: string, token: string): boolean {
   return !!secret && equal(token, sign(userId, secret));
 }
 
-export type Reminder = { userId: string; email: string; daysLeft: number | null; minutes: number };
+export type Reminder = { userId: string; email: string; language: Lang; daysLeft: number | null; minutes: number };
 
 function message(r: Reminder, origin: string, c: { secret: string; from: string }) {
+  const t = makeT(r.language, dictionary(r.language));
   const query = `u=${r.userId}&t=${sign(r.userId, c.secret)}`;
   const stop = `${origin}/unsubscribe?${query}`;
   const when =
     r.daysLeft === null
-      ? "Your study plan for today is ready."
+      ? t("Your study plan for today is ready.")
       : r.daysLeft === 0
-        ? "Your interview is today. A quick look at your weak topics is enough. Good luck!"
-        : `${r.daysLeft} ${r.daysLeft === 1 ? "day" : "days"} until your interview.`;
-  const lines = r.daysLeft === 0 ? [when] : [when, `Today: ${r.minutes} minutes of civics.`];
+        ? t("Your interview is today. A quick look at your weak topics is enough. Good luck!")
+        : r.daysLeft === 1
+          ? t("1 day until your interview")
+          : t("{days} days until your interview", { days: r.daysLeft });
+  const lines = r.daysLeft === 0 ? [when] : [when, t("Today: {n} minutes of civics.", { n: r.minutes })];
   const button = `${origin}/exam`;
+  const open = t("Open today's plan");
+  const end = t("Stop these emails");
   return {
     from: c.from,
     to: [r.email],
     subject:
       r.daysLeft === null
-        ? "Time to study civics"
+        ? t("Time to study civics")
         : r.daysLeft === 0
-          ? "Your interview is today"
-          : `${when.slice(0, -1)}: study today`,
-    text: `${lines.join("\n")}\n\nOpen today's plan: ${button}\n\nStop these emails: ${stop}\n`,
+          ? t("Your interview is today")
+          : t("{when}: study today", { when }),
+    text: `${lines.join("\n")}\n\n${open}: ${button}\n\n${end}: ${stop}\n`,
     html: `<div style="font-family:system-ui,sans-serif;font-size:16px;line-height:1.5;color:#1d1d1f">${lines
       .map((l) => `<p style="margin:0 0 12px">${l}</p>`)
       .join(
         "",
-      )}<p style="margin:24px 0"><a href="${button}" style="background:#0b57d0;color:#fff;padding:12px 20px;border-radius:999px;text-decoration:none">Open today's plan</a></p><p style="font-size:13px;color:#6e6e73">You turned these on in StudyOS. <a href="${stop}" style="color:#6e6e73">Stop these emails</a></p></div>`,
+      )}<p style="margin:24px 0"><a href="${button}" style="background:#0b57d0;color:#fff;padding:12px 20px;border-radius:999px;text-decoration:none">${open}</a></p><p style="font-size:13px;color:#6e6e73">${t("You turned these on in StudyOS.")} <a href="${stop}" style="color:#6e6e73">${end}</a></p></div>`,
     headers: {
       "List-Unsubscribe": `<${origin}/api/unsubscribe?${query}>`,
       "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",

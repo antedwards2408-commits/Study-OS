@@ -1,3 +1,5 @@
+import type { T } from "@/lib/i18n/translate";
+
 // A calendar file with a study slot every day and the interview. Works in every calendar app,
 // without email and without an account anywhere else.
 
@@ -12,8 +14,8 @@ const escape = (text: string) => text.replace(/[\\;,]/g, (c) => `\\${c}`).replac
 const addDays = (date: string, days: number) =>
   new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 
-/** Lines may be 75 bytes long at most; the rest goes on the next line after a space. */
-const fold = (line: string) => line.replace(/.{70}(?=.)/g, "$&\r\n ");
+/** Lines may be 75 bytes long at most, and an accented letter is two; the rest goes on the next line after a space. */
+const fold = (line: string) => line.replace(/.{60}(?=.)/g, "$&\r\n ");
 
 export function studyCalendar(o: {
   userId: string;
@@ -23,6 +25,7 @@ export function studyCalendar(o: {
   minutes: number;
   url: string;
   now: Date;
+  t: T;
 }): string {
   const stamp = o.now.toISOString().replace(/[-:]|\.\d+/g, "");
   const upcoming = o.examDate !== null && o.examDate >= o.today;
@@ -37,12 +40,12 @@ export function studyCalendar(o: {
           `DTSTART:${compact(o.today)}T${STUDY_TIME}`,
           `DURATION:PT${o.minutes}M`,
           `RRULE:FREQ=DAILY;COUNT=${days}`,
-          `SUMMARY:${escape(`Study civics, ${o.minutes} minutes`)}`,
-          `DESCRIPTION:${escape(`Today's plan: ${o.url}/exam`)}`,
+          `SUMMARY:${escape(o.t("Study civics, {n} minutes", { n: o.minutes }))}`,
+          `DESCRIPTION:${escape(o.t("Today's plan: {url}", { url: `${o.url}/exam` }))}`,
           `URL:${o.url}/exam`,
           "BEGIN:VALARM",
           "ACTION:DISPLAY",
-          "DESCRIPTION:Study civics",
+          `DESCRIPTION:${escape(o.t("Study civics"))}`,
           "TRIGGER:PT0S",
           "END:VALARM",
           "END:VEVENT",
@@ -55,8 +58,8 @@ export function studyCalendar(o: {
         `DTSTAMP:${stamp}`,
         `DTSTART;VALUE=DATE:${compact(o.examDate!)}`,
         `DTEND;VALUE=DATE:${compact(addDays(o.examDate!, 1))}`,
-        "SUMMARY:Citizenship interview",
-        `DESCRIPTION:${escape("Check the time and address on your appointment notice from USCIS.")}`,
+        `SUMMARY:${escape(o.t("Citizenship interview"))}`,
+        `DESCRIPTION:${escape(o.t("Check the time and address on your appointment notice from USCIS."))}`,
         "END:VEVENT",
       ]
     : [];

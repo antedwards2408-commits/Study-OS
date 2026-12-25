@@ -1,6 +1,7 @@
 import { FULL_ACCESS } from "@/lib/billing/pricing";
 import { FaqList, type FaqItem } from "./faq-list";
 import { SectionHeading } from "./section-heading";
+import { getT } from "@/lib/i18n/server";
 
 const FAQS: FaqItem[] = [
   {
@@ -13,7 +14,10 @@ const FAQS: FaqItem[] = [
   },
   {
     q: "Can I get the questions for free?",
-    a: `Yes. USCIS publishes them for free at uscis.gov. StudyOS adds the practice around them: a daily plan, practice tests, results by topic and a review of your mistakes. Practice test 1 is free with an account, and $${FULL_ACCESS.usd} once opens everything else.`,
+    a: [
+      "Yes. USCIS publishes them for free at uscis.gov. StudyOS adds the practice around them: a daily plan, practice tests, results by topic and a review of your mistakes. Practice test 1 is free with an account, and ${usd} once opens everything else.",
+      { usd: FULL_ACCESS.usd },
+    ],
   },
   {
     q: "How are my answers checked?",
@@ -41,7 +45,8 @@ const FAQS: FaqItem[] = [
   },
 ];
 
-export function Faq() {
+export async function Faq() {
+  const t = await getT();
   return (
     <section
       id="faq"
@@ -51,7 +56,7 @@ export function Faq() {
       <div className="page grid gap-12 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-16">
         {/* Stays beside the questions while a long answer is open. */}
         <div className="self-start lg:sticky lg:top-24">
-          <SectionHeading id="faq-title" title="Questions, answered honestly" />
+          <SectionHeading id="faq-title" title={t("Questions, answered honestly")} />
         </div>
         <FaqList items={FAQS} />
       </div>

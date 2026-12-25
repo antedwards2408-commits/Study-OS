@@ -4,6 +4,8 @@
 
 **Product:** StudyOS, a calm, focused workspace for people preparing for the US citizenship (naturalization) civics test. Many study on a phone around work and family, in their second or third language. Clarity beats cleverness.
 
+**Languages:** English and Spanish, switched with the button in the header ([docs/spanish.md](docs/spanish.md)). Spanish runs about 25% longer, so check new layouts in both.
+
 ---
 
 ## 1. Audit: where the repo stands

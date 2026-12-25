@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { withAuth } from "@/lib/exam/session-service";
 import { localDateString } from "@/lib/exam/planner";
 import { getExamProfile } from "@/lib/exam/queries";
+import { getT } from "@/lib/i18n/server";
 import { studyCalendar } from "@/lib/reminders/calendar";
 
 const DEFAULT_MINUTES = 20;
@@ -18,6 +19,7 @@ export async function GET(request: Request) {
       minutes: profile?.minutes_per_day ?? DEFAULT_MINUTES,
       url: new URL(request.url).origin,
       now,
+      t: await getT(),
     });
     return new NextResponse(file, {
       headers: {
