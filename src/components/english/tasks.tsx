@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { DictateButton, HearButton, useCanDictate, useCanSpeak } from "@/components/exam/speech";
+import { DictateButton, HearButton, useCanDictate, useCanSpeak, type Voice } from "@/components/exam/speech";
 import { Button } from "@/components/ui/button";
 import { inputBorder, inputClass } from "@/components/ui/field";
 import { checkReading, checkWriting, type SentenceCheck } from "@/lib/exam/english-test";
@@ -63,7 +63,8 @@ export function WritingTask({
   sentence,
   onResult,
   onPeek,
-}: Props & { /** Looked at the sentence. */ onPeek?: () => void }) {
+  voice,
+}: Props & { /** Looked at the sentence. */ onPeek?: () => void; /** Who reads it out. */ voice?: Voice }) {
   const id = useId();
   const canSpeak = useCanSpeak();
   const [text, setText] = useState("");
@@ -81,8 +82,8 @@ export function WritingTask({
       <div className="flex flex-col items-start gap-3">
         {canSpeak && (
           <div className="flex flex-wrap gap-x-6">
-            <HearButton text={sentence} label="Hear the sentence" />
-            <HearButton text={sentence} label="Slower" rate={0.6} />
+            <HearButton text={sentence} label="Hear the sentence" voice={voice} />
+            <HearButton text={sentence} label="Slower" rate={0.6} voice={voice} />
           </div>
         )}
         {shown && <p className="text-title-3 text-foreground">{sentence}</p>}

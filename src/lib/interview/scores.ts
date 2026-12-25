@@ -5,6 +5,8 @@ import { z } from "zod";
 const count = z.number().int().min(0).max(40);
 
 export const interviewScoresSchema = z.object({
+  /** The long interview, as long as the real one. */
+  full: z.boolean().optional(),
   /** Questions about the learner, the form and its words that were answered clearly. */
   speaking: z.object({ clear: count, asked: count, unchecked: count.optional() }),
   civics: z.object({ correct: count, asked: count, need: count }),
@@ -25,14 +27,14 @@ export const PART_NAMES: Record<InterviewPart, string> = {
   civics: "Civics",
 };
 
-/** Civics questions in a mock interview. The pass mark is the official share: 12 of 20 and 6 of 10. */
+/** Civics questions in a short mock interview; the full one has the official rules. The pass mark is the official share: 12 of 20 and 6 of 10. */
 export const CIVICS_RULES = { asked: 5, need: 3 } as const;
-/** Clear answers needed of the three about the learner, two thirds. USCIS sets no number; this is ours. */
-export const SPEAKING_NEEDED = 2;
+/** Clear answers needed about the learner: two thirds. USCIS sets no number; this is ours. */
+export const speakingNeeded = (asked: number): number => Math.ceil((asked * 2) / 3);
 
 export function passedParts(s: InterviewScores): Record<InterviewPart, boolean> {
   return {
-    speaking: s.speaking.asked > 0 && s.speaking.clear * 3 >= s.speaking.asked * 2,
+    speaking: s.speaking.asked > 0 && s.speaking.clear >= speakingNeeded(s.speaking.asked),
     civics: s.civics.correct >= s.civics.need,
     reading: s.reading.passed,
     writing: s.writing.passed,
@@ -40,3 +42,51 @@ export function passedParts(s: InterviewScores): Record<InterviewPart, boolean> 
 }
 
 export const passedAll = (s: InterviewScores): boolean => Object.values(passedParts(s)).every(Boolean);
+
+/** How one part went, in a few words. */
+export function partResult(part: InterviewPart, s: InterviewScores): string {
+  switch (part) {
+    case "speaking":
+      return `${s.speaking.clear} of ${s.speaking.asked}`;
+    case "civics":
+      return `${s.civics.correct} of ${s.civics.asked}`;
+    default:
+      return s[part].passed ? "passed" : "not yet";
+  }
+}
+
+/** The result of a part as a share, to compare interviews of different length. */
+function share(part: InterviewPart, s: InterviewScores): number {
+  switch (part) {
+    case "speaking":
+      return s.speaking.clear / Math.max(1, s.speaking.asked);
+    case "civics":
+      return s.civics.correct / Math.max(1, s.civics.asked);
+    default:
+      return s[part].passed ? 1 : 0;
+  }
+}
+
+export type PartChange = { part: InterviewPart; from: string; to: string; trend: "up" | "down" | "same" };
+
+/** The best news in one sentence, civics first. Null when nothing went up. */
+export function goodNews(list: readonly PartChange[]): string | null {
+  const up = [...list].reverse().find((c) => c.trend === "up");
+  if (!up) return null;
+  const name = up.part === "speaking" ? "answers about your form" : PART_NAMES[up.part].toLowerCase();
+  return up.to === "passed"
+    ? `You passed ${name} this time.`
+    : `Your ${name} went from ${up.from} to ${up.to}.`;
+}
+
+/** What changed in each part between two interviews. */
+export const changes = (from: InterviewScores, to: InterviewScores): PartChange[] =>
+  PARTS.map((part) => {
+    const difference = share(part, to) - share(part, from);
+    return {
+      part,
+      from: partResult(part, from),
+      to: partResult(part, to),
+      trend: Math.abs(difference) < 0.001 ? "same" : difference > 0 ? "up" : "down",
+    };
+  });

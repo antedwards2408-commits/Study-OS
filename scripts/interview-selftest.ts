@@ -8,9 +8,11 @@ import { READING, READING_WORDS, WRITING, WRITING_WORDS, checkReading, checkWrit
 import spanish from "../src/lib/exam/spanish.json";
 import { HOME_STATES } from "../src/lib/gov/states";
 import { parseGovernors, parseRepresentatives, parseSenators } from "../src/lib/gov/parse";
-import { SPEAKING_QUESTIONS, asksForHelp, asksToRepeat, givesUp, isPlainYesNo, speakingPlan, withoutQuestion } from "../src/lib/interview/script";
-import { TOTAL, asked, forStorage, scoresOf, startState, step, type InterviewEvent, type InterviewPlan, type TurnResult } from "../src/lib/interview/state";
-import { CIVICS_RULES, passedAll, passedParts, type InterviewPart } from "../src/lib/interview/scores";
+import { SPEAKING_QUESTIONS, asksForHelp, asksToRepeat, fullSpeakingPlan, givesUp, isPlainYesNo, refuses, speakingPlan, withoutQuestion } from "../src/lib/interview/script";
+import { forStorage, progress, scoresOf, startState, step, type InterviewEvent, type InterviewPlan, type TurnResult } from "../src/lib/interview/state";
+import { joinWav, speechPieces } from "../src/lib/ai/wav";
+import { knownLines, line, textOfLine } from "../src/lib/interview/lines";
+import { CIVICS_RULES, changes, goodNews, passedAll, passedParts, type InterviewPart } from "../src/lib/interview/scores";
 
 let failures = 0;
 function check(name: string, ok: boolean, detail = "") {
@@ -80,7 +82,11 @@ check("the official word lists are complete", READING_WORDS.flatMap((g) => g.wor
 console.log("\n== Mock interview ==");
 const plans = Array.from({ length: 1500 }, () => speakingPlan());
 check("three questions: about you, the form, a word", plans.every((p) => p.length === 3 && !p[0].meaning && !p[1].meaning && p[1].source.includes("N-400") && !!p[2].meaning));
-check("every question comes up", new Set(plans.flat().map((q) => q.id)).size === SPEAKING_QUESTIONS.length, `${new Set(plans.flat().map((q) => q.id)).size}/${SPEAKING_QUESTIONS.length}`);
+const fullPlans = Array.from({ length: 1500 }, () => fullSpeakingPlan());
+check("full: greeting, oath, name, then 12 more", fullPlans.every((p) => p.length === 15 && p[0].id === "greeting" && p[1].id === "oath" && !!p[1].intro && p[2].id === "name" && new Set(p).size === 15));
+for (const [name, list, size] of [["short", plans, SPEAKING_QUESTIONS.length - 2], ["full", fullPlans, SPEAKING_QUESTIONS.length]] as const)
+  check(`every question comes up: ${name}`, new Set(list.flat().map((q) => q.id)).size === size, `${new Set(list.flat().map((q) => q.id)).size}/${size}`);
+check("refuses the oath", ["No", "no, I don't", "I do not", "I can’t"].every(refuses) && !["I do", "Yes", "I swear", "I affirm"].some(refuses));
 for (const t of ["Can you repeat that?", "Could you say that again please", "Sorry?", "one more time", "more slowly please"]) check(`asks to repeat: "${t}"`, asksToRepeat(t));
 for (const t of ["I don't understand", "What does affirm mean?", "what is that", "I do not understand the question"]) check(`asks for help: "${t}"`, asksForHelp(t));
 for (const t of ["I work in a hospital", "No, never", "I am married", "Yes, I do", "My name is Ana", "I was born in Honduras"]) check(`just an answer: "${t}"`, !asksToRepeat(t) && !asksForHelp(t));
@@ -99,11 +105,11 @@ const LOST = ["I do not understand", "I did not understand the question", "No, I
 for (const t of LOST) check(`not a yes or no: "${t}"`, asksForHelp(t) && (asksForHelp(t) || !isPlainYesNo(t)));
 for (const t of ["yes", "No.", "Yes, I do", "No, I have not", "No, never", "Yes, officer", "I swear", "yes sir", "No I haven't", "I do"]) check(`plain yes or no: "${t}"`, isPlainYesNo(t) && !asksForHelp(t));
 for (const t of ["", "...", "banana", "I live in Texas", "Yes but it was a long time ago", "I have a dog", "No tengo"]) check(`needs the officer: "${t}"`, !isPlainYesNo(t));
-const plan: InterviewPlan = { id: "x", speaking: ["name", "taxes", "word-spouse"], reading: READING[0], writing: WRITING[0], test: "2025" };
-const turn = (part: InterviewPart, passed: boolean, extra: Partial<TurnResult> = {}): InterviewEvent => ({ type: "answered", reply: "Okay.", turn: { part, question: "q", passed, heard: "secret", feedback: "secret", ...extra } });
+const plan: InterviewPlan = { id: "x", full: false, speaking: ["name", "taxes", "word-spouse"], reading: [READING[0]], writing: [WRITING[0]], test: "2025" };
+const turn = (part: InterviewPart, passed: boolean, extra: Partial<TurnResult> = {}): InterviewEvent => ({ type: "answered", reply: [line("Okay.")], turn: { part, question: "q", passed, heard: "secret", feedback: "secret", ...extra } });
 const run = (events: InterviewEvent[], from = startState(plan)) => events.reduce(step, from);
 const toCivics = [turn("speaking", true, { unchecked: true }), turn("speaking", false), turn("speaking", true), turn("reading", true), turn("writing", true)];
-let st = run([{ type: "again", reply: "In other words", heard: "what" }]);
+let st = run([{ type: "again", reply: [line("In other words")], heard: "what" }]);
 check("a repeat stays on the question", st.phase === "speaking" && st.index === 0 && st.repeated === 1);
 check("a new question starts without repeats", step(st, turn("speaking", true)).repeated === 0);
 st = run(toCivics);
@@ -112,7 +118,7 @@ check("an answer to another part changes nothing", step(st, turn("reading", true
 check("nothing personal is kept in the tab", !JSON.stringify(forStorage(run(toCivics.slice(0, 3)))).includes("secret"));
 const three = Array.from({ length: 5 }, (_, i) => turn("civics", i < 3, { questionId: `c${i}` }));
 let end = run(three, st);
-check("ends after five civics questions", end.phase === "done" && asked(end) === TOTAL && TOTAL === 10);
+check("ends after five civics questions", end.phase === "done" && progress(end) === 1 && progress(st) === 0.5 && end.turns.length === 10);
 check("3 of 5 and 2 of 3 pass", passedAll(scoresOf(end)) && scoresOf(end).speaking.unchecked === 1 && scoresOf(end).civics.correct === 3);
 end = run(Array.from({ length: 5 }, (_, i) => turn("civics", i < 2, { questionId: `c${i}` })), st);
 check("2 of 5 does not pass", !passedParts(scoresOf(end)).civics && passedParts(scoresOf(end)).reading);
@@ -123,6 +129,48 @@ st = step(st, three[0]);
 check("a lost answer comes back", step(st, { type: "civics-sync", turns: known }).index === 2 && step(st, { type: "civics-sync", turns: known.slice(0, 1) }) === st);
 check("the fifth one ends it", step(st, { type: "civics-sync", turns: [...known, ...known, known[0]] }).phase === "done");
 check("same share as the real tests", [CIVICS_2025, CIVICS_2008].every((t) => t.need / t.asked === CIVICS_RULES.need / CIVICS_RULES.asked));
+
+const fullPlan: InterviewPlan = { ...plan, full: true, reading: READING.slice(0, 3), writing: WRITING.slice(0, 3) };
+const fullStart = run([turn("speaking", true), turn("speaking", true), turn("speaking", true)], startState(fullPlan));
+check("full: a second try after a wrong sentence", step(fullStart, turn("reading", false)).phase === "reading" && step(fullStart, turn("reading", false)).index === 1);
+check("full: one right sentence is enough", step(step(fullStart, turn("reading", false)), turn("reading", true)).phase === "writing");
+check("full: three wrong sentences end it", run([1, 2, 3].map(() => turn("reading", false)), fullStart).phase === "writing");
+const fullCivics = run([turn("reading", true), turn("writing", false), turn("writing", true)], fullStart);
+const answers = (list: string) => [...list].map((c, i) => turn("civics", c === "1", { questionId: `f${i}` }));
+for (const [test, list, over, name] of [
+  ["2025", "1".repeat(12), true, "12 right"],
+  ["2025", "1".repeat(11) + "0".repeat(8), false, "11 right, 8 wrong"],
+  ["2025", "0".repeat(9), true, "9 wrong"],
+  ["2025", "1".repeat(11) + "0".repeat(8) + "1", true, "12 of 20"],
+  ["2008", "1".repeat(6), true, "6 right"],
+  ["2008", "0".repeat(4) + "1".repeat(5), false, "5 right, 4 wrong"],
+  ["2008", "0".repeat(5), true, "5 wrong"],
+] as const) {
+  const last = run(answers(list), { ...fullCivics, plan: { ...fullPlan, test } });
+  check(`full ${test}: ${over ? "stops at" : "goes on with"} ${name}`, (last.phase === "done") === over && (!over || passedParts(scoresOf(last)).civics === [...list].filter((c) => c === "1").length >= (test === "2025" ? 12 : 6)));
+}
+const fullEnd = scoresOf(run(answers("011111111111" + "1"), fullCivics));
+check("full: scores count what was asked", fullEnd.full === true && fullEnd.civics.asked === 13 && fullEnd.civics.need === 12 && fullEnd.writing.tries === 2 && passedAll(fullEnd), JSON.stringify(fullEnd));
+const before = scoresOf(run([...toCivics.slice(0, 3), turn("reading", false), turn("writing", true), ...answers("11000")]));
+const after = scoresOf(run([...toCivics, ...answers("11111")]));
+check("progress in words", goodNews(changes(before, after)) === "Your civics went from 2 of 5 to 5 of 5.", goodNews(changes(before, after)) ?? "");
+check("progress in every part", changes(before, after).map((c) => c.trend).join() === "same,up,same,up" && changes(after, before)[3].trend === "down" && goodNews(changes(after, before)) === null);
+
+console.log("\n== The officer's voice ==");
+const lines = knownLines();
+check("every line has its own id and is found again", new Set(lines.map((l) => l.id)).size === lines.length && lines.every((l) => textOfLine(l.id!) === l.text), `${lines.length} lines`);
+check("unknown text has no recording", line("Say anything").id === undefined && textOfLine("t-x") === undefined);
+check("pieces are short enough and complete", [...lines.map((l) => l.text), ...rows.map((r) => r.stem), "a".repeat(450)].every((t) => speechPieces(t, 200).every((p) => p.length <= 200 && p) && speechPieces(t, 200).join("").replaceAll(" ", "") === t.replaceAll(" ", "")));
+const wav = (data: number[], { size = data.length, rate = 24000, extra = false } = {}) => {
+  const b = Buffer.alloc(44 + data.length);
+  b.write("RIFF", 0); b.writeUInt32LE(0xffffffff, 4); b.write("WAVEfmt ", 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write("data", 36); b.writeUInt32LE(size, 40);
+  Buffer.from(data).copy(b, 44);
+  return extra ? Buffer.concat([b.subarray(0, 36), Buffer.from("LIST\x03\0\0\0abc\0", "latin1"), b.subarray(36)]) : b;
+};
+const joined = joinWav([wav([1, 2, 3, 4], { size: 0xffffffff }), wav([5, 6], { extra: true })]);
+check("recordings are joined and get their real size", joined?.length === 50 && joined.readUInt32LE(40) === 6 && joined.readUInt32LE(4) === 42 && joined.subarray(44).join() === "1,2,3,4,5,6");
+check("anything else is refused", joinWav([Buffer.from("not a recording at all")]) === null && joinWav([wav([1, 2]), wav([1, 2], { rate: 8000 })]) === null && joinWav([]) === null && joinWav([wav([])]) === null);
 
 console.log("\n== Spanish ==");
 const es = spanish as Record<string, { q: string; a: string[] }>;

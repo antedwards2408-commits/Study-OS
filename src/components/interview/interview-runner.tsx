@@ -1,22 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { Loader2, X } from "lucide-react";
 import { WritingTask } from "@/components/english/tasks";
 import { exitClass } from "@/components/exam/session-chrome";
-import { unlockVoice } from "@/components/exam/speech";
 import { Button, LinkButton } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { civicsSoFar } from "@/lib/actions/interview";
 import { testByVersion, type CivicsVersion } from "@/lib/exam/civics";
-import { GREETING, speakingQuestion } from "@/lib/interview/script";
-import { PART_NAMES } from "@/lib/interview/scores";
+import { line, questionLine, type Line } from "@/lib/interview/lines";
+import { GREETING, PHRASES, civicsIntro, speakingQuestion } from "@/lib/interview/script";
+import { PART_NAMES, type InterviewScores } from "@/lib/interview/scores";
 import {
-  TOTAL,
-  asked,
   forStorage,
   partLength,
+  progress,
   startState,
   step,
   type InterviewEvent,
@@ -29,9 +37,10 @@ import { AnswerPanel } from "./answer-panel";
 import { MuteButton, OfficerLine } from "./officer";
 import { useRecorder } from "./recorder";
 import { Scorecard } from "./scorecard";
+import { dismissOfficer, officerVoice, prepare, stopOfficer, unlockOfficer } from "./voice";
 
 /** Changes when the saved shape does, so an interview from before an update is not opened. */
-const VERSION = 2;
+const VERSION = 3;
 const noSubscription = () => () => {};
 
 function readSaved(raw: string | null): InterviewState | null {
@@ -43,10 +52,28 @@ function readSaved(raw: string | null): InterviewState | null {
   }
 }
 
+type InterviewLength = "short" | "full";
+const LENGTHS: Record<InterviewLength, { name: string; detail: string }> = {
+  short: { name: "Short", detail: "10 questions, about 5 minutes" },
+  full: { name: "Full length", detail: "Like the real one, about 20 minutes" },
+};
+
 /** The whole interview, one question at a time. Nothing about the learner's application is kept. */
-export function InterviewRunner({ plan, storageKey }: { plan: InterviewPlan; storageKey: string }) {
+export function InterviewRunner({
+  plans,
+  previous,
+  storageKey,
+}: {
+  plans: Record<InterviewLength, InterviewPlan>;
+  /** Scores of the last interview, to compare with. */
+  previous: InterviewScores | null;
+  storageKey: string;
+}) {
   const [active, setActive] = useState<InterviewState | null>(null);
-  const [test, setTest] = useState<CivicsVersion>(plan.test);
+  // Saving the scores loads the page again, and then the last interview is this one.
+  const [compareWith] = useState(previous);
+  const [length, setLength] = useState<InterviewLength>("short");
+  const [test, setTest] = useState<CivicsVersion>(plans.short.test);
   const raw = useSyncExternalStore(
     noSubscription,
     () => {
@@ -62,13 +89,13 @@ export function InterviewRunner({ plan, storageKey }: { plan: InterviewPlan; sto
   const found = useMemo(() => readSaved(raw), [raw]);
   const saved = startOver ? null : found;
 
-  if (active) return <Interview initial={active} storageKey={storageKey} />;
+  if (active) return <Interview initial={active} previous={compareWith} storageKey={storageKey} />;
 
   function begin(state: InterviewState) {
-    unlockVoice();
+    unlockOfficer();
     setActive(state);
   }
-  const fresh = () => begin(startState({ ...plan, test }));
+  const fresh = () => begin(startState({ ...plans[length], test }));
 
   return (
     <main className="page flex flex-1 flex-col items-center justify-center gap-8 py-16 text-center">
@@ -77,35 +104,31 @@ export function InterviewRunner({ plan, storageKey }: { plan: InterviewPlan; sto
           {saved ? "Your interview is still open" : "Ready for your interview?"}
         </h1>
         <p className="mx-auto mt-2 max-w-prose text-body text-muted">
-          Turn your sound on and find a quiet place. It takes about 5 minutes. Your browser will ask to use the
+          Turn your sound on and find a quiet place. Your browser will ask to use the
           microphone. The officer is a computer, not USCIS.
         </p>
       </div>
       {!saved && (
-        <fieldset>
-          <legend className="mx-auto mb-3 text-small font-medium text-foreground">Civics questions from</legend>
-          <div className="flex flex-wrap justify-center gap-3">
-            {(["2025", "2008"] as const).map((version) => (
-              <label
-                key={version}
-                className="press flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-border-control bg-surface px-4 py-2 text-left has-checked:border-brand has-checked:bg-brand-soft"
-              >
-                <input
-                  type="radio"
-                  name="test"
-                  value={version}
-                  checked={test === version}
-                  onChange={() => setTest(version)}
-                  className="h-5 w-5 accent-brand"
-                />
-                <span className="text-body text-foreground">
-                  {testByVersion(version).name}
-                  <span className="block text-small text-muted">{testByVersion(version).bank} questions</span>
-                </span>
-              </label>
+        <>
+          <Choices legend="Length">
+            {(["short", "full"] as const).map((l) => (
+              <Choice key={l} group="length" value={l} checked={length === l} onPick={() => setLength(l)} {...LENGTHS[l]} />
             ))}
-          </div>
-        </fieldset>
+          </Choices>
+          <Choices legend="Civics questions from">
+            {(["2025", "2008"] as const).map((version) => (
+              <Choice
+                key={version}
+                group="test"
+                value={version}
+                checked={test === version}
+                onPick={() => setTest(version)}
+                name={testByVersion(version).name}
+                detail={`${testByVersion(version).bank} questions`}
+              />
+            ))}
+          </Choices>
+        </>
       )}
       <div className="flex flex-wrap justify-center gap-3">
         <Button type="button" size="lg" onClick={saved ? () => begin(saved) : fresh}>
@@ -125,7 +148,90 @@ export function InterviewRunner({ plan, storageKey }: { plan: InterviewPlan; sto
   );
 }
 
-function Interview({ initial, storageKey }: { initial: InterviewState; storageKey: string }) {
+function Choices({ legend, children }: { legend: string; children: ReactNode }) {
+  return (
+    <fieldset>
+      <legend className="mx-auto mb-3 text-small font-medium text-foreground">{legend}</legend>
+      <div className="flex flex-wrap justify-center gap-3">{children}</div>
+    </fieldset>
+  );
+}
+
+function Choice({
+  group,
+  value,
+  checked,
+  onPick,
+  name,
+  detail,
+}: {
+  group: string;
+  value: string;
+  checked: boolean;
+  onPick: () => void;
+  name: string;
+  detail: string;
+}) {
+  return (
+    <label className="press flex min-h-14 w-full max-w-80 cursor-pointer items-center gap-3 rounded-xl border border-border-control bg-surface px-4 py-2 text-left has-checked:border-brand has-checked:bg-brand-soft sm:w-auto">
+      <input
+        type="radio"
+        name={group}
+        value={value}
+        checked={checked}
+        onChange={onPick}
+        className="h-5 w-5 shrink-0 accent-brand"
+      />
+      <span className="text-body text-foreground">
+        {name}
+        <span className="block text-small text-muted">{detail}</span>
+      </span>
+    </label>
+  );
+}
+
+const isLine = (l: Line | undefined): l is Line => l !== undefined;
+
+/** What the officer says before the current question, after the reply to the last answer. */
+function introduction({ plan, phase, index }: InterviewState): Line[] {
+  switch (phase) {
+    case "speaking": {
+      const intro = speakingQuestion(plan.speaking[index])?.intro;
+      return [index === 0 ? line(GREETING) : undefined, intro ? line(intro) : undefined].filter(isLine);
+    }
+    case "reading":
+      return [line(index === 0 ? PHRASES.reading : PHRASES.readAnother)];
+    case "writing":
+      return [line(index === 0 ? PHRASES.writing : PHRASES.writeAnother)];
+    case "civics":
+      return index === 0 ? [line(civicsIntro(partLength(plan, "civics"), plan.full))] : [];
+    default:
+      return [];
+  }
+}
+
+/** What comes after the current question, if nothing unusual happens. */
+function upcoming(state: InterviewState): Line[] {
+  const { plan, phase, index } = state;
+  if (phase === "speaking" && index + 1 < plan.speaking.length) {
+    const next = { ...state, index: index + 1 };
+    return [...introduction(next), line(speakingQuestion(plan.speaking[index + 1])?.text ?? "")];
+  }
+  if (phase === "speaking") return introduction({ ...state, phase: "reading", index: 0 });
+  if (phase === "reading") return [...introduction({ ...state, phase: "writing", index: 0 }), line(plan.writing[0])];
+  if (phase === "writing") return introduction({ ...state, phase: "civics", index: 0 });
+  return [];
+}
+
+function Interview({
+  initial,
+  previous,
+  storageKey,
+}: {
+  initial: InterviewState;
+  previous: InterviewScores | null;
+  storageKey: string;
+}) {
   const [state, dispatch] = useReducer(step, initial);
   const typing = useState(false);
   const { plan, phase, index, said, heard, repeated, sessionId } = state;
@@ -145,17 +251,28 @@ function Interview({ initial, storageKey }: { initial: InterviewState; storageKe
     fetch(`/api/exam/sessions/${sessionId}/finish`, { method: "POST" }).catch(() => undefined);
   }, [sessionId, phase]);
 
-  useEffect(() => () => window.speechSynthesis?.cancel(), []);
+  useEffect(() => dismissOfficer, []);
+  // Fetched while the learner answers, so that the officer goes on without a pause.
+  useEffect(() => {
+    prepare(upcoming(state));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once for every question
+  }, [phase, index]);
   useEffect(() => {
     // In braces: browsers may return a promise here, and React would take it for a cleanup.
     window.scrollTo({ top: 0 });
   }, [phase, index]);
 
-  if (phase === "done") return <Scorecard state={state} onAccept={(turn) => dispatch({ type: "accept", turn })} />;
+  if (phase === "done")
+    return (
+      <Scorecard state={state} previous={previous} onAccept={(turn) => dispatch({ type: "accept", turn })} />
+    );
 
   const question = phase === "speaking" ? speakingQuestion(plan.speaking[index]) : undefined;
   const turnKey = `${phase}-${index}-${repeated}`;
-  const again = repeated > 0 && said !== "";
+  const again = repeated > 0 && said.length > 0;
+  const lead = again ? said : [...said, ...introduction(state)];
+  const length = partLength(plan, phase);
+  const upTo = plan.full && phase === "civics" ? "up to " : "";
 
   return (
     <>
@@ -167,16 +284,17 @@ function Interview({ initial, storageKey }: { initial: InterviewState; storageKe
           </Link>
           <h1 className="truncate text-small tabular-nums text-foreground">
             {PART_NAMES[phase]}
-            {partLength(phase) > 1 && (
+            {length > 1 && (
               <span className="text-muted">
-                , question {index + 1} of {partLength(phase)}
+                , {phase === "reading" || phase === "writing" ? "try" : "question"} {index + 1} of {upTo}
+                {length}
               </span>
             )}
           </h1>
           <MuteButton />
         </div>
         <ProgressBar
-          value={(asked(state) / TOTAL) * 100}
+          value={progress(state) * 100}
           label="Interview progress"
           className="absolute inset-x-0 -bottom-px rounded-none"
         />
@@ -186,8 +304,8 @@ function Interview({ initial, storageKey }: { initial: InterviewState; storageKe
           {question && (
             <VoiceStep
               key={turnKey}
-              lead={again ? said : index === 0 ? GREETING : said}
-              question={again ? undefined : question.text}
+              lead={lead}
+              question={again ? undefined : line(question.text)}
               heard={heard}
               request={{ stage: "speaking", item: plan.speaking[index], repeated }}
               typing={typing}
@@ -197,10 +315,10 @@ function Interview({ initial, storageKey }: { initial: InterviewState; storageKe
           {phase === "reading" && (
             <VoiceStep
               key={turnKey}
-              lead={`${said} Now the reading test. Please read this sentence out loud.`.trim()}
-              sentence={plan.reading}
+              lead={lead}
+              sentence={plan.reading[index]}
               heard={heard}
-              request={{ stage: "reading", item: plan.reading, repeated }}
+              request={{ stage: "reading", item: plan.reading[index], repeated }}
               typing={typing}
               onEvent={dispatch}
             />
@@ -208,8 +326,8 @@ function Interview({ initial, storageKey }: { initial: InterviewState; storageKe
           {phase === "writing" && (
             <WritingStep
               key={turnKey}
-              lead={`${said} Now the writing test. Please write this sentence.`.trim()}
-              sentence={plan.writing}
+              lead={lead}
+              sentence={plan.writing[index]}
               heard={heard}
               onEvent={dispatch}
             />
@@ -261,8 +379,8 @@ function VoiceStep({
   onEvent,
   onConflict,
 }: {
-  lead: string;
-  question?: string;
+  lead: Line[];
+  question?: Line;
   /** Reading test: on screen from the start, never read out by the officer. */
   sentence?: string;
   heard: string;
@@ -277,7 +395,7 @@ function VoiceStep({
   const recorder = useRecorder({ onAudio: (audio) => void send({ audio }), onError: setError });
 
   async function send(answer: Parameters<typeof sendTurn>[1]) {
-    window.speechSynthesis?.cancel();
+    stopOfficer();
     setBusy(true);
     setError(null);
     try {
@@ -294,7 +412,7 @@ function VoiceStep({
   const judgeMyself = (passed: boolean) =>
     onEvent({
       type: "answered",
-      reply: "Okay, thank you.",
+      reply: [line(PHRASES.thanks)],
       turn: { part: "reading", question: sentence ?? "", passed, feedback: "You checked this one yourself." },
     });
 
@@ -352,7 +470,7 @@ function WritingStep({
   heard,
   onEvent,
 }: {
-  lead: string;
+  lead: Line[];
   sentence: string;
   heard: string;
   onEvent: (event: InterviewEvent) => void;
@@ -360,17 +478,18 @@ function WritingStep({
   const [peeked, setPeeked] = useState(false);
   return (
     <>
-      <OfficerLine lead={lead} dictation={sentence} heard={heard} />
+      <OfficerLine lead={lead} dictation={line(sentence)} heard={heard} />
       <WritingTask
         sentence={sentence}
+        voice={officerVoice}
         onPeek={() => {
-          window.speechSynthesis?.cancel();
+          stopOfficer();
           setPeeked(true);
         }}
         onResult={({ passed, missing }, written) =>
           onEvent({
             type: "answered",
-            reply: passed ? "Good. Thank you." : "Okay, thank you.",
+            reply: [line(passed ? PHRASES.good : PHRASES.thanks)],
             turn: {
               part: "writing",
               question: sentence,
@@ -432,6 +551,7 @@ function CivicsStep({
         const { sessionId } = await api<{ sessionId: string }>("/api/exam/sessions", {
           mode: "practice",
           interview: state.plan.test,
+          full: state.plan.full,
         });
         session.current = sessionId;
         onEvent({ type: "session", sessionId });
@@ -473,17 +593,12 @@ function CivicsStep({
       </p>
     );
 
-  const again = repeated > 0 && said !== "";
-  const lead = again
-    ? said
-    : index === 0
-      ? `${said} Now I will ask you ${partLength("civics")} civics questions.`.trim()
-      : said;
+  const again = repeated > 0 && said.length > 0;
   return (
     <VoiceStep
       key={repeated}
-      lead={lead}
-      question={again ? undefined : question.stem}
+      lead={again ? said : [...said, ...introduction(state)]}
+      question={again ? undefined : questionLine(question.id, question.stem)}
       heard={heard}
       request={{ stage: "civics", item: question.id, sessionId: question.sessionId, repeated }}
       typing={typing}

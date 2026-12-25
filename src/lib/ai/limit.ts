@@ -4,8 +4,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 import { AIError } from "./groq";
 
-/** AI requests one person can make per UTC day with full access, across every AI feature. */
-export const DAILY_AI_LIMIT = 40;
+/**
+ * AI requests one person can make per UTC day with full access, across every AI feature.
+ * A full mock interview takes about 40.
+ */
+export const DAILY_AI_LIMIT = 100;
 
 /** Tutor messages a day on the free plan. */
 export const FREE_DAILY_AI_LIMIT = 3;

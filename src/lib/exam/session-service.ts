@@ -157,6 +157,8 @@ export const createSessionSchema = z.object({
   show: z.enum(["all", "new", "missed"]).optional(),
   /** Practice only: the civics part of a mock interview, with questions from this list. */
   interview: z.enum(["2025", "2008"]).optional(),
+  /** With `interview`: as many questions as on the real test. */
+  full: z.boolean().optional(),
 });
 
 export const answerSchema = z.object({
@@ -463,7 +465,7 @@ export async function createSession(
     });
     planned = expandCases(ids, checkable, groups, total);
   } else if (input.interview) {
-    planned = shuffle(samplePlan(withoutLocal(pool, test), new Set(), weights, CIVICS_RULES.asked));
+    planned = shuffle(samplePlan(withoutLocal(pool, test), new Set(), weights, (input.full ? test : CIVICS_RULES).asked));
   } else if (input.mode === "practice") {
     const total = input.count ?? PRACTICE_ITEMS;
     const { categoryId, senior, show = "all" } = input;
