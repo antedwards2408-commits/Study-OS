@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { dictionary } from "@/lib/i18n/server";
-import { makeT, type Lang } from "@/lib/i18n/translate";
+import { makeT, type Dict } from "@/lib/i18n/translate";
 
 // Reminder emails go out through Resend's HTTP API. Without the settings below, the switch in
 // Settings doesn't appear and nothing is sent. Steps: docs/reminders.md.
@@ -34,10 +34,10 @@ export function validUnsubscribe(userId: string, token: string): boolean {
   return !!secret && equal(token, sign(userId, secret));
 }
 
-export type Reminder = { userId: string; email: string; language: Lang; daysLeft: number | null; minutes: number };
+export type Reminder = { userId: string; email: string; language: "en" | "es"; daysLeft: number | null; minutes: number };
 
-function message(r: Reminder, origin: string, c: { secret: string; from: string }) {
-  const t = makeT(r.language, dictionary(r.language));
+function message(r: Reminder, origin: string, c: { secret: string; from: string }, spanish: Dict) {
+  const t = makeT(r.language, r.language === "es" ? spanish : null);
   const query = `u=${r.userId}&t=${sign(r.userId, c.secret)}`;
   const stop = `${origin}/unsubscribe?${query}`;
   const when =
@@ -81,10 +81,11 @@ export const BATCH = 100;
 export async function sendReminders(reminders: Reminder[], origin: string): Promise<void> {
   const c = config();
   if (!c) throw new Error("reminders are not configured");
+  const spanish = await dictionary("es");
   const res = await fetch(process.env.RESEND_API_URL ?? "https://api.resend.com/emails/batch", {
     method: "POST",
     headers: { Authorization: `Bearer ${c.key}`, "Content-Type": "application/json" },
-    body: JSON.stringify(reminders.map((r) => message(r, origin, c))),
+    body: JSON.stringify(reminders.map((r) => message(r, origin, c, spanish))),
     signal: AbortSignal.timeout(20_000),
   });
   if (!res.ok) throw new Error(`Resend answered ${res.status}: ${(await res.text()).slice(0, 300)}`);

@@ -62,7 +62,7 @@ export function StartExamButton({
         <span className="sr-only"> {title}</span>
       </Button>
       {error && (
-        <p role="alert" className="max-w-56 text-right text-small text-danger">
+        <p role="alert" className="max-w-56 text-end text-small text-danger">
           {t(error)}
         </p>
       )}

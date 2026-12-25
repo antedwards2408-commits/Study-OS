@@ -4,7 +4,7 @@ import Link from "next/link";
 import { LinkButton } from "@/components/ui/button";
 import { NavLinks } from "./nav-links";
 import { useT } from "@/components/i18n/lang-provider";
-import { LanguageButton } from "@/components/i18n/language-button";
+import { LanguageMenu } from "@/components/i18n/language-menu";
 
 const NAV = [
   { href: "/#how-it-works", label: "How it works" },
@@ -23,7 +23,7 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
     <>
       {/* Below 1024px the bar has no room for a third button, so it gets the line above it. */}
       <div className="lg:hidden">
-        <LanguageButton long />
+        <LanguageMenu long />
       </div>
       <header className="bar site-bar sticky top-0 z-40 border-b border-border">
         <div className="page flex h-14 items-center justify-between gap-4">
@@ -39,7 +39,7 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
 
           <div className="flex items-center gap-2">
             <div className="hidden lg:contents">
-              <LanguageButton />
+              <LanguageMenu />
             </div>
             {signedIn ? (
               <LinkButton href="/start" variant="secondary" size="sm">

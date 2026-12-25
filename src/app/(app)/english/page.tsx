@@ -78,7 +78,7 @@ export default async function EnglishPage() {
         ))}
       </div>
       <Section title={t("What passes")} className="max-w-[720px]">
-        <ul className="list-disc space-y-2 pl-5 text-body text-foreground">
+        <ul className="list-disc space-y-2 ps-5 text-body text-foreground">
           <li>{t("Reading: say every important word without long stops. An accent is fine.")}</li>
           <li>{t("Writing: the officer understands your sentence. Small mistakes in spelling, capitals or commas are fine.")}</li>
           <li>{t("Writing: don't shorten words. Numbers can be digits or words.")}</li>

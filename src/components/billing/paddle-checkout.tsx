@@ -43,7 +43,7 @@ function PaddleCheckoutOpener({ token }: { token: string }) {
     openedFor.current = transactionId;
     paddle.Checkout.open({
       transactionId,
-      settings: { successUrl: `${window.location.origin}/billing/success` },
+      settings: { successUrl: `${window.location.origin}/billing/success?txn=${encodeURIComponent(transactionId)}` },
     });
   }
 

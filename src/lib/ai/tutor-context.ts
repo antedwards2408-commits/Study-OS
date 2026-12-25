@@ -1,5 +1,7 @@
 import "server-only";
 
+import { LANGUAGES } from "@/lib/i18n/languages";
+import { getLang } from "@/lib/i18n/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 import { trustedClient } from "@/lib/supabase/admin";
@@ -120,9 +122,12 @@ export async function tutorContext(
   } catch (err) {
     console.error("[tutor] context failed", err instanceof Error ? err.message : err);
   }
-  if (settings?.language === "es") {
+  // The language they read the site in, or Spanish when they turned that on in Settings.
+  const lang = await getLang();
+  const spoken = settings?.language === "es" ? "Spanish" : LANGUAGES[lang].english;
+  if (spoken !== "English") {
     parts.push(
-      "Explain in simple Spanish. Always give the test question and its official answer in English too, because the interview is in English.",
+      `Explain in simple ${spoken}. Always give the test question and its official answer in English too, because the interview is in English.`,
     );
   }
   return parts.filter(Boolean).join("\n\n");

@@ -13,6 +13,15 @@ const PUBLIC_PATHS = [
   "/pricing",
   "/try",
   "/billing/success",
+  "/groups",
+  "/contact",
+  "/privacy",
+  "/terms",
+  "/refunds",
+  "/account-deleted",
+  "/civics-questions",
+  "/robots.txt",
+  "/sitemap.xml",
   // Paddle calls this without a session; the route verifies its own signature.
   "/api/billing/webhook",
   // Vercel's daily call; the route checks the cron secret.
@@ -21,6 +30,9 @@ const PUBLIC_PATHS = [
   "/unsubscribe",
   "/api/unsubscribe",
 ];
+
+/** Every page below these is public too. */
+const PUBLIC_FOLDERS = ["/civics-questions/", "/join/"];
 
 export async function proxy(request: NextRequest) {
   // Supabase sends people to the home page when it doesn't know our callback address. Without
@@ -64,7 +76,7 @@ export async function proxy(request: NextRequest) {
     () => null,
   );
 
-  const isPublic = PUBLIC_PATHS.includes(request.nextUrl.pathname);
+  const isPublic = PUBLIC_PATHS.includes(pathname) || PUBLIC_FOLDERS.some((folder) => pathname.startsWith(folder));
 
   if (!user && !isPublic) {
     // fetch() follows redirects silently, so an API call would get the

@@ -5,7 +5,13 @@ import { useT } from "@/components/i18n/lang-provider";
 
 const LINKS = [
   { href: "/pricing", label: "Pricing" },
+  { href: "/groups", label: "For groups" },
+  { href: "/civics-questions", label: "All civics questions" },
   { href: "/#faq", label: "FAQ" },
+  { href: "/contact", label: "Contact" },
+  { href: "/refunds", label: "Refunds" },
+  { href: "/privacy", label: "Privacy" },
+  { href: "/terms", label: "Terms" },
   { href: "/sign-in", label: "Sign in" },
   { href: "/sign-up", label: "Sign up" },
 ];
@@ -39,6 +45,7 @@ export function SiteFooter() {
             </a>,
             })}
           </p>
+          {t.lang !== "en" && <p>{t("If a translation is unclear, the English version counts.")}</p>}
           <p>{t("© {value} PassN400. All rights reserved.", { value: new Date().getFullYear() })}</p>
         </div>
       </div>

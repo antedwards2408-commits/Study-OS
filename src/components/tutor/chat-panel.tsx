@@ -108,7 +108,9 @@ export function ChatPanel({
             )}
           >
             <span className="sr-only">{m.role === "user" ? t("You: ") : t("Tutor: ")}</span>
-            {m.content}
+            <span dir="auto" className="block">
+              {m.content}
+            </span>
           </div>
         ))}
 
@@ -123,7 +125,7 @@ export function ChatPanel({
                     inputRef.current?.focus({ preventScroll: true });
                     void send(s);
                   }}
-                  className="press min-h-11 rounded-full border border-border-control px-4 py-2 text-left text-small text-foreground hover:bg-fill"
+                  className="press min-h-11 rounded-full border border-border-control px-4 py-2 text-start text-small text-foreground hover:bg-fill"
                 >
                   {s}
                 </button>
@@ -152,6 +154,7 @@ export function ChatPanel({
         className="flex items-end gap-2 rounded-2xl border border-border-control bg-surface p-1.5 has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-brand-text"
       >
         <textarea
+          dir="auto"
           ref={inputRef}
           rows={1}
           value={input}

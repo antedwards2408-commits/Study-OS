@@ -34,7 +34,7 @@ export async function saveLearnerSettings(input: z.input<typeof schema>): Promis
   if (!language) {
     // The first save of another choice would set the language to English.
     const saved = await supabase.from("learner_settings").select("language").eq("user_id", user.id).maybeSingle();
-    if (!saved.error && !saved.data) language = await getLang();
+    if (!saved.error && !saved.data) language = (await getLang()) === "es" ? "es" : "en";
   }
 
   const { error } = await supabase.from("learner_settings").upsert(

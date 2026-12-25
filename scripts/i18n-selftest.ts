@@ -1,23 +1,25 @@
-// Every text on the site has a Spanish version, with the same placeholders, and no version is left over.
+// Every text on the site is translated, with the same placeholders, and no translation is left over.
+// Give language codes to check only those.
 // Run: npx tsx scripts/i18n-selftest.ts
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
 import { CIVICS_2008, CIVICS_2025 } from "../src/lib/exam/civics";
 import { READING_WORDS, WRITING_WORDS } from "../src/lib/exam/english-test";
-import es from "../src/lib/i18n/es.json";
+import { WORD_DECKS } from "../src/lib/exam/words";
+import { LANGS } from "../src/lib/i18n/languages";
 
 const SRC = join(__dirname, "../src");
 const files = (readdirSync(SRC, { recursive: true }) as string[])
   // Nursing question types and the preview pages are not reachable any more.
-  .filter((f) => /\.tsx?$/.test(f) && !/preview|items\/(bowtie|matrix|drag-drop|highlight|sata|mcq)|case-study/.test(f))
+  .filter((f) => /\.tsx?$/.test(f) && !/preview|i18n\/languages|items\/(bowtie|matrix|drag-drop|highlight|sata|mcq)|case-study/.test(f))
   .map((f) => join(SRC, f));
 
 /** Properties that hold texts, in files that translate. */
 const TEXT = /^(title|label|shortLabel|body|detail|term|hint|word|text|q|a|name|lead|domain|message|error|feedback|upgrade)$/;
 /** English on purpose: what the officer says, the test itself, names and emails. */
 const ENGLISH =
-  /lib\/(interview\/(script|lines)|exam\/(english-test|short-answer|spanish|local-answers|engine)|gov|ai\/(tutor|officer|tutor-context|wav|groq))|app\/api|global-error/;
+  /lib\/(interview\/(script|lines)|exam\/(words|english-test|short-answer|spanish|local-answers|engine)|gov|ai\/(tutor|officer|tutor-context|wav|groq))|app\/api|global-error/;
 
 const wanted = new Map<string, string>();
 const literals = new Set<string>();
@@ -42,6 +44,7 @@ for (const file of files) {
     if (ts.isCallExpression(node)) {
       const callee = node.expression.getText();
       if (/^(t|t\.rich|pageMeta|\(await getT\(\)\))$/.test(callee)) node.arguments.forEach((a, i) => (i === 0 || callee === "pageMeta") && want(a));
+      if (callee === "fail" && /lib\/actions/.test(file) && node.arguments[0]) want(node.arguments[0]);
       if (/^(setError|onError)$/.test(callee) && node.arguments[0]) want(node.arguments[0]);
     }
     if (ts.isNewExpression(node) && node.expression.getText() === "AIError" && node.arguments?.[0]) want(node.arguments[0]);
@@ -54,6 +57,8 @@ for (const file of files) {
       const value = ts.isStringLiteralLike(node.initializer) ? node.initializer.text : " ";
       if (/^[A-Z0-9]|[ .]/.test(value)) want(node.initializer);
     }
+    if (ts.isJsxAttribute(node) && node.name.getText() === "soon" && node.initializer && ts.isStringLiteral(node.initializer)) want(node.initializer);
+    if (ts.isVariableDeclaration(node) && node.name.getText() === "failed" && /lib\/actions/.test(file) && node.initializer) want(node.initializer);
     // const NAMES: Record<Kind, string> = { … }
     if (ts.isVariableDeclaration(node) && /Record<.*, string>$/.test(node.type?.getText() ?? "") && !ENGLISH.test(file))
       if (node.initializer && ts.isObjectLiteralExpression(node.initializer))
@@ -65,21 +70,28 @@ for (const file of files) {
 }
 
 for (const test of [CIVICS_2025, CIVICS_2008])
-  for (const text of [test.name, ...test.topics.flatMap((t) => [t.name, t.domain])]) wanted.set(text, "civics.ts");
+  for (const text of [test.name, test.filed, ...test.topics.flatMap((t) => [t.name, t.domain])]) wanted.set(text, "civics.ts");
 for (const { name } of [...READING_WORDS, ...WRITING_WORDS]) wanted.set(name, "english-test.ts");
 
-const dict: Record<string, string> = es;
+for (const deck of WORD_DECKS) for (const text of [deck.name, ...deck.cards.map((c) => c.meaning)]) wanted.set(text, "words.ts");
+
 const names = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join();
 const problems: string[] = [];
-for (const [text, where] of wanted) if (!(text in dict)) problems.push(`no Spanish: ${JSON.stringify(text)} (${where})`);
-for (const [text, spanish] of Object.entries(dict)) {
-  if (names(text) !== names(spanish)) problems.push(`placeholders differ: ${JSON.stringify(text)}`);
-  if (/^\s/.test(text) !== /^\s/.test(spanish) || /\s$/.test(text) !== /\s$/.test(spanish)) problems.push(`spaces differ: ${JSON.stringify(text)}`);
-  if (!wanted.has(text) && !literals.has(text)) problems.push(`not used any more: ${JSON.stringify(text)}`);
+const asked = process.argv.slice(2);
+for (const lang of LANGS.filter((l) => l !== "en" && (asked.length === 0 || asked.includes(l)))) {
+  const dict = JSON.parse(readFileSync(join(SRC, `lib/i18n/${lang}.json`), "utf8")) as Record<string, string>;
+  const wrong = (what: string, text: string, where = "") => problems.push(`${lang}: ${what}: ${JSON.stringify(text)}${where}`);
+  for (const [text, where] of wanted) if (!(text in dict)) wrong("no translation", text, ` (${where})`);
+  for (const [text, translated] of Object.entries(dict)) {
+    if (!translated.trim()) wrong("empty", text);
+    if (names(text) !== names(translated)) wrong("placeholders differ", text);
+    if (/^\s/.test(text) !== /^\s/.test(translated) || /\s$/.test(text) !== /\s$/.test(translated)) wrong("spaces differ", text);
+    if (!wanted.has(text) && !literals.has(text)) wrong("not used any more", text);
+  }
 }
 if (problems.length > 0) {
   console.error(problems.join("\n"));
   console.error(`${problems.length} problems`);
   process.exit(1);
 }
-console.log(`All checks passed: ${Object.keys(dict).length} texts.`);
+console.log(`All checks passed: ${wanted.size} texts.`);

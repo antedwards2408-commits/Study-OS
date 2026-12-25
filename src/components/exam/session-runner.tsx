@@ -600,18 +600,18 @@ export function SessionRunner({
               )}
             >
               {error ? (
-                <p role="alert" className="flex items-center gap-2 text-small text-danger sm:mr-auto">
+                <p role="alert" className="flex items-center gap-2 text-small text-danger sm:me-auto">
                   <AlertTriangle className="h-5 w-5 shrink-0" strokeWidth={1.5} aria-hidden />
                   {t(error.message)}
                 </p>
               ) : (
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-small text-muted sm:mr-auto">
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-small text-muted sm:me-auto">
                   {!showFeedback && <p>{t("Answers are final. Results come at the end.")}</p>}
                   <p className="hidden md:pointer-fine:block">
                     <Key>{t("Enter")}</Key> {phase === "revealed" ? t("next") : t("submit")}
                     {question.type !== "short_answer" && (
                       <>
-                        {t.rich("{key} flag", { key: <Key className="ml-4">F</Key> })}
+                        {t.rich("{key} flag", { key: <Key className="ms-4">F</Key> })}
                       </>
                     )}
                   </p>

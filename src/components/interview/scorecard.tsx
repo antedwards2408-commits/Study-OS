@@ -45,12 +45,11 @@ function summary(part: InterviewPart, s: InterviewScores, t: T): string {
       const { clear, asked, unchecked = 0, oath } = s.speaking;
       return [
         oath === false && t("Without the oath no officer can go on."),
-        t("{clear} of {asked} answers understood, {need} needed", { clear, asked, need: speakingNeeded(asked) }) +
-          (unchecked > 0 ? "." : ""),
+        t("{clear} of {asked} answers understood, {need} needed", { clear, asked, need: speakingNeeded(asked) }),
         unchecked > 0 && t("{unchecked} could not be checked today", { unchecked }),
       ]
         .filter(Boolean)
-        .join(" ");
+        .join("\n");
     }
     case "civics":
       return t("{correct} of {asked} right, {need} needed", { ...s.civics });
@@ -215,7 +214,7 @@ export function Scorecard({
                 <h2 id={`part-${part}`} className="text-title-2 text-foreground">
                   {t(PART_NAMES[part])}
                 </h2>
-                <p className="mt-1 text-body tabular-nums text-muted">{summary(part, scores, t)}</p>
+                <p className="mt-1 text-body whitespace-pre-line tabular-nums text-muted">{summary(part, scores, t)}</p>
               </div>
               <div className="shrink-0 pt-1.5">
                 <Mark passed={parts[part]} words={[t("Passed"), t("Not yet")]} />

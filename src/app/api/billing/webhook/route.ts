@@ -1,14 +1,17 @@
 import { NextResponse } from "next/server";
 import { createAdminClient, isAdminConfigured } from "@/lib/supabase/admin";
-import { FULL_ACCESS } from "@/lib/billing/pricing";
+import { FULL_ACCESS, GROUP } from "@/lib/billing/pricing";
 import { fullAccessPriceId, verifyPaddleSignature } from "@/lib/billing/paddle";
+import { newJoinCode } from "@/lib/groups";
 
 // POST /api/billing/webhook — Paddle Billing notification destination.
 // Verifies Paddle-Signature, then on transaction.completed grants full access without an end date:
 //   - only for the configured price id
 //   - idempotent on (source='consumer', external_ref=<transaction id>)
+// A payment for a group (custom_data.group) makes the group and its join link instead, with as many
+// places as were paid for. Idempotent on organizations.external_ref.
 // On adjustment.created / adjustment.updated (refund or chargeback, status approved) it ends
-// the entitlement for that transaction now. Idempotent.
+// the entitlement for that transaction now, or closes the group and ends everyone's access. Idempotent.
 //
 // Status codes: 2xx = handled/ignored (Paddle stops retrying), 401 = bad signature,
 // 5xx = transient failure (Paddle retries).
@@ -18,12 +21,15 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 type PaddleTransactionData = {
   id: string;
   status?: string;
-  custom_data?: { userId?: unknown; plan?: unknown } | null;
+  custom_data?: { userId?: unknown; group?: unknown } | null;
   items?: { price?: { id?: string } | null; price_id?: string; quantity?: number }[];
 };
 
 type PaddleAdjustmentData = {
   id: string;
+  /** "partial" can still give everything back: then each of its items is "full". */
+  type?: string;
+  items?: { type?: string }[];
   action?: string;
   status?: string;
   transaction_id?: string;
@@ -37,6 +43,74 @@ type PaddleEvent = {
 
 function json(body: Record<string, unknown>, status = 200) {
   return NextResponse.json(body, { status });
+}
+
+type Admin = ReturnType<typeof createAdminClient>;
+type Result = ReturnType<typeof json>;
+
+/** Makes the group that was paid for, with the buyer as its owner. */
+async function grantGroup(admin: Admin, txnId: string, userId: string, name: string, seats: number): Promise<Result> {
+  const find = () => admin.from("organizations").select("id").eq("external_ref", txnId).maybeSingle();
+  let { data: org, error } = await find();
+  if (!org && !error) {
+    const created = await admin
+      .from("organizations")
+      .insert({
+        name: name.trim().slice(0, GROUP.maxName) || "Group",
+        slug: `group-${txnId.toLowerCase()}`,
+        seats,
+        join_code: newJoinCode(),
+        external_ref: txnId,
+      })
+      .select("id")
+      .single();
+    // Someone else's delivery of the same payment was faster.
+    ({ data: org, error } = created.error?.code === "23505" ? await find() : created);
+  }
+  if (!org) {
+    console.error("[billing/webhook] group failed", error?.message ?? "not found");
+    return json({ error: "db_error" }, 500);
+  }
+  const owner = await admin.from("org_members").upsert({ org_id: org.id, user_id: userId, role: "owner" });
+  if (owner.error && owner.error.code !== "23503") {
+    console.error("[billing/webhook] group owner failed", owner.error.message);
+    return json({ error: "db_error" }, 500);
+  }
+  if (owner.error) console.warn(`[billing/webhook] ${txnId}: user ${userId} does not exist; the group has no owner`);
+  return json({ ok: true, granted: true, group: org.id, seats });
+}
+
+/** A refunded group: the link stops working and everyone who joined loses access. Null when it wasn't a group. */
+async function closeGroup(admin: Admin, adj: PaddleAdjustmentData, nowIso: string): Promise<Result | null> {
+  const { data: org, error } = await admin
+    .from("organizations")
+    .select("id")
+    .eq("external_ref", adj.transaction_id ?? "")
+    .maybeSingle();
+  // 42703: before migration 0012 there are no groups.
+  if (error?.code === "42703") return null;
+  if (error) {
+    console.error("[billing/webhook] group lookup failed", error.message);
+    return json({ error: "db_error" }, 500);
+  }
+  if (!org) return null;
+  // Money back for a few places must not lock out the whole class.
+  const everything = adj.type !== "partial" || (!!adj.items?.length && adj.items.every((item) => item.type === "full"));
+  if (adj.action === "refund" && !everything) {
+    console.warn(`[billing/webhook] ${adj.transaction_id}: partial refund of group ${org.id}; lower its seats by hand`);
+    return json({ ok: true, ignored: "partial_group_refund" });
+  }
+  // Closed first, so nobody can join between the two steps.
+  const closed = await admin.from("organizations").update({ closed_at: nowIso }).eq("id", org.id).is("closed_at", null);
+  const ended = closed.error
+    ? closed
+    : await admin.from("entitlements").update({ ends_at: nowIso }).eq("org_id", org.id).is("ends_at", null);
+  if (ended.error) {
+    console.error("[billing/webhook] closing the group failed", ended.error.message);
+    return json({ error: "db_error" }, 500);
+  }
+  console.warn(JSON.stringify({ tag: "billing.group_closed", adjustmentId: adj.id, group: org.id }));
+  return json({ ok: true, closed: org.id });
 }
 
 /**
@@ -56,6 +130,9 @@ async function handleAdjustment(adj: PaddleAdjustmentData | undefined) {
   const now = new Date();
   const nowIso = now.toISOString();
   const ref = adj.transaction_id;
+
+  const group = await closeGroup(admin, adj, nowIso);
+  if (group) return group;
 
   const { data: rows, error } = await admin
     .from("entitlements")
@@ -131,13 +208,21 @@ export async function POST(request: Request) {
   // The price decides, not anything the browser sent.
   const priceId = fullAccessPriceId();
   if (!priceId) return json({ error: "billing_not_configured" }, 503);
-  if (!(txn.items ?? []).some((item) => (item.price?.id ?? item.price_id) === priceId)) {
+  const bought = (txn.items ?? []).filter((item) => (item.price?.id ?? item.price_id) === priceId);
+  if (bought.length === 0) {
     log("no full access price in this transaction");
     return json({ ok: true, granted: false, reason: "unknown_price" });
   }
 
   const admin = createAdminClient();
   const externalRef = txn.id;
+
+  const group = txn.custom_data?.group;
+  if (typeof group === "string") {
+    // What was paid for, in case the number was changed at the checkout.
+    const seats = bought.reduce((sum, item) => sum + (item.quantity ?? 1), 0);
+    return grantGroup(admin, externalRef, userId, group, seats);
+  }
 
   // Cheap idempotency check first; the unique index is the real guard against races.
   const existing = await admin

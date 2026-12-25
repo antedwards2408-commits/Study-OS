@@ -14,10 +14,10 @@ export type LearnerSettings = {
   emailReminders: boolean;
 };
 
-/** Before anything is saved, the help follows the language they read the site in. */
+/** Before anything is saved, the Spanish help follows the language they read the site in. */
 const defaults = async (): Promise<LearnerSettings> => ({
   state: null,
-  language: await getLang(),
+  language: (await getLang()) === "es" ? "es" : "en",
   emailReminders: false,
 });
 

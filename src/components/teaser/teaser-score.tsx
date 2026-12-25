@@ -84,7 +84,7 @@ export function TeaserScore({
               : t("It is a small sample, but it shows where to start. The officer can pick from {bank}.", { bank: TEASER_TEST.bank })}
           </p>
           {missed.length > 0 && (
-            <p className="mt-4 max-w-prose text-reading text-foreground">{t("Study first: {value}.", { value: missed.slice(0, 3).map((topic) => t(topic)).join(", ") })}</p>
+            <p className="mt-4 max-w-prose text-reading text-foreground">{t("Study first: {value}.", { value: t.list(missed.slice(0, 3).map((topic) => t(topic))) })}</p>
           )}
           <div className="mt-8">{offer}</div>
         </div>

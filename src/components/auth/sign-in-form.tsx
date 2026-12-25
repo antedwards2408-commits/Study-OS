@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { switchLanguage } from "@/lib/actions/language";
+import { saveLearnerSettings } from "@/lib/actions/learner";
 import { DEFAULT_AFTER_AUTH } from "@/lib/safe-next";
 import { ResendEmail } from "@/components/auth/resend-email";
 import { Button } from "@/components/ui/button";
@@ -43,8 +43,8 @@ export function SignInForm({ next = DEFAULT_AFTER_AUTH }: { next?: string }) {
       return;
     }
 
-    // The tutor and the extra help follow the language they signed in with.
-    if (t.lang === "es") await switchLanguage("es").catch(() => {});
+    // The Spanish help follows the language they signed in with.
+    if (t.lang === "es") await saveLearnerSettings({ language: "es" }).catch(() => {});
     router.push(next);
     router.refresh();
   }

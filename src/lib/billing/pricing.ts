@@ -11,3 +11,11 @@ export const FULL_ACCESS = {
   /** Stored as the longest pass the database knows, without an end date. */
   plan: "pass_180",
 } as const satisfies { name: string; usd: number; plan: PlanId };
+
+/** Group access: the same price for each place, paid at once. */
+export const GROUP = {
+  minPlaces: 5,
+  /** What one Paddle checkout allows. Bigger groups write to us. */
+  maxPlaces: 100,
+  maxName: 80,
+} as const;

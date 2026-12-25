@@ -226,7 +226,7 @@ export function PracticeExamRunner({ exam }: { exam: OpenPracticeExam }) {
             )}
             {clockShown ? t("Hide") : t("Show time")}
           </button>
-          <p role="status" className="truncate text-right text-caption text-warning">
+          <p role="status" className="truncate text-end text-caption text-warning">
             {unsaved && t("Not saved yet")}
           </p>
         </div>
@@ -345,7 +345,7 @@ export function PracticeExamRunner({ exam }: { exam: OpenPracticeExam }) {
               aria-haspopup="dialog"
               className="justify-self-start whitespace-nowrap sm:justify-self-center"
             >
-              <span className="font-mono tabular-nums" aria-hidden>
+              <span dir="ltr" className="font-mono tabular-nums" aria-hidden>
                 {index + 1} / {questions.length}
               </span>
               <span className="sr-only">
@@ -414,7 +414,7 @@ function NavigatorSheet({ ref, title, ...grid }: GridProps & { ref: RefObject<HT
           <button
             type="button"
             onClick={(event) => event.currentTarget.closest("dialog")?.close()}
-            className="press -mr-3 inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground hover:bg-fill"
+            className="press -me-3 inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground hover:bg-fill"
           >
             <X className="h-5 w-5" strokeWidth={1.5} aria-hidden />
             <span className="sr-only">{t("Close")}</span>
@@ -478,7 +478,7 @@ function QuestionGrid({ ids, answered, marked, current, onPick }: GridProps) {
                 {i + 1}
                 {forReview && (
                   <Bookmark
-                    className="absolute -top-1.5 right-1 h-4 w-4 fill-current text-brand-text"
+                    className="absolute -top-1.5 end-1 h-4 w-4 fill-current text-brand-text"
                     strokeWidth={1.5}
                     aria-hidden
                   />

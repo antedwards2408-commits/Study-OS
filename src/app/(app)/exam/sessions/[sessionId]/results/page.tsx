@@ -101,10 +101,13 @@ function outcome(args: {
 const formatDay = (iso: string | null, t: T) =>
   iso ? new Date(iso).toLocaleDateString(t.locale, { dateStyle: "medium" }) : "";
 
-function formatMinutes(ms: number): string {
+/** Keeps numbers and their units in order inside Arabic. */
+const ltr = (text: string) => `\u2066${text}\u2069`;
+
+function formatMinutes(ms: number, t: T): string {
   const minutes = Math.round(ms / 60000);
-  if (minutes < 60) return `${minutes} min`;
-  return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+  if (minutes < 60) return t("{value} min", { value: minutes });
+  return ltr(`${Math.floor(minutes / 60)} h ${minutes % 60} min`);
 }
 
 /** One finished practice test: pass or fail, scores by section and topic, then every answer. */
@@ -321,8 +324,8 @@ export default async function ExamSessionResultsPage({
     ...(flagged.length > 0 ? [{ term: t("Flagged questions"), value: String(flagged.length) }] : []),
     ...(timed.length > 0
       ? [
-          { term: t("Time answering"), value: formatMinutes(answeringMs) },
-          { term: t("Average per question"), value: `${Math.round(answeringMs / timed.length / 1000)} s` },
+          { term: t("Time answering"), value: formatMinutes(answeringMs, t) },
+          { term: t("Average per question"), value: ltr(`${Math.round(answeringMs / timed.length / 1000)} s`) },
         ]
       : []),
   ];

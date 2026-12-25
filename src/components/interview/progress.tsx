@@ -33,7 +33,7 @@ export function ChangeList({
                 {from !== to && (
                   <>
                     {from}
-                    <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+                    <ArrowRight className="rtl:rotate-180 h-4 w-4" strokeWidth={1.5} aria-hidden />
                     <span className="sr-only">{t("to")}</span>
                   </>
                 )}
@@ -58,7 +58,7 @@ export function ChangeList({
 function Dots({ passed }: { passed: boolean[] }) {
   const t = useT();
   return (
-    <span className="flex gap-1.5">
+    <span className="flex gap-1.5 rtl:flex-row-reverse">
       <span className="sr-only">
         {t("Passed in {length} of {passed} interviews", { length: passed.filter(Boolean).length, passed: passed.length })}
       </span>

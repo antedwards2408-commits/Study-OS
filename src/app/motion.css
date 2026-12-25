@@ -28,6 +28,9 @@
   .group:hover .nudge {
     transform: translateX(3px);
   }
+  [dir="rtl"] .group:hover .nudge {
+    transform: translateX(-3px);
+  }
   summary:hover .nudge-down {
     translate: 0 2px;
   }
@@ -100,6 +103,11 @@
   }
 }
 
+/* Hero: the answered card has left the pile. */
+.demo-done {
+  opacity: 0;
+}
+
 /* ---------- Keyframes ---------- */
 
 @keyframes rise {
@@ -150,9 +158,22 @@
     border-color: transparent;
   }
 }
-@keyframes recede {
+
+@keyframes deal {
+  from {
+    opacity: 1;
+  }
+  99% {
+    opacity: 1;
+  }
   to {
-    transform: translateY(40px);
+    opacity: 0;
+    transform: translateX(-140%) rotate(-8deg);
+  }
+}
+@keyframes come-forward {
+  from {
+    transform: translateY(-10px) scale(0.94);
   }
 }
 
@@ -180,6 +201,13 @@
     animation: appear 240ms ease-out var(--at, 0ms) both;
   }
 
+  .demo-done {
+    animation: deal 520ms cubic-bezier(0.5, 0, 0.75, 0) var(--at, 0ms) both;
+  }
+  .demo-next {
+    animation: come-forward 520ms var(--ease-out) calc(var(--at, 0ms) + 160ms) both;
+  }
+
   /* Readiness: starts as "could be anything", then narrows to the estimate. */
   .gauge-band {
     animation: narrow 1300ms var(--ease-out) var(--gauge-at, 100ms) both;
@@ -202,12 +230,6 @@
       animation: hairline linear both;
       animation-timeline: scroll(root);
       animation-range: 0 64px;
-    }
-    /* Never fades: the main button must not look disabled. Leaves a little slower than the panel below it, which gives the hero depth. */
-    .hero-copy {
-      animation: recede linear both;
-      animation-timeline: view();
-      animation-range: exit 0% exit 100%;
     }
   }
 }
@@ -305,7 +327,7 @@
     --name: wipe;
     --time: 1200ms;
   }
-  [data-play]:not(.is-visible) :is(.play-pick, .play-wipe) {
+  [data-play]:not(.is-visible) :is(.play-pick, .play-wipe, .gauge-band, .gauge-mark) {
     animation-play-state: paused;
   }
 }

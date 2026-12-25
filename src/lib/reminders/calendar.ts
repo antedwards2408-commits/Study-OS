@@ -14,8 +14,21 @@ const escape = (text: string) => text.replace(/[\\;,]/g, (c) => `\\${c}`).replac
 const addDays = (date: string, days: number) =>
   new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 
-/** Lines may be 75 bytes long at most, and an accented letter is two; the rest goes on the next line after a space. */
-const fold = (line: string) => line.replace(/.{60}(?=.)/g, "$&\r\n ");
+/** Lines may be 75 bytes long at most; the rest goes on the next line after a space. */
+const fold = (line: string) => {
+  let out = "";
+  let size = 0;
+  for (const char of line) {
+    const bytes = Buffer.byteLength(char);
+    if (size + bytes > 74) {
+      out += "\r\n ";
+      size = 1;
+    }
+    out += char;
+    size += bytes;
+  }
+  return out;
+};
 
 export function studyCalendar(o: {
   userId: string;

@@ -15,7 +15,9 @@ import {
   PencilLine,
   CreditCard,
   Ellipsis,
+  Languages,
   Lock,
+  PartyPopper,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -40,18 +42,20 @@ const EXAMS: NavItem = {
 };
 const INTERVIEW: NavItem = { href: "/interview", label: "Mock interview", icon: Mic };
 const ENGLISH: NavItem = { href: "/english", label: "Reading and writing", icon: PencilLine };
+const WORDS: NavItem = { href: "/words", label: "N-400 words", icon: Languages };
 const STATE: NavItem = { href: "/state", label: "Your state", icon: Landmark };
 const PROGRESS: NavItem = { href: "/progress", label: "Progress", icon: LineChart };
 const TUTOR: NavItem = { href: "/tutor", label: "Tutor", icon: MessageCircle };
+const PASSED: NavItem = { href: "/passed", label: "I passed!", icon: PartyPopper };
 const BILLING: NavItem = { href: "/billing", label: "Billing", icon: CreditCard };
 const SETTINGS: NavItem = { href: "/settings", label: "Settings", icon: Settings };
 
-const MAIN = [EXAM, EXAMS, INTERVIEW, QUESTIONS, ENGLISH, STATE, TUTOR, PROGRESS];
+const MAIN = [EXAM, EXAMS, INTERVIEW, QUESTIONS, ENGLISH, WORDS, STATE, TUTOR, PROGRESS];
 /** At the bottom of the sidebar on desktop. */
-const ACCOUNT = [BILLING, SETTINGS];
+const ACCOUNT = [PASSED, BILLING, SETTINGS];
 /** Phones have room for four tabs; the rest is in the "More" sheet. */
 const TABS = [EXAM, EXAMS, QUESTIONS, TUTOR];
-const MORE = [INTERVIEW, ENGLISH, STATE, PROGRESS, ...ACCOUNT];
+const MORE = [INTERVIEW, ENGLISH, WORDS, STATE, PROGRESS, ...ACCOUNT];
 
 /** Open to everyone. The rest needs full access and leads to the $10 page without it. */
 const FREE = [EXAMS, ...ACCOUNT];
@@ -103,7 +107,7 @@ function NavLink({
     >
       <Icon className={cn("h-5 w-5", active && "text-brand-text")} strokeWidth={1.5} aria-hidden />
       {t(item.label)}
-      {target(item, paid) !== item.href && <LockMark className="-mr-2 ml-auto h-3.5 w-3.5" />}
+      {target(item, paid) !== item.href && <LockMark className="-me-2 ms-auto h-3.5 w-3.5" />}
     </Link>
   );
 }
@@ -216,7 +220,7 @@ function TabBar({ paid }: { paid: boolean }) {
               <Icon className="h-5 w-5" strokeWidth={1.5} aria-hidden />
               {t(item.shortLabel ?? item.label)}
               {target(item, paid) !== item.href && (
-                <LockMark className="absolute top-1.5 left-1/2 ml-3 h-3.5 w-3.5" />
+                <LockMark className="absolute top-1.5 start-1/2 ms-3 h-3.5 w-3.5" />
               )}
             </Link>
           );

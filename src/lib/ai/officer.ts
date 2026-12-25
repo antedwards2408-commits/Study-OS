@@ -41,7 +41,7 @@ export type Turn = {
   official_answers?: readonly string[];
   needed?: number;
   /** The officer speaks English; only the scorecard follows the learner's language. */
-  feedback_language?: "English" | "Spanish";
+  feedback_language?: string;
 };
 
 /** Judges one answer and answers it. Throws an AIError when the AI can't. */

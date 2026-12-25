@@ -47,6 +47,28 @@ type MockInterviewRow = {
   created_at: string;
 };
 
+type SupportMessageRow = {
+  id: string;
+  user_id: string | null;
+  email: string;
+  topic: "question" | "refund" | "group" | "problem";
+  message: string;
+  done: boolean;
+  created_at: string;
+};
+
+type ReviewRow = {
+  user_id: string;
+  first_name: string;
+  home_state: string | null;
+  message: string;
+  may_publish: boolean;
+  approved: boolean;
+  created_at: string;
+};
+
+type WordProgressRow = { user_id: string; word: string; known: boolean; updated_at: string };
+
 /** Generic table definition: Insert requires `R` keys, everything else optional. */
 type TableDef<Row, R extends keyof Row> = {
   Row: Row;
@@ -57,6 +79,10 @@ type TableDef<Row, R extends keyof Row> = {
 
 /** Tables from supabase/migrations/0003_exam_prep.sql (see docs/exam-prep-contract.md). */
 type ExamPrepTables = {
+  /** Migration 0012. */
+  support_messages: TableDef<SupportMessageRow, "email" | "topic" | "message">;
+  reviews: TableDef<ReviewRow, "user_id" | "first_name">;
+  word_progress: TableDef<WordProgressRow, "user_id" | "word" | "known">;
   /** Migration 0010. */
   learner_settings: TableDef<LearnerSettingsRow, "user_id">;
   mock_interviews: TableDef<MockInterviewRow, "user_id" | "exam_id" | "scores">;
@@ -407,6 +433,7 @@ export interface Database {
         Args: { p_topic_id: string; p_limit?: number };
         Returns: { id: string; material_id: string; content: string }[];
       };
+      join_group: { Args: { p_code: string; p_user: string }; Returns: "joined" | "already" | "full" | "closed" };
       take_ai_use: { Args: { p_limit: number }; Returns: boolean };
       is_content_staff: { Args: Record<string, never>; Returns: boolean };
       is_org_member: { Args: { p_org_id: string }; Returns: boolean };

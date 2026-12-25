@@ -125,6 +125,7 @@ export default async function ExamHomePage() {
     { href: "/practice-tests", label: "Practice tests", count: 0 },
     { href: "/interview", label: "Mock interview", count: 0 },
     { href: "/english", label: "Reading and writing", count: 0 },
+    { href: "/words", label: "N-400 words", count: 0 },
     { href: "/exam/diagnostic", label: "Diagnostic", count: 0 },
     { href: "/exam/review", label: "Mistake review", count: dueReviewCount },
   ];
@@ -167,7 +168,7 @@ export default async function ExamHomePage() {
                     {check.count > 0 && (
                       <span className="font-mono text-small tabular-nums">{t("{count} due", { count: check.count })}</span>
                     )}
-                    <ChevronRight className="nudge h-5 w-5" strokeWidth={1.5} aria-hidden />
+                    <ChevronRight className="rtl:rotate-180 nudge h-5 w-5" strokeWidth={1.5} aria-hidden />
                   </span>
                 </Link>
               </li>

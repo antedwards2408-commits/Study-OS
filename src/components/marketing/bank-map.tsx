@@ -73,7 +73,7 @@ export function BankMap({
               />
             ))}
           </div>
-          <p className="mt-3 text-small text-muted">{s.topics.map((topic) => t(topic.name)).join(", ")}</p>
+          <p className="mt-3 text-small text-muted">{t.list(s.topics.map((topic) => t(topic.name)))}</p>
         </section>
       ))}
       {children}

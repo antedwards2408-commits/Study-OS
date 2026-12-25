@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 /** 44px round close control at the left edge of the top bar. */
 export const exitClass =
-  "press -ml-3 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground hover:bg-fill";
+  "press -ms-3 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground hover:bg-fill";
 
 export function Key({ children, className }: { children: ReactNode; className?: string }) {
   return (

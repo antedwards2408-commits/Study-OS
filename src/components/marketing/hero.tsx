@@ -1,51 +1,36 @@
-import { Fragment, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { LinkButton } from "@/components/ui/button";
+import { HeroDemo } from "./hero-demo";
 import { ProductView } from "./product-view";
 import { getT } from "@/lib/i18n/server";
 
 const at = (ms: number) => ({ "--at": `${ms}ms` }) as CSSProperties;
 
-/** Said at a speaking pace, with a short beat before the last word. */
-const spoken = (headline: string) =>
-  headline.split(" ").map((word, i, words) => ({ word, ms: i === words.length - 1 ? i * 70 + 120 : i * 70 }));
-
 export async function Hero() {
   const t = await getT();
   return (
-    <section className="page pt-16 pb-16 md:pt-24 md:pb-24 lg:pb-32">
-      <div className="hero-copy">
-        <h1
-          className="text-display text-balance text-foreground"
-          style={{ "--rise": "0.4em" } as CSSProperties}
-        >
-          {spoken(t("Know when you're ready.")).map(({ word, ms }, i) => (
-            <Fragment key={word}>
-              {i > 0 && " "}
-              <span className="enter inline-block" style={at(ms)}>
-                {word}
-              </span>
-            </Fragment>
-          ))}
-        </h1>
-        <p className="enter mt-6 max-w-2xl text-reading text-muted" style={at(420)}>
-          {t("Practice for the US citizenship civics test with the official USCIS questions. PassN400 finds your weak topics, builds a short plan for each day, and tells you honestly how close you are to passing.")}
-        </p>
-        <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
-          <div className="enter" style={at(540)}>
-            <LinkButton href="/try" size="lg">
-              {t("Start free diagnostic")}
-            </LinkButton>
-          </div>
-          <div className="enter" style={at(620)}>
-            <Link
-              href="#waitlist"
-              className="press inline-flex min-h-11 items-center text-body text-brand-text"
-            >
-              <span className="link-draw">{t("Join the waitlist")}</span>
-            </Link>
+    <section className="page pt-10 pb-16 md:pt-16 md:pb-24 lg:pb-32">
+      <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+        <div>
+          <h1 className="enter text-display text-balance text-foreground">{t("Pass your US citizenship test.")}</h1>
+          <p className="enter mt-5 max-w-xl text-reading text-muted" style={at(90)}>
+            {t("Practice with the official USCIS questions, out loud or in writing, and see what to study next.")}
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+            <div className="enter" style={at(180)}>
+              <LinkButton href="/try" size="lg">
+                {t("Start free diagnostic")}
+              </LinkButton>
+            </div>
+            <div className="enter" style={at(250)}>
+              <Link href="#waitlist" className="press inline-flex min-h-11 items-center text-body text-brand-text">
+                <span className="link-draw">{t("Join the waitlist")}</span>
+              </Link>
+            </div>
           </div>
         </div>
+        <HeroDemo />
       </div>
       <div className="mt-16 md:mt-24">
         <ProductView />

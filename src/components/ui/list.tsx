@@ -51,7 +51,7 @@ export function RowLink({
           </span>
           {meta && <span className="mt-1 block text-small wrap-anywhere text-muted">{meta}</span>}
         </span>
-        <ChevronRight className="nudge h-5 w-5 shrink-0 text-muted" strokeWidth={1.5} aria-hidden />
+        <ChevronRight className="rtl:rotate-180 nudge h-5 w-5 shrink-0 text-muted" strokeWidth={1.5} aria-hidden />
       </Link>
     </li>
   );

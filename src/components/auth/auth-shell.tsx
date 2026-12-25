@@ -3,7 +3,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { useT } from "@/components/i18n/lang-provider";
-import { LanguageButton } from "@/components/i18n/language-button";
+import { LanguageMenu } from "@/components/i18n/language-menu";
 
 /** Page for signing in or up: brand bar, one narrow column, nothing else to click. */
 export function AuthShell({
@@ -53,7 +53,7 @@ export function BrandBar() {
       >
         {t("PassN400")}
       </Link>
-      <LanguageButton />
+      <LanguageMenu />
     </header>
   );
 }
