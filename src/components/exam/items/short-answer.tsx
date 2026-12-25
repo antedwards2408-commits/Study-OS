@@ -53,6 +53,7 @@ export function ShortAnswerItem({ question, value, onChange, disabled, reveal }:
                 <input
                   id={`${uid}-${i}`}
                   type="text"
+                  lang="en"
                   value={answer}
                   onChange={(e) => set(i, e.target.value)}
                   readOnly={locked}
@@ -133,7 +134,7 @@ export function OfficialAnswers({ accepted, note, need }: { accepted: string[]; 
             : t("Official answer")}
       </h2>
       {accepted.length > 0 && (
-        <ul lang="en" className={cn("mt-1 max-w-[68ch] text-reading text-foreground", accepted.length > 1 && "list-disc pl-5")}>
+        <ul lang="en" className={cn("mt-1 max-w-[68ch] text-reading text-foreground", accepted.length > 1 && "list-disc ps-5")}>
           {accepted.map((a) => (
             <li key={a}>{a}</li>
           ))}

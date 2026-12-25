@@ -58,7 +58,7 @@ function Spanish({ questionId, part }: { questionId: string; part: "question" | 
     return (
       <div lang="es">
         <h2 className="text-small font-medium text-muted">{t("En español")}</h2>
-        <ul className={cn("mt-1 max-w-[68ch] text-body text-muted", text.a.length > 1 && "list-disc pl-5")}>
+        <ul className={cn("mt-1 max-w-[68ch] text-body text-muted", text.a.length > 1 && "list-disc ps-5")}>
           {text.a.map((a) => (
             <li key={a}>{a}</li>
           ))}
@@ -74,7 +74,7 @@ function Spanish({ questionId, part }: { questionId: string; part: "question" | 
         size="sm"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="-ml-4 text-brand-text"
+        className="-ms-4 text-brand-text"
       >
         <Languages className="h-5 w-5" strokeWidth={1.5} aria-hidden />
         <span lang="es">{open ? t("Ocultar español") : t("En español")}</span>

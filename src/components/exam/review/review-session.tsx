@@ -123,8 +123,9 @@ export function ReviewSession({
       const target = e.target as HTMLElement | null;
       if (browsing) {
         if (target?.closest("[role='tablist'], [role='tabpanel']")) return;
-        if (e.key === "ArrowRight") goTo(index + 1);
-        if (e.key === "ArrowLeft") goTo(index - 1);
+        const rtl = document.documentElement.dir === "rtl";
+        if (e.key === (rtl ? "ArrowLeft" : "ArrowRight")) goTo(index + 1);
+        if (e.key === (rtl ? "ArrowRight" : "ArrowLeft")) goTo(index - 1);
         return;
       }
       if (!revealed && (e.key === " " || e.key === "Enter")) {
@@ -233,7 +234,7 @@ export function ReviewSession({
             </div>
           )}
           <div ref={cardRef} tabIndex={-1} role="group" aria-label={position} className="min-w-0 outline-none">
-            <p className="mb-4 text-small text-muted">{notes.join(", ")}</p>
+            <p className="mb-4 text-small text-muted">{t.list(notes.filter((note) => note !== false))}</p>
             <ItemRenderer
               key={q.id}
               question={q}
@@ -311,7 +312,7 @@ export function ReviewSession({
               </div>
             ) : !revealed ? (
               <div className="flex items-center justify-end gap-6">
-                <p className="mr-auto hidden text-small text-muted md:pointer-fine:block">
+                <p className="me-auto hidden text-small text-muted md:pointer-fine:block">
                   {t.rich("{key} show answer", { key: <Key>{t("Enter")}</Key> })}
                 </p>
                 <Button onClick={() => setRevealed(true)} className="w-full sm:w-auto">
@@ -334,7 +335,7 @@ export function ReviewSession({
                     >
                       <span className="text-body font-medium">
                         {t(g.label)}
-                        <Key className="ml-2 hidden md:pointer-fine:inline">{g.grade}</Key>
+                        <Key className="ms-2 hidden md:pointer-fine:inline">{g.grade}</Key>
                       </span>
                       <span className="text-caption font-normal">{t(g.hint)}</span>
                     </button>

@@ -24,6 +24,7 @@ import {
   withoutQuestion,
 } from "./script";
 import { REPEATS, type TurnResult } from "./state";
+import { LANGUAGES } from "@/lib/i18n/languages";
 import { getLang, getT } from "@/lib/i18n/server";
 
 // One answer in the mock interview: listen, judge, reply. Nothing said here is stored or logged,
@@ -146,7 +147,7 @@ type Judged = { verdict: Verdict; reply: string; feedback?: string; unchecked?: 
 async function judge(turn: Turn, countAi: () => Promise<void>): Promise<Judged | null> {
   try {
     await countAi();
-    return await officerReply({ ...turn, feedback_language: (await getLang()) === "es" ? "Spanish" : "English" });
+    return await officerReply({ ...turn, feedback_language: LANGUAGES[await getLang()].english });
   } catch (err) {
     // Only the kind of error: the message could repeat what was said.
     console.error("[interview] officer failed", err instanceof AIError ? err.message : "unexpected error");

@@ -175,7 +175,7 @@ function Choice({
 }) {
   const t = useT();
   return (
-    <label className="press flex min-h-14 w-full max-w-80 cursor-pointer items-center gap-3 rounded-xl border border-border-control bg-surface px-4 py-2 text-left has-checked:border-brand has-checked:bg-brand-soft sm:w-auto">
+    <label className="press flex min-h-14 w-full max-w-80 cursor-pointer items-center gap-3 rounded-xl border border-border-control bg-surface px-4 py-2 text-start has-checked:border-brand has-checked:bg-brand-soft sm:w-auto">
       <input
         type="radio"
         name={group}

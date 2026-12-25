@@ -20,6 +20,7 @@ import { CIVICS_2008, CIVICS_2025, SENIOR_RULES } from "@/lib/exam/civics";
 import { DAILY_AI_LIMIT } from "@/lib/ai/limit";
 import { READING, WRITING } from "@/lib/exam/english-test";
 import { examCount } from "@/lib/exam/exam-sets";
+import { LANGS } from "@/lib/i18n/languages";
 import { getT } from "@/lib/i18n/server";
 import type { T } from "@/lib/i18n/translate";
 
@@ -97,10 +98,10 @@ const FAQ: FaqItem[] = [
     a: "You choose. The full length has the oath, questions about you and your Form N-400, three tries each for reading and writing, and civics with the official rules, in about 20 minutes. The short one has the same four parts in about 5. You answer out loud and the officer replies. On the real interview the officer also has your file and can ask about your own case. Ours is a computer, not USCIS.",
   },
   {
-    q: "Is everything in Spanish too?",
+    q: "Can I use PassN400 in my language?",
     a: [
-      "The whole site is: press Español at the top. The questions stay in English, like the real test, and full access adds help with them. USCIS has official Spanish text for all {old} questions of the 2008 test. For the 2025 test it has none, so we show it only where a question is the same on both lists, about a third of them. The tutor can explain every question in Spanish.",
-      { old: CIVICS_2008.bank },
+      "Yes, in {count} languages: choose yours at the top. The questions stay in English, like the real test, and the tutor can explain them in your language. USCIS also has official Spanish text for all {old} questions of the 2008 test. It has none for the new 2025 list, so there we show it only where a question is the same on both lists, about a third of them.",
+      { count: LANGS.length, old: CIVICS_2008.bank },
     ],
   },
   {
@@ -235,14 +236,14 @@ export default async function PricingPage() {
             </div>
             <table className="w-full text-body">
               <thead>
-                <tr className="text-left text-small text-muted">
+                <tr className="text-start text-small text-muted">
                   <th scope="col" className="pb-3 font-normal">
                     {t("Feature")}
                   </th>
-                  <th scope="col" className="w-24 pb-3 pl-4 font-normal sm:w-36">
+                  <th scope="col" className="w-24 pb-3 ps-4 font-normal sm:w-36">
                     {t("Free")}
                   </th>
-                  <th scope="col" className="w-28 pb-3 pl-4 font-normal sm:w-40">
+                  <th scope="col" className="w-28 pb-3 ps-4 font-normal sm:w-40">
                     {t("Full access")}
                   </th>
                 </tr>
@@ -250,13 +251,13 @@ export default async function PricingPage() {
               <tbody>
                 {COMPARISON.map((row) => (
                   <tr key={row.label} className="border-t border-border align-top">
-                    <th scope="row" className="py-4 text-left font-normal text-foreground">
+                    <th scope="row" className="py-4 text-start font-normal text-foreground">
                       {t(row.label)}
                     </th>
-                    <td className="py-4 pl-4 text-foreground">
+                    <td className="py-4 ps-4 text-foreground">
                       <Cell value={row.free} />
                     </td>
-                    <td className="py-4 pl-4 text-foreground">
+                    <td className="py-4 ps-4 text-foreground">
                       <Cell value={row.paid} />
                     </td>
                   </tr>

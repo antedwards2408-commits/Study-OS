@@ -21,8 +21,10 @@ export const WIDE_RANGE = 0.4;
 /** 0-100% scale: the tinted band is the likely range, the mark is the estimate. */
 export function RangeScale({
   readiness,
+  playOnScroll,
 }: {
   readiness: Pick<ReadinessView, "probability" | "low" | "high">;
+  playOnScroll?: boolean;
 }) {
   const low = clamp01(readiness.low) * 100;
   const high = clamp01(readiness.high) * 100;
@@ -34,7 +36,8 @@ export function RangeScale({
     transformOrigin: span < 100 ? `${(low / (100 - span)) * 100}% 50%` : undefined,
   } as CSSProperties;
   return (
-    <div aria-hidden className="mt-4">
+    // The scale runs from left to right in every language.
+    <div aria-hidden dir="ltr" data-play={playOnScroll ? "" : undefined} className="mt-4">
       <div className="relative h-2 rounded-full bg-fill-strong">
         <div
           className="gauge-band absolute inset-y-0 min-w-1 rounded-full bg-brand/35"
@@ -60,9 +63,12 @@ export function RangeScale({
 export async function ReadinessGauge({
   readiness,
   children,
+  playOnScroll = false,
 }: {
   readiness: ReadinessView;
   children?: ReactNode;
+  /** The range narrows when it is scrolled to. Needs a RevealObserver on the page. */
+  playOnScroll?: boolean;
 }) {
   const t = await getT();
   const enoughData = readiness.label !== "not_enough_data";
@@ -89,7 +95,7 @@ export async function ReadinessGauge({
               {t("{value} to {value2}", { value: pct(readiness.low), value2: pct(readiness.high) })}
             </span>
           </p>
-          <RangeScale readiness={readiness} />
+          <RangeScale readiness={readiness} playOnScroll={playOnScroll} />
           <p className="mt-2 text-small text-muted">
             {t("Estimated chance of passing the civics test if you took it today.")}
             {wide && t(" This range is still wide. It narrows as you answer more questions.")}

@@ -102,6 +102,7 @@ export function AnswerPanel({
                 {t("Your answer")}
               </label>
               <input
+                lang="en"
                 id={id}
                 type="text"
                 value={text}

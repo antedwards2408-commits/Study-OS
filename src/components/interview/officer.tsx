@@ -20,7 +20,7 @@ export function MuteButton() {
       type="button"
       aria-pressed={off}
       onClick={() => setMuted(!off)}
-      className="press ml-auto inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground hover:bg-fill"
+      className="press ms-auto inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground hover:bg-fill"
     >
       <Icon className="h-5 w-5" strokeWidth={1.5} aria-hidden />
       <span className="sr-only">{t("Mute the officer")}</span>
@@ -113,7 +113,7 @@ export function OfficerLine({
             variant="ghost"
             size="sm"
             disabled={quiet}
-            className="-ml-4 text-brand-text"
+            className="-ms-4 text-brand-text"
             onClick={() => officerSays(main ? [main] : lead, { pace: "slow" })}
           >
             <Volume2 className="h-5 w-5" strokeWidth={1.5} aria-hidden />

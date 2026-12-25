@@ -39,6 +39,7 @@ export function SiteFooter() {
             </a>,
             })}
           </p>
+          {t.lang !== "en" && <p>{t("If a translation is unclear, the English version counts.")}</p>}
           <p>{t("© {value} PassN400. All rights reserved.", { value: new Date().getFullYear() })}</p>
         </div>
       </div>

@@ -30,7 +30,7 @@ export function ProgressBar({
       aria-valuemax={100}
     >
       <div
-        className={cn("h-full w-full origin-left rounded-full transition-transform duration-500 ease-out motion-reduce:transition-none", fillClasses[tone])}
+        className={cn("h-full w-full origin-left rtl:origin-right rounded-full transition-transform duration-500 ease-out motion-reduce:transition-none", fillClasses[tone])}
         style={{ transform: `scaleX(${clamped / 100})` }}
       />
     </div>

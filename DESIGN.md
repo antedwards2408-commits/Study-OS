@@ -4,7 +4,7 @@
 
 **Product:** PassN400, a calm, focused workspace for people preparing for the US citizenship (naturalization) civics test. Many study on a phone around work and family, in their second or third language. Clarity beats cleverness.
 
-**Languages:** English and Spanish, switched with the button in the header ([docs/spanish.md](docs/spanish.md)). Spanish runs about 25% longer, so check new layouts in both.
+**Languages:** English and ten others, picked in the menu in the header ([docs/languages.md](docs/languages.md)). Texts in other languages run up to 40% longer, and Arabic runs from right to left: use `ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-` and `text-start` instead of left and right, and check new layouts in Spanish, Russian and Arabic.
 
 ---
 
@@ -63,7 +63,7 @@ Recommendation: **A**. It is closest to the brief, loads nothing new, and a sans
 
 Rules:
 - `#0071e3` is only 4.5:1 on the canvas and drops below AA on tints. Use it for fills with white text; use `--brand-text` for words.
-- At most one primary (filled) button per view. The public header is the exception: "Start free" is always filled so people notice it.
+- At most one primary (filled) button per view. The public header is the exception: "Start free" is always filled so people notice it. The hero panel is the one large blue surface on the site.
 - Status colours mean status only, and always come with an icon or a word.
 - **Banned:** purple/indigo, gradients on text or surfaces, glows, blurred blobs, raw Tailwind palette classes (`slate-*`, `red-*`...), hex values in components.
 - Light theme only.
@@ -137,7 +137,7 @@ Each landing section moves in its own way:
 
 | Section | Behaviour |
 |---|---|
-| Hero | Panel settles while the headline is said word by word, with a beat before "ready."; then text, then buttons. The readiness range narrows from the whole scale to the estimate. The text leaves slightly slower than the panel as it scrolls away |
+| Hero | Text rises, then the blue panel settles and plays the end of a test once, in under five seconds: a question, its answer, "Correct", the card leaves, the next one, and the score reaches the pass mark. The product view below arrives as one object and its range narrows when it is seen |
 | How it works | Each hairline is drawn, then its step appears |
 | Practice tests | Hairlines are drawn beside each point; the sample result arrives as one object |
 | Built for applicants | A plain fade, no movement |

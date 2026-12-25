@@ -19,8 +19,8 @@ const REASONS = [
     body: "Pick your state and see its governor, senators and capital, looked up every day from official lists.",
   },
   {
-    title: "In English or Spanish",
-    body: "Press Español at the top to read the site in Spanish. You can also see the official USCIS Spanish text where there is one, and ask the tutor in Spanish. The test itself stays in English.",
+    title: "In your language",
+    body: "Choose your language at the top of the page. The tutor explains in it too. If you read Spanish, you can also see the official USCIS Spanish text where there is one. The test itself stays in English.",
   },
   {
     title: "Short sessions on your phone",

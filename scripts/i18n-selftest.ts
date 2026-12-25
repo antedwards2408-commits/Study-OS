@@ -1,16 +1,17 @@
-// Every text on the site has a Spanish version, with the same placeholders, and no version is left over.
+// Every text on the site is translated, with the same placeholders, and no translation is left over.
+// Give language codes to check only those.
 // Run: npx tsx scripts/i18n-selftest.ts
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
 import { CIVICS_2008, CIVICS_2025 } from "../src/lib/exam/civics";
 import { READING_WORDS, WRITING_WORDS } from "../src/lib/exam/english-test";
-import es from "../src/lib/i18n/es.json";
+import { LANGS } from "../src/lib/i18n/languages";
 
 const SRC = join(__dirname, "../src");
 const files = (readdirSync(SRC, { recursive: true }) as string[])
   // Nursing question types and the preview pages are not reachable any more.
-  .filter((f) => /\.tsx?$/.test(f) && !/preview|items\/(bowtie|matrix|drag-drop|highlight|sata|mcq)|case-study/.test(f))
+  .filter((f) => /\.tsx?$/.test(f) && !/preview|i18n\/languages|items\/(bowtie|matrix|drag-drop|highlight|sata|mcq)|case-study/.test(f))
   .map((f) => join(SRC, f));
 
 /** Properties that hold texts, in files that translate. */
@@ -68,18 +69,23 @@ for (const test of [CIVICS_2025, CIVICS_2008])
   for (const text of [test.name, ...test.topics.flatMap((t) => [t.name, t.domain])]) wanted.set(text, "civics.ts");
 for (const { name } of [...READING_WORDS, ...WRITING_WORDS]) wanted.set(name, "english-test.ts");
 
-const dict: Record<string, string> = es;
 const names = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join();
 const problems: string[] = [];
-for (const [text, where] of wanted) if (!(text in dict)) problems.push(`no Spanish: ${JSON.stringify(text)} (${where})`);
-for (const [text, spanish] of Object.entries(dict)) {
-  if (names(text) !== names(spanish)) problems.push(`placeholders differ: ${JSON.stringify(text)}`);
-  if (/^\s/.test(text) !== /^\s/.test(spanish) || /\s$/.test(text) !== /\s$/.test(spanish)) problems.push(`spaces differ: ${JSON.stringify(text)}`);
-  if (!wanted.has(text) && !literals.has(text)) problems.push(`not used any more: ${JSON.stringify(text)}`);
+const asked = process.argv.slice(2);
+for (const lang of LANGS.filter((l) => l !== "en" && (asked.length === 0 || asked.includes(l)))) {
+  const dict = JSON.parse(readFileSync(join(SRC, `lib/i18n/${lang}.json`), "utf8")) as Record<string, string>;
+  const wrong = (what: string, text: string, where = "") => problems.push(`${lang}: ${what}: ${JSON.stringify(text)}${where}`);
+  for (const [text, where] of wanted) if (!(text in dict)) wrong("no translation", text, ` (${where})`);
+  for (const [text, translated] of Object.entries(dict)) {
+    if (!translated.trim()) wrong("empty", text);
+    if (names(text) !== names(translated)) wrong("placeholders differ", text);
+    if (/^\s/.test(text) !== /^\s/.test(translated) || /\s$/.test(text) !== /\s$/.test(translated)) wrong("spaces differ", text);
+    if (!wanted.has(text) && !literals.has(text)) wrong("not used any more", text);
+  }
 }
 if (problems.length > 0) {
   console.error(problems.join("\n"));
   console.error(`${problems.length} problems`);
   process.exit(1);
 }
-console.log(`All checks passed: ${Object.keys(dict).length} texts.`);
+console.log(`All checks passed: ${wanted.size} texts.`);

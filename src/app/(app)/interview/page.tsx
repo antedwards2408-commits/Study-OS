@@ -99,7 +99,7 @@ export default async function InterviewPage() {
                     </p>
                     <p className="mt-1 text-small text-muted">
                       {scores.full ? t("Full length") : t("Short")}, {timeAgo(at, t)}
-                      {all ? "" : t(". Practice more: {value}", { value: failed.join(", ") })}
+                      {all ? "" : t(". Practice more: {value}", { value: t.list(failed) })}
                     </p>
                   </div>
                   <Badge tone={all ? "success" : "danger"}>

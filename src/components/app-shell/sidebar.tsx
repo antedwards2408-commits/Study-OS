@@ -103,7 +103,7 @@ function NavLink({
     >
       <Icon className={cn("h-5 w-5", active && "text-brand-text")} strokeWidth={1.5} aria-hidden />
       {t(item.label)}
-      {target(item, paid) !== item.href && <LockMark className="-mr-2 ml-auto h-3.5 w-3.5" />}
+      {target(item, paid) !== item.href && <LockMark className="-me-2 ms-auto h-3.5 w-3.5" />}
     </Link>
   );
 }
@@ -216,7 +216,7 @@ function TabBar({ paid }: { paid: boolean }) {
               <Icon className="h-5 w-5" strokeWidth={1.5} aria-hidden />
               {t(item.shortLabel ?? item.label)}
               {target(item, paid) !== item.href && (
-                <LockMark className="absolute top-1.5 left-1/2 ml-3 h-3.5 w-3.5" />
+                <LockMark className="absolute top-1.5 start-1/2 ms-3 h-3.5 w-3.5" />
               )}
             </Link>
           );

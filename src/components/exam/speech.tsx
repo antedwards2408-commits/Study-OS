@@ -97,7 +97,7 @@ export function HearButton({
   }
 
   return (
-    <Button type="button" variant="ghost" size="sm" onClick={toggle} className="-ml-4 self-start text-brand-text">
+    <Button type="button" variant="ghost" size="sm" onClick={toggle} className="-ms-4 self-start text-brand-text">
       {speaking ? (
         <Square className="h-4 w-4" strokeWidth={1.5} aria-hidden />
       ) : (

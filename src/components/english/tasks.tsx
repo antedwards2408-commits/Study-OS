@@ -95,7 +95,7 @@ export function WritingTask({
           type="button"
           variant={canSpeak ? "ghost" : "secondary"}
           size="sm"
-          className={canSpeak ? "-ml-4 text-brand-text" : undefined}
+          className={canSpeak ? "-ms-4 text-brand-text" : undefined}
           onClick={() => {
             if (!shown) onPeek?.();
             setShown(!shown);
@@ -109,6 +109,7 @@ export function WritingTask({
           {t("Write the sentence")}
         </label>
         <input
+          lang="en"
           id={id}
           type="text"
           value={text}

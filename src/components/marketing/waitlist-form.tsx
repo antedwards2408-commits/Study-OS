@@ -36,7 +36,7 @@ export function WaitlistForm() {
   return (
     <form action={formAction} noValidate className="flex flex-col gap-6">
       {/* Honeypot for bots: hidden from people and assistive tech */}
-      <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
+      <div aria-hidden className="sr-only">
         <label htmlFor={`${id}-company`}>{t("Company")}</label>
         <input id={`${id}-company`} name="company" type="text" tabIndex={-1} autoComplete="off" />
       </div>
@@ -50,6 +50,7 @@ export function WaitlistForm() {
           name="email"
           type="email"
           inputMode="email"
+          dir="ltr"
           autoComplete="email"
           required
           defaultValue={values?.email}

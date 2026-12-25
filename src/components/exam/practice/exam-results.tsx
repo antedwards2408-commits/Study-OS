@@ -95,7 +95,7 @@ export function ExamAnswers({
                           <X className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden />
                         )}
                         <span className="shrink-0">{item.correct ? t("Correct") : blank ? t("Not answered") : t("Incorrect")}</span>
-                        <span className="ml-1 text-muted">{t(item.topic)}</span>
+                        <span className="ms-1 text-muted">{t(item.topic)}</span>
                       </span>
                     </span>
                     <ChevronDown
@@ -104,7 +104,7 @@ export function ExamAnswers({
                       aria-hidden
                     />
                   </summary>
-                  <div className="flex flex-col gap-4 pb-6 pl-9">
+                  <div className="flex flex-col gap-4 pb-6 ps-9">
                     {!blank && (
                       <div>
                         <h3 className="text-small font-medium text-muted">{t("Your answer")}</h3>

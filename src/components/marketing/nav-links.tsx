@@ -35,7 +35,7 @@ export function NavLinks({
   return (
     <nav
       aria-label={t("Main")}
-      className={cn("relative hidden items-center", t.lang === "es" ? "xl:flex" : "lg:flex")}
+      className={cn("relative hidden items-center", t.lang === "en" ? "lg:flex" : "xl:flex")}
       onPointerLeave={() => setMark((previous) => ({ ...previous, shown: false }))}
     >
       <span

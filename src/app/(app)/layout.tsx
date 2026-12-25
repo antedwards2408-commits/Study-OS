@@ -8,7 +8,7 @@ import { getLearnerSettings } from "@/lib/learner/settings";
 import { Sidebar, MobileTabBar } from "@/components/app-shell/sidebar";
 import { SignOutButton } from "@/components/app-shell/sign-out-button";
 import { getT } from "@/lib/i18n/server";
-import { LanguageButton } from "@/components/i18n/language-button";
+import { LanguageMenu } from "@/components/i18n/language-menu";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const t = await getT();
@@ -18,12 +18,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     <div className="flex min-h-dvh">
       <a
         href="#content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-surface focus:px-4 focus:py-2 focus:text-small"
+        className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-surface focus:px-4 focus:py-2 focus:text-small"
       >
         {t("Skip to content")}
       </a>
 
-      <aside className="sticky top-0 hidden h-dvh w-58 shrink-0 border-r border-border lg:block">
+      <aside className="sticky top-0 hidden h-dvh w-58 shrink-0 border-e border-border lg:block">
         <Sidebar paid={paid} />
       </aside>
 
@@ -39,7 +39,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
                 <DisplayName />
               </Suspense>
             </span>
-            <LanguageButton />
+            <LanguageMenu hint={false} />
             <SignOutButton className="hidden shrink-0 lg:block" />
           </div>
         </header>

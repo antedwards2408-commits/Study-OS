@@ -167,7 +167,7 @@ export default async function ExamHomePage() {
                     {check.count > 0 && (
                       <span className="font-mono text-small tabular-nums">{t("{count} due", { count: check.count })}</span>
                     )}
-                    <ChevronRight className="nudge h-5 w-5" strokeWidth={1.5} aria-hidden />
+                    <ChevronRight className="rtl:rotate-180 nudge h-5 w-5" strokeWidth={1.5} aria-hidden />
                   </span>
                 </Link>
               </li>

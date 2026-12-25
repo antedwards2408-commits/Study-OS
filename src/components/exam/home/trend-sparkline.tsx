@@ -60,8 +60,8 @@ export async function TrendSparkline({
         <h3 className="text-muted">{t("Trend, last {n} estimates", { n })}</h3>
         <span className={`inline-flex items-center gap-1 font-mono tabular-nums ${trendClass}`}>
           <TrendIcon className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-          {delta >= 0 ? "+" : "−"}
-          {t("{value} pts", { value: Math.round(Math.abs(delta) * 100) })}
+          {/* The invisible mark keeps the sign with its number in Arabic. */}
+          {t("{value} pts", { value: `\u200e${delta >= 0 ? "+" : "−"}${Math.round(Math.abs(delta) * 100)}` })}
         </span>
       </div>
       <svg
@@ -91,7 +91,8 @@ export async function TrendSparkline({
           vectorEffect="non-scaling-stroke"
         />
       </svg>
-      <div className="mt-2 flex justify-between text-caption text-muted">
+      {/* Under the ends of the line, which runs left to right in every language. */}
+      <div dir="ltr" className="mt-2 flex justify-between text-caption text-muted">
         <span>{fmt(first.createdAt)}</span>
         <span>{fmt(last.createdAt)}</span>
       </div>

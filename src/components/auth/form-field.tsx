@@ -36,9 +36,10 @@ export function FormField({
           id={id}
           name={id}
           type={isPassword && visible ? "text" : type}
+          dir={type === "email" || isPassword ? "ltr" : undefined}
           aria-invalid={error ? true : undefined}
           aria-describedby={note ? `${id}-note` : undefined}
-          className={cn(inputClass, inputBorder(!!error), isPassword && "pr-20", className)}
+          className={cn(inputClass, inputBorder(!!error), isPassword && "pe-20", className)}
           {...props}
         />
         {isPassword && (
@@ -46,7 +47,7 @@ export function FormField({
             type="button"
             onClick={() => setVisible(!visible)}
             aria-label={`${visible ? t("Hide") : t("Show")}: ${label}`}
-            className="press absolute inset-y-0.5 right-0.5 rounded-xl px-4 text-small font-medium text-brand-text"
+            className="press absolute inset-y-0.5 end-0.5 rounded-xl px-4 text-small font-medium text-brand-text"
           >
             {visible ? t("Hide") : t("Show")}
           </button>

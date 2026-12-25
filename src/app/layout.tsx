@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { LangProvider } from "@/components/i18n/lang-provider";
+import { LANGUAGES, direction } from "@/lib/i18n/languages";
 import { dictionary, getLang, getT } from "@/lib/i18n/server";
 
 const geistSans = Geist({
@@ -29,12 +30,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const lang = await getLang();
   return (
     <html
-      lang={lang}
+      lang={LANGUAGES[lang].tag}
+      dir={direction(lang)}
       data-scroll-behavior="smooth"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
-        <LangProvider lang={lang} dict={dictionary(lang)}>
+        <LangProvider lang={lang} dict={await dictionary(lang)}>
           {children}
         </LangProvider>
       </body>

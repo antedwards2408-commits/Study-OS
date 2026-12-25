@@ -33,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     ...META,
     ...text,
-    openGraph: { type: "website", siteName: "PassN400", ...text, locale: t.locale.replace("-", "_") },
+    openGraph: { type: "website", siteName: "PassN400", ...text, locale: t.locale.split("-").slice(0, 2).join("_") },
     twitter: { card: "summary", ...text },
   };
 }
