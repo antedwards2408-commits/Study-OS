@@ -47,7 +47,7 @@ export function SignInForm({ next = DEFAULT_AFTER_AUTH }: { next?: string }) {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       {error && <FormError>{error}</FormError>}
-      {unconfirmed && <ResendEmail email={unconfirmed} />}
+      {unconfirmed && <ResendEmail email={unconfirmed} next={next} />}
 
       <FormField label="Email" id="email" type="email" autoComplete="email" required />
       <FormField label="Password" id="password" type="password" autoComplete="current-password" required />

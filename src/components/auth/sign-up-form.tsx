@@ -3,17 +3,19 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { confirmLink } from "@/lib/supabase/confirm-link";
 import { AuthLink, AuthShell } from "@/components/auth/auth-shell";
 import { FormError, FormField, authErrorMessage } from "@/components/auth/form-field";
 import { GoogleButton } from "@/components/auth/google-button";
 import { ResendEmail } from "@/components/auth/resend-email";
-import { Button } from "@/components/ui/button";
+import { Button, LinkButton } from "@/components/ui/button";
 
 /** The sign-up page: the form, then "check your email" when confirmation is required. */
 export function SignUp({ next, google }: { next: string; google: boolean }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [taken, setTaken] = useState(false);
   const [mismatch, setMismatch] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const confirmRef = useRef<HTMLInputElement>(null);
@@ -31,6 +33,7 @@ export function SignUp({ next, google }: { next: string; google: boolean }) {
     event.preventDefault();
     if (loading) return;
     setError(null);
+    setTaken(false);
 
     const formData = new FormData(event.currentTarget);
     const fullName = String(formData.get("full_name") ?? "").trim();
@@ -52,6 +55,7 @@ export function SignUp({ next, google }: { next: string; google: boolean }) {
         password,
         options: {
           data: { full_name: fullName },
+          emailRedirectTo: confirmLink(next),
         },
       });
       if (signUpError) {
@@ -60,6 +64,13 @@ export function SignUp({ next, google }: { next: string; google: boolean }) {
         return;
       }
       hasSession = data.session !== null;
+      // Supabase answers like this, without sending anything, when the address already has a
+      // confirmed account. "Check your email" would leave people waiting for nothing.
+      if (!hasSession && data.user?.identities?.length === 0) {
+        setLoading(false);
+        setTaken(true);
+        return;
+      }
     } catch (thrown) {
       setLoading(false);
       setError(authErrorMessage(thrown));
@@ -84,10 +95,14 @@ export function SignUp({ next, google }: { next: string; google: boolean }) {
       <div ref={sentRef} tabIndex={-1} className="outline-none">
         <AuthShell
           title="Check your email"
-          description={`We sent a link to ${sentTo}. Open it to confirm your account, then sign in. If it isn't there, look in your spam folder.`}
-          footer={<AuthLink href={signInHref}>Go to sign in</AuthLink>}
+          description={`We sent a link to ${sentTo}. Open it on any device, then come back here and sign in. If it isn't there, look in your spam folder.`}
         >
-          <ResendEmail email={sentTo} justSent />
+          <div className="flex flex-col items-start gap-6">
+            <LinkButton href={signInHref} className="w-full">
+              I opened the link, sign in
+            </LinkButton>
+            <ResendEmail email={sentTo} next={next} justSent />
+          </div>
         </AuthShell>
       </div>
     );
@@ -106,6 +121,11 @@ export function SignUp({ next, google }: { next: string; google: boolean }) {
       {google && <GoogleButton next={next} />}
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         {error && <FormError>{error}</FormError>}
+        {taken && (
+          <p role="alert" className="rounded-xl bg-fill p-4 text-body text-foreground">
+            This email already has an account. <AuthLink href={signInHref}>Sign in instead</AuthLink>
+          </p>
+        )}
 
         <FormField label="Full name" id="full_name" type="text" autoComplete="name" required />
         <FormField label="Email" id="email" type="email" autoComplete="email" required />

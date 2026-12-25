@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string | string[]; error?: string | string[] }>;
+  searchParams: Promise<{ next?: string | string[]; error?: string | string[]; email?: string | string[] }>;
 }) {
   const [params, google] = await Promise.all([searchParams, isGoogleEnabled()]);
   const next = safeNext(params.next);
@@ -28,6 +28,17 @@ export default async function SignInPage({
       }
     >
       {params.error === "google" && <GoogleReturnError />}
+      {params.email === "confirmed" && (
+        <p role="status" className="mb-4 rounded-xl bg-success-soft p-4 text-body text-foreground">
+          Your email is confirmed. Sign in with the password you chose.
+        </p>
+      )}
+      {params.email === "expired" && (
+        <p role="status" className="mb-4 rounded-xl bg-fill p-4 text-body text-foreground">
+          That link was already used or is too old. Try to sign in: if your email still needs to be confirmed, you can
+          get a new link here.
+        </p>
+      )}
       {google && <GoogleButton next={next} />}
       <SignInForm next={next} />
     </AuthShell>
