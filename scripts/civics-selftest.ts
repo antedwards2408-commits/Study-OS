@@ -1,10 +1,9 @@
-// Checks the official question list, the answer check and the practice exams against each other.
+// Checks the official question list, the answer check and the practice tests against each other.
 // Run: npx tsx scripts/civics-selftest.ts   (exits non-zero on failure)
 
 import { readFileSync } from "node:fs";
 import { CIVICS_2008, CIVICS_2025, SENIOR_RULES, questionId, questionNumber, topicById } from "../src/lib/exam/civics";
-import { examCount, examSets } from "../src/lib/exam/exam-sets";
-import { FREE_MONTHLY_QUESTION_LIMIT } from "../src/lib/billing/pricing";
+import { EXAM_FORMATS, examCount, examSets, isFreeTest } from "../src/lib/exam/exam-sets";
 import { TEASER_IDS } from "../src/lib/exam/teaser";
 import { safeParseQuestion } from "../src/lib/exam/schemas";
 import { countMatches } from "../src/lib/exam/short-answer";
@@ -116,16 +115,18 @@ check(`wrong answers refused (${WRONG.length - letThrough.length} of ${WRONG.len
   letThrough.map(([v, n, a]) => `${v} #${n} "${a}"`).join(", "));
 
 console.log("\n== Free plan ==");
-const limitSql = readFileSync(new URL("../supabase/migrations/0009_free_limit.sql", import.meta.url), "utf8");
-check("the database and the app use the same monthly limit",
-  Number(/>= (\d+) then/.exec(limitSql)?.[1]) === FREE_MONTHLY_QUESTION_LIMIT, String(FREE_MONTHLY_QUESTION_LIMIT));
+const freeSql = readFileSync(new URL("../supabase/migrations/0011_first_test_free.sql", import.meta.url), "utf8");
+const freeInSql = [/'format' = '(\w+)'/, /'number' = '(\d+)'/].map((r) => r.exec(freeSql)?.[1]);
+const freeInApp = EXAM_FORMATS.flatMap((f) => [1, 2, 3].filter((n) => isFreeTest(f, n)).map((n) => [f, String(n)]));
+check("only one test is free, the same one in the database and the app", JSON.stringify(freeInApp) === JSON.stringify([freeInSql]),
+  freeInApp.join(" and "));
 
 console.log("\n== Free diagnostic ==");
 const teaser = TEASER_IDS.map((id) => rows.find((r) => r.id === id));
 check("its questions are on the official list, each from another topic, with fixed answers and an explanation",
   teaser.every((r) => r && r.answer.accepted.length > 0 && !r.answer.note && r.rationale) && new Set(teaser.map((r) => r?.topic)).size === teaser.length);
 
-console.log("\n== Practice exams ==");
+console.log("\n== Practice tests ==");
 for (const test of [CIVICS_2025, CIVICS_2008]) {
   const pool = rows.filter((r) => r.exam === test.examId).map((r) => ({
     id: r.id, categoryId: r.topic, difficulty: 0, discrimination: 1, caseStudyId: null, casePosition: null,
@@ -135,14 +136,14 @@ for (const test of [CIVICS_2025, CIVICS_2008]) {
     const asked = format === "senior" ? SENIOR_RULES.asked : test.asked;
     const used = new Set(sets.flat());
     const label = `${test.version} ${format}`;
-    check(`${label}: ${sets.length} exams of ${asked}, no question twice in one exam`,
+    check(`${label}: ${sets.length} tests of ${asked}, no question twice in one test`,
       sets.length > 0 && sets.every((s) => s.length === asked && new Set(s).size === asked), `${used.size} different questions`);
     check(`${label}: no question that depends on where you live`, sets.flat().every((id) => !test.local.includes(questionNumber(id))));
     check(`${label}: the same every time`, JSON.stringify(sets) === JSON.stringify(examSets([...pool].reverse(), test, format)));
-    check(`${label}: the number of exams the site advertises is right`, examCount(test, format) === sets.length);
+    check(`${label}: the number of tests the site advertises is right`, examCount(test, format) === sets.length);
     if (format === "standard") {
       const domains = new Set(test.topics.map((t) => t.domain));
-      check(`${label}: every exam covers all sections`,
+      check(`${label}: every test covers all sections`,
         sets.every((s) => new Set(s.map((id) => topicById(rows.find((r) => r.id === id)!.topic)!.domain)).size === domains.size));
     } else {
       check(`${label}: only 65/20 questions`, sets.flat().every((id) => test.senior.includes(questionNumber(id))));

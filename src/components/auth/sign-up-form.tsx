@@ -96,7 +96,7 @@ export function SignUp({ next, google }: { next: string; google: boolean }) {
   return (
     <AuthShell
       title="Create your account"
-      description="Free to start. No card needed."
+      description="Practice test 1 is free. No card needed."
       footer={
         <>
           Have an account? <AuthLink href={signInHref}>Sign in</AuthLink>

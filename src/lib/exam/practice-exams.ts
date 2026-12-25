@@ -1,10 +1,10 @@
 import "server-only";
 
 import { z } from "zod";
-import { getAccess } from "@/lib/billing/access";
+import { getPaidWindow } from "@/lib/billing/access";
 import type { DeliverableQuestion, Question, QuestionResponse } from "@/types/exam";
 import type { CivicsTest } from "./civics";
-import { EXAM_FORMATS, examSets, rulesFor, type ExamFormat } from "./exam-sets";
+import { EXAM_FORMATS, examSets, isFreeTest, rulesFor, type ExamFormat } from "./exam-sets";
 import { getActiveTest } from "./queries";
 import { safeParseQuestion, toDeliverable } from "./schemas";
 import { scoreResponse } from "./scoring";
@@ -20,7 +20,7 @@ import {
   type PracticeExamState,
 } from "./session-service";
 
-// Practice exams: fixed, numbered sets of official questions with the real test's length and
+// Practice tests, called exams in the code: fixed, numbered sets of official questions with the real test's length and
 // pass mark. The learner moves freely between questions, marks some for review and submits
 // everything at once; only then are answers scored. exam-sets.ts decides which questions are in
 // which exam.
@@ -50,10 +50,10 @@ export async function createPracticeExam(
   ctx: AuthedContext,
   { format, number }: z.infer<typeof createPracticeExamSchema>,
 ): Promise<{ sessionId: string }> {
-  const [test, access] = await Promise.all([
-    getActiveTest(ctx.supabase, ctx.user.id),
-    getAccess(ctx.supabase, ctx.user.id),
-  ]);
+  if (!isFreeTest(format, number) && !(await getPaidWindow(ctx.supabase, ctx.user.id)).isPaid) {
+    throw new ApiError(402, "This test comes with full access.");
+  }
+  const test = await getActiveTest(ctx.supabase, ctx.user.id);
 
   // One open copy of each exam: starting it again picks it up where it was left.
   const { data: open, error } = await ctx.supabase
@@ -70,17 +70,8 @@ export async function createPracticeExam(
   if (error) throw new Error(`createPracticeExam: ${error.message}`);
   if (open) return { sessionId: open.id };
 
-  const { asked } = rulesFor(test, format);
-  if (!access.isPaid && access.freeLimit - access.questionsUsedThisMonth < asked) {
-    throw new ApiError(
-      402,
-      asked > access.freeLimit
-        ? `This exam has ${asked} questions, more than the free plan. It comes with full access.`
-        : "You don't have enough free questions left this month for this exam.",
-    );
-  }
   const planned = examSets(await loadPool(ctx.supabase, test), test, format)[number - 1];
-  if (!planned) throw new ApiError(404, "That practice exam doesn't exist");
+  if (!planned) throw new ApiError(404, "That practice test doesn't exist");
   return insertSession(ctx, test, "simulation", planned, {
     exam: { format, number, draft: {}, marked: [], elapsedMs: 0, rev: 0 },
   });
@@ -92,18 +83,20 @@ export async function createPracticeExam(
 
 export type OpenPracticeExam = {
   sessionId: string;
+  format: ExamFormat;
+  number: number;
   title: string;
   need: number;
   questions: DeliverableQuestion[];
 } & Draft;
 
 export const examTitle = (format: ExamFormat, number: number): string =>
-  format === "senior" ? `65/20 practice exam ${number}` : `Practice exam ${number}`;
+  format === "senior" ? `65/20 practice test ${number}` : `Practice test ${number}`;
 
 async function loadOpenExam(ctx: AuthedContext, sessionId: string) {
   const { row, state } = await loadSession(ctx, sessionId);
   if (row.mode !== "simulation" || !state.exam || !state.planned) {
-    throw new ApiError(409, "This is not a practice exam");
+    throw new ApiError(409, "This is not a practice test");
   }
   return { row, state, exam: state.exam, planned: state.planned };
 }
@@ -131,6 +124,8 @@ export async function getOpenPracticeExam(
   const questions = await loadQuestions(ctx, planned);
   return {
     sessionId,
+    format: exam.format,
+    number: exam.number,
     title: examTitle(exam.format, exam.number),
     need: rulesFor(test, exam.format).need,
     questions: planned.flatMap((id) => {
@@ -159,7 +154,7 @@ export async function saveDraft(
 ): Promise<PracticeExamState["draft"]> {
   for (let tries = 0; tries < SAVE_TRIES; tries++) {
     const { row, state, exam, planned } = await loadOpenExam(ctx, sessionId);
-    if (row.finished_at) throw new ApiError(409, "This exam is already submitted");
+    if (row.finished_at) throw new ApiError(409, "This test is already submitted");
     const draft = { ...exam.draft };
     const marked = new Set(exam.marked);
     for (const id of planned) {
@@ -237,17 +232,17 @@ export async function submitPracticeExam(
       },
     ];
   });
-  if (attempts.length === 0) throw new ApiError(422, "This exam's questions are no longer available");
+  if (attempts.length === 0) throw new ApiError(422, "This test's questions are no longer available");
 
   // Read what is stored rather than trusting this request: after a retry, or with two submits at
-  // once, the answers may already be in, and then the free limit must not stop the rest.
+  // once, the answers may already be in, and then the check for full access must not stop the rest.
   let stored = await sessionAttempts(ctx, sessionId);
   if (stored.length === 0) {
     const { error } = await ctx.trusted.from("attempts").insert(attempts);
     stored = await sessionAttempts(ctx, sessionId);
     if (error && stored.length === 0) {
       if (error.message.includes("free_limit_reached")) {
-        throw new ApiError(402, "You don't have enough free questions left this month to submit this exam.");
+        throw new ApiError(402, "This test needs full access. Your answers are saved.");
       }
       throw new Error(`submitPracticeExam: ${error.message}`);
     }
@@ -284,7 +279,7 @@ const resultSchema = z.object({
     .optional(),
 });
 
-/** Every practice exam with the learner's last result, and their results per topic added up. */
+/** Every practice test with the learner's last result, and their results per topic added up. */
 export async function getPracticeExams(
   supabase: AuthedContext["supabase"],
   userId: string,

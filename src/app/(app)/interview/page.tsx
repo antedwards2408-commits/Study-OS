@@ -1,17 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { SessionIntro } from "@/components/exam/session-intro";
 import { LinkButton } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { RowList, Section } from "@/components/ui/list";
 import { InterviewProgress } from "@/components/interview/progress";
-import { getAccess } from "@/lib/billing/access";
-import { FULL_ACCESS } from "@/lib/billing/pricing";
+import { requireFullAccess } from "@/lib/billing/gate";
 import { CIVICS_RULES, PARTS, PART_NAMES, interviewScoresSchema, passedAll, passedParts } from "@/lib/interview/scores";
 import { CIVICS_2008, CIVICS_2025 } from "@/lib/exam/civics";
 import { createClient } from "@/lib/supabase/server";
-import { getSessionUser } from "@/lib/supabase/session-user";
 import { timeAgo } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Mock interview - StudyOS" };
@@ -19,18 +16,14 @@ export const metadata: Metadata = { title: "Mock interview - StudyOS" };
 const SHOWN = 10;
 
 export default async function InterviewPage() {
-  const user = await getSessionUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireFullAccess();
   const supabase = await createClient();
-  const [access, { data: rows, error }] = await Promise.all([
-    getAccess(supabase, user.id),
-    supabase
-      .from("mock_interviews")
-      .select("id, scores, created_at")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(SHOWN),
-  ]);
+  const { data: rows, error } = await supabase
+    .from("mock_interviews")
+    .select("id, scores, created_at")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(SHOWN);
   // The table arrives with migration 0010; the interview itself works without it.
   if (error) console.error("[interview] history failed", error.message);
   const past = (rows ?? []).flatMap((r) => {
@@ -60,26 +53,7 @@ export default async function InterviewPage() {
               "Your recordings go to our AI service (Groq) to be written down and checked. We don't save them, or what you say about yourself. You can use made-up details.",
           },
         ]}
-        notice={
-          access.isPaid ? undefined : (
-            <p>
-              The mock interview comes with full access: ${FULL_ACCESS.usd} once, no subscription. Reading and writing
-              practice is free to try.
-            </p>
-          )
-        }
-        actions={
-          access.isPaid ? (
-            <LinkButton href="/interview/run">Start the interview</LinkButton>
-          ) : (
-            <>
-              <LinkButton href="/pricing">Get full access</LinkButton>
-              <LinkButton href="/english" variant="secondary">
-                Try reading and writing
-              </LinkButton>
-            </>
-          )
-        }
+        actions={<LinkButton href="/interview/run">Start the interview</LinkButton>}
       />
 
       {past.length > 1 && (
@@ -127,8 +101,8 @@ export default async function InterviewPage() {
         The questions are from USCIS: the interview video, Form N-400, the vocabulary self-test and the civics lists.
         On the real interview the officer has your file and may ask more about your case. If you are 65 or older
         and have been a permanent resident for 20 years, your civics test is shorter: practice it under{" "}
-        <Link href="/practice-exams" className="text-brand-text underline underline-offset-4">
-          Practice exams
+        <Link href="/practice-tests" className="text-brand-text underline underline-offset-4">
+          Practice tests
         </Link>
         . This is practice, not USCIS and not legal advice.
       </p>

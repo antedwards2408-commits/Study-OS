@@ -1,11 +1,13 @@
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
-import { Check } from "lucide-react";
+import Link from "next/link";
+import { Check, Minus } from "lucide-react";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { RevealObserver } from "@/components/marketing/reveal-observer";
 import { BankMap } from "@/components/marketing/bank-map";
 import { FaqList, type FaqItem } from "@/components/marketing/faq-list";
+import { ClearLocks } from "@/components/billing/clear-locks";
 import { CheckoutButton } from "@/components/billing/checkout-button";
 import { PaddleCheckout } from "@/components/billing/paddle-checkout";
 import { LinkButton } from "@/components/ui/button";
@@ -13,15 +15,15 @@ import { Card } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
 import { getPaidWindow } from "@/lib/billing/access";
-import { FREE_MONTHLY_QUESTION_LIMIT as FREE_LIMIT, FULL_ACCESS } from "@/lib/billing/pricing";
+import { FULL_ACCESS } from "@/lib/billing/pricing";
 import { CIVICS_2008, CIVICS_2025, SENIOR_RULES } from "@/lib/exam/civics";
-import { DAILY_AI_LIMIT, FREE_DAILY_AI_LIMIT } from "@/lib/ai/limit";
-import { FREE_SENTENCES, READING, WRITING } from "@/lib/exam/english-test";
+import { DAILY_AI_LIMIT } from "@/lib/ai/limit";
+import { READING, WRITING } from "@/lib/exam/english-test";
 import { examCount } from "@/lib/exam/exam-sets";
 
 export const metadata: Metadata = {
   title: `Full access for $${FULL_ACCESS.usd} | StudyOS`,
-  description: `All ${CIVICS_2025.bank} official questions of the 2025 US citizenship civics test and every practice exam and mock interviews. One payment, no subscription.`,
+  description: `All ${CIVICS_2025.bank} official questions of the 2025 US citizenship civics test with every practice test and mock interviews. One payment, no subscription.`,
 };
 
 const EXAMS = {
@@ -35,23 +37,23 @@ const INCLUDED = [
   "A tutor that knows your weak topics and missed questions",
   `All ${CIVICS_2025.bank} official questions of the 2025 test`,
   `All ${CIVICS_2008.bank} questions of the 2008 test, if you filed earlier`,
-  `${EXAMS.new} full practice exams, or ${EXAMS.old} for the 2008 test`,
+  `${EXAMS.new} full practice tests, or ${EXAMS.old} for the 2008 test`,
   "Results by section and topic, weakest first",
   `All ${READING.length + WRITING.length} reading and writing sentences`,
   "Unlimited practice and mistake review",
 ];
 
 const COMPARISON: { label: string; free: string | boolean; paid: string | boolean }[] = [
-  { label: "Answered questions", free: `${FREE_LIMIT} a month`, paid: "Unlimited" },
-  { label: "Practice exams with results by topic", free: "One short exam a month", paid: "All, as often as you like" },
-  { label: "Mock interview with an AI officer", free: "See how it works", paid: true },
-  { label: "Civics tutor", free: `${FREE_DAILY_AI_LIMIT} messages a day`, paid: `Knows your results, ${DAILY_AI_LIMIT} a day` },
-  { label: "Reading and writing practice", free: `${FREE_SENTENCES} sentences each`, paid: "All sentences" },
-  { label: "Answers for your state", free: true, paid: true },
-  { label: "Official Spanish text", free: true, paid: true },
-  { label: "Daily study plan", free: true, paid: true },
-  { label: "Readiness score", free: true, paid: true },
-  { label: "Mistake review", free: true, paid: true },
+  { label: "Practice tests with results by topic", free: "Practice test 1", paid: `All ${EXAMS.new}, as often as you like` },
+  { label: "Question bank", free: false, paid: `All ${CIVICS_2025.bank} questions` },
+  { label: "Mock interview with an AI officer", free: false, paid: true },
+  { label: "Civics tutor", free: false, paid: `Knows your results, ${DAILY_AI_LIMIT} messages a day` },
+  { label: "Reading and writing practice", free: false, paid: `${READING.length + WRITING.length} sentences` },
+  { label: "Answers for your state", free: false, paid: true },
+  { label: "Official Spanish text", free: false, paid: true },
+  { label: "Daily study plan", free: false, paid: true },
+  { label: "Readiness score", free: false, paid: true },
+  { label: "Mistake review", free: false, paid: true },
 ];
 
 const FAQ: FaqItem[] = [
@@ -65,11 +67,11 @@ const FAQ: FaqItem[] = [
   },
   {
     q: "Aren't the official questions free?",
-    a: "Yes, USCIS publishes them for free at uscis.gov. You pay for the practice around them: checked answers, mock interviews, practice exams, a tutor that knows your results, a daily plan and a review of your mistakes.",
+    a: "Yes, USCIS publishes them for free at uscis.gov. You pay for the practice around them: checked answers, mock interviews, practice tests, a tutor that knows your results, a daily plan and a review of your mistakes.",
   },
   {
     q: "What do I get without paying?",
-    a: `A free account has every study tool with ${FREE_LIMIT} answered questions a month. At that pace, one round of the 2025 list takes more than a year. The full practice exams of the 2025 test need full access, because each has ${CIVICS_2025.asked} questions.`,
+    a: `Practice test 1, at the real length, with your score, your results by topic and every official answer. You can take it as often as you like. The other practice tests and all other tools come with full access.`,
   },
   {
     q: "Is the mock interview like the real one?",
@@ -91,6 +93,9 @@ function Cell({ value }: { value: string | boolean }) {
   if (value === true) {
     return <Check className="h-5 w-5 text-foreground" strokeWidth={1.5} role="img" aria-label="Included" />;
   }
+  if (value === false) {
+    return <Minus className="h-5 w-5 text-muted" strokeWidth={1.5} role="img" aria-label="Not included" />;
+  }
   return <span>{value}</span>;
 }
 
@@ -111,12 +116,12 @@ export default async function PricingPage() {
 
   return (
     <div className="public-page flex flex-1 flex-col">
-      <SiteHeader />
+      <SiteHeader signedIn={user !== null} />
       <PaddleCheckout />
       <main className="flex-1">
         <section className="page pt-12 pb-16 md:pt-16 md:pb-24">
           <h1 className="enter max-w-3xl text-title-1 text-balance text-foreground">
-            All {CIVICS_2025.bank} official questions, and every practice exam, for ${FULL_ACCESS.usd}
+            All {CIVICS_2025.bank} official questions, and every practice test, for ${FULL_ACCESS.usd}
           </h1>
           <p className="enter mt-4 max-w-2xl text-reading text-muted" style={at(90)}>
             Everything the officer can ask on the civics test, plus mock interviews to practice answering out loud. You pay once, and nothing renews.
@@ -128,9 +133,10 @@ export default async function PricingPage() {
                 <h2 className="text-title-2 text-foreground">{FULL_ACCESS.name}</h2>
                 {owned ? (
                   <>
+                    <ClearLocks />
                     <p className="mt-2 text-body text-muted">You already have it. There is nothing more to pay.</p>
-                    <LinkButton href="/practice-exams" size="lg" className="mt-6 w-full sm:w-auto">
-                      Go to practice exams
+                    <LinkButton href="/practice-tests" size="lg" className="mt-6 w-full sm:w-auto">
+                      Go to practice tests
                     </LinkButton>
                   </>
                 ) : (
@@ -141,7 +147,15 @@ export default async function PricingPage() {
                     </p>
                     <div className="mt-6">
                       {user ? (
-                        <CheckoutButton className="w-full sm:w-auto">Get full access</CheckoutButton>
+                        <>
+                          <CheckoutButton className="w-full sm:w-auto">Get full access</CheckoutButton>
+                          <Link
+                            href="/practice-tests"
+                            className="mt-3 inline-flex min-h-11 items-center text-body text-brand-text underline underline-offset-4"
+                          >
+                            Back to your free practice test
+                          </Link>
+                        </>
                       ) : (
                         <LinkButton href="/sign-up?next=/pricing" size="lg" className="w-full sm:w-auto">
                           Get full access
@@ -172,10 +186,10 @@ export default async function PricingPage() {
                 The 2025 list. Every square is one official question.
               </p>
               <BankMap test={CIVICS_2025}>
-                <section aria-label="Practice exams" className="border-y border-border py-6">
-                  <h3 className="text-title-3 text-foreground">Practice exams</h3>
+                <section aria-label="Practice tests" className="border-y border-border py-6">
+                  <h3 className="text-title-3 text-foreground">Practice tests</h3>
                   <p className="mt-2 text-body text-muted">
-                    {EXAMS.new} full exams with {CIVICS_2025.asked} questions each, scored by section and topic. {EXAMS.senior}{" "}
+                    {EXAMS.new} full tests with {CIVICS_2025.asked} questions each, scored by section and topic. {EXAMS.senior}{" "}
                     shorter ones with {SENIOR_RULES.asked} for people 65 or older who have been permanent residents for
                     20 years.
                   </p>

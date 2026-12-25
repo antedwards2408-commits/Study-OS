@@ -5,6 +5,8 @@ import { trustedClient } from "@/lib/supabase/admin";
 import { EnglishOnly } from "@/components/exam/help-language";
 import { PracticeExamRunner } from "@/components/exam/practice-exam-runner";
 import { SessionRunner } from "@/components/exam/session-runner";
+import { requireFullAccess } from "@/lib/billing/gate";
+import { isFreeTest } from "@/lib/exam/exam-sets";
 import { testByExamId } from "@/lib/exam/civics";
 import { getOpenPracticeExam } from "@/lib/exam/practice-exams";
 
@@ -32,6 +34,7 @@ export default async function ExamSessionPage({
 
   if (session.mode === "simulation") {
     const exam = await getOpenPracticeExam({ supabase, trusted: trustedClient(supabase), user }, test, session.id);
+    if (!isFreeTest(exam.format, exam.number)) await requireFullAccess();
     return (
       <EnglishOnly>
         <PracticeExamRunner exam={exam} />
@@ -39,6 +42,7 @@ export default async function ExamSessionPage({
     );
   }
 
+  await requireFullAccess();
   return (
     <SessionRunner sessionId={session.id} mode={session.mode} startedAt={session.started_at} />
   );

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { trustedClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { getSessionUser } from "@/lib/supabase/session-user";
+import { requireFullAccess } from "@/lib/billing/gate";
 import { getActiveTest, getWithheldQuestionIds } from "@/lib/exam/queries";
 import { parseCaseScenario, safeParseQuestion } from "@/lib/exam/schemas";
 import { questionRange, topicById, type CivicsTest } from "@/lib/exam/civics";
@@ -118,8 +118,7 @@ export default async function ExamReviewPage({
   const flaggedQuery = typeof query.flagged === "string" ? query.flagged : "";
 
   const supabase = await createClient();
-  const user = await getSessionUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireFullAccess();
 
   const entries = sessionId
     ? await sessionEntries(supabase, user.id, sessionId, new Set(flaggedQuery.split(",").filter(Boolean)))

@@ -22,7 +22,7 @@ against what is written here. If you need a schema change, add a **new** migrati
 | `src/types/exam.ts` | Enums, row types, jsonb payload types, the `Question` discriminated union |
 | `src/types/database.ts` | `Database` type (now includes every exam-prep table + RPC functions) |
 | `src/lib/exam/civics.ts` | Both civics tests: exam and topic ids, official sections, pass rules, 65/20 and state-dependent question numbers |
-| `src/lib/exam/practice-exams.ts` | Numbered practice exams: how they are dealt from the list, drafts, submitting, results by topic |
+| `src/lib/exam/practice-exams.ts` | Numbered practice tests ("exams" in the code): how they are dealt from the list, drafts, submitting, results by topic |
 | `src/lib/exam/short-answer.ts` | Checks a typed or spoken answer against the official ones |
 | `src/lib/exam/constants.ts` | Plan constants |
 | `src/lib/exam/schemas.ts` | zod validators: `parseQuestion`, `safeParseQuestion`, `parseResponse`, `parseCaseScenario`, `toDeliverable` |
@@ -200,7 +200,7 @@ All ids inside payloads are short strings unique within the question. Arrays are
 
 `short_answer`: `accepted` is the official list; words in parentheses are optional. An empty `accepted` means the answer depends on where the learner lives, so they check it themselves with the help of `note`. When the check misses a good paraphrase, `POST /api/exam/sessions/{id}/accept` turns the attempt into a correct one.
 
-Practice exams are `exam_sessions` with mode `simulation`; `result.exam` holds `{ format, number, draft, marked, elapsedMs, rev }`. The browser sends only what changed and `saveDraft` merges it, so an old tab can't undo newer answers. Answers become `attempts` only when the exam is submitted.
+Practice tests are `exam_sessions` with mode `simulation`; `result.exam` holds `{ format, number, draft, marked, elapsedMs, rev }`. The browser sends only what changed and `saveDraft` merges it, so an old tab can't undo newer answers. Answers become `attempts` only when the exam is submitted.
 
 Rendering notes:
 - `matrix`: `multiple=false` → one radio per row; `true` → checkboxes.

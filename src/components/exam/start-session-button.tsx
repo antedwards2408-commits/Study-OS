@@ -67,6 +67,10 @@ export function StartSessionButton({
       const data = (await res.json().catch(() => null)) as
         | { sessionId?: string; error?: string }
         | null;
+      if (res.status === 402) {
+        router.push("/pricing");
+        return;
+      }
       if (!res.ok || !data?.sessionId) {
         throw new Error(data?.error || `Could not start the session (${res.status}).`);
       }

@@ -1,14 +1,14 @@
 # Mock interview, English practice, state answers, Spanish and tutor
 
-All texts are official (USCIS lists, Form N-400, USCIS interview video and textbook). Nothing is made up; keep it that way.
+All texts are official (USCIS lists, Form N-400, USCIS interview video and textbook). Nothing is made up; keep it that way. All of it comes with full access (`docs/billing.md`).
 
-| Feature | Page | Code | Free plan |
-| --- | --- | --- | --- |
-| Mock interview | `/interview`, `/interview/run` | `src/lib/interview/`, `src/components/interview/`, `src/lib/ai/officer.ts` | explained only |
-| Reading and writing | `/english` | `src/lib/exam/english-test.ts`, `src/components/english/` | 3 sentences of each |
-| Your state | `/state` | `src/lib/gov/`, `src/lib/exam/local-answers.ts` | all |
-| Spanish | Settings | `src/lib/exam/spanish.json`, `src/components/exam/help-language.tsx` | all |
-| Tutor | `/tutor` | `src/lib/ai/tutor.ts`, `src/lib/ai/tutor-context.ts` | 3 messages a day, no personal results |
+| Feature | Page | Code |
+| --- | --- | --- |
+| Mock interview | `/interview`, `/interview/run` | `src/lib/interview/`, `src/components/interview/`, `src/lib/ai/officer.ts` |
+| Reading and writing | `/english` | `src/lib/exam/english-test.ts`, `src/components/english/` |
+| Your state | `/state` | `src/lib/gov/`, `src/lib/exam/local-answers.ts` |
+| Spanish | Settings | `src/lib/exam/spanish.json`, `src/components/exam/help-language.tsx` |
+| Tutor | `/tutor` | `src/lib/ai/tutor.ts`, `src/lib/ai/tutor-context.ts` |
 
 - **The mock interview** has four parts in two lengths. Short: 3 questions about the learner, their Form N-400 and a word on it; 1 sentence to read; 1 to write; 5 civics questions. Full: how are you, the oath and 13 more questions; up to 3 sentences to read and 3 to write (one right is enough); civics with the official rules of the chosen list (2025: up to 20, 12 right; 2008: up to 10, 6 right), and like a real officer it stops when the result is clear. If the learner then counts a wrong answer as right, the scorecard offers to go on. Without the oath the first part is not passed. Rules and order: `src/lib/interview/scores.ts`, `script.ts` and `state.ts`.
 - **The officer's voice** is Groq `canopylabs/orpheus-v1-english`, voice `troy` (`GROQ_VOICE` changes it: autumn, diana, hannah, austin, daniel, troy). **The owner of the Groq account has to accept the model's terms once**, at https://console.groq.com/playground?model=canopylabs%2Forpheus-v1-english; until then Groq answers `model_terms_required`. When the voice isn't available, the voice of the phone or computer speaks instead and nothing else changes.

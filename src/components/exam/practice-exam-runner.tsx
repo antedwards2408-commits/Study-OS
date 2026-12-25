@@ -11,7 +11,7 @@ import { isBlank } from "@/lib/exam/short-answer";
 import { cn } from "@/lib/utils";
 import type { DraftChanges, OpenPracticeExam } from "@/lib/exam/practice-exams";
 
-// A whole practice exam on one screen: move freely, mark questions for review, check the
+// A whole practice test on one screen: move freely, mark questions for review, check the
 // overview, then submit everything. Answers are saved as you go and scored only at the end.
 
 const SAVE_AFTER_MS = 1500;
@@ -205,7 +205,7 @@ export function PracticeExamRunner({ exam }: { exam: OpenPracticeExam }) {
       <header className="bar sticky top-0 z-30 border-b border-border">
         <div className="page grid h-14 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
           <div className="flex min-w-0 items-center gap-2">
-            <Link href="/practice-exams" className={exitClass}>
+            <Link href="/practice-tests" className={exitClass}>
               <X className="h-5 w-5" strokeWidth={1.5} aria-hidden />
               <span className="sr-only">Save and leave</span>
             </Link>

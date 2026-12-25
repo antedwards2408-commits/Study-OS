@@ -2,7 +2,7 @@ import { DomainBreakdown, type TopicScore } from "@/components/exam/practice/dom
 import { CIVICS_2025 } from "@/lib/exam/civics";
 import { SectionHeading } from "./section-heading";
 
-/** Sample result: 13 of 20, spread over the topics as in a real practice exam. */
+/** Sample result: 13 of 20, spread over the topics as in a real practice test. */
 const SAMPLE: Record<string, [correct: number, total: number]> = {
   principles: [2, 3],
   system: [3, 7],
@@ -21,7 +21,7 @@ const SCORES: TopicScore[] = CIVICS_2025.topics.map((t) => {
 const POINTS = [
   {
     title: "The real length and pass mark",
-    body: "20 questions and 12 to pass on the 2025 test, 10 and 6 on the 2008 test. There are shorter exams for people who qualify for the 65/20 rule.",
+    body: "20 questions and 12 to pass on the 2025 test, 10 and 6 on the 2008 test. There are shorter tests for people who qualify for the 65/20 rule.",
   },
   {
     title: "Move around freely",
@@ -36,16 +36,16 @@ const POINTS = [
 export function PracticeExams() {
   return (
     <section
-      id="practice-exams"
-      aria-labelledby="practice-exams-title"
+      id="practice-tests"
+      aria-labelledby="practice-tests-title"
       className="border-t border-border py-16 md:py-24 lg:py-32"
     >
       <div className="page grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
         <div>
           <SectionHeading
-            id="practice-exams-title"
-            title="Practice exams that show where you lose points"
-            description="Each result is broken down by section and topic, so you know what to study next."
+            id="practice-tests-title"
+            title="Practice tests that show where you lose points"
+            description="Each result is broken down by section and topic, so you know what to study next. The first test is free."
           />
           <dl className="mt-12 border-b border-border">
             {POINTS.map((point) => (
@@ -58,7 +58,7 @@ export function PracticeExams() {
         </div>
         <figure>
           <div inert data-reveal="object" className="rounded-2xl border border-border bg-surface p-4 select-none sm:p-8">
-            <p className="text-small text-muted">Practice exam 1</p>
+            <p className="text-small text-muted">Practice test 1</p>
             <p className="mt-1 mb-6 text-title-2 text-foreground">13 of 20, passed</p>
             <DomainBreakdown test={CIVICS_2025} scores={SCORES} practice={false} />
           </div>

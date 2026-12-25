@@ -5,7 +5,7 @@ export type PlanPhase = "foundation" | "build" | "sharpen" | "final_week";
 const PHASES: Record<PlanPhase, { label: string; hint: string }> = {
   foundation: { label: "Foundation", hint: "a first look at every topic." },
   build: { label: "Build", hint: "your weakest topics first, with regular review of the rest." },
-  sharpen: { label: "Sharpen", hint: "mixed sets and practice exams." },
+  sharpen: { label: "Sharpen", hint: "mixed sets and practice tests." },
   final_week: { label: "Final week", hint: "light review, confidence and rest." },
 };
 

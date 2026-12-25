@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { HearButton } from "@/components/exam/speech";
-import { Button, LinkButton } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import type { SentenceCheck } from "@/lib/exam/english-test";
@@ -15,12 +15,9 @@ type Outcome = { result: SentenceCheck; heard: string | null };
 export function SentencePractice({
   kind,
   sentences,
-  total,
 }: {
   kind: "reading" | "writing";
   sentences: readonly string[];
-  /** All sentences there are; more than `sentences.length` on the free plan. */
-  total: number;
 }) {
   const [index, setIndex] = useState(0);
   const [round, setRound] = useState(0);
@@ -50,7 +47,6 @@ export function SentencePractice({
   }
 
   if (done) {
-    const locked = total - sentences.length;
     return (
       <Card>
         <div ref={panel} tabIndex={-1} className="flex flex-col gap-4 outline-none">
@@ -60,13 +56,10 @@ export function SentencePractice({
           </h2>
           <p className="text-body text-muted">
             On the real test you get three tries and need one right.
-            {locked > 0 && ` Full access has ${locked} more sentences.`}
           </p>
           <div className="flex flex-wrap gap-3">
-            {locked > 0 && <LinkButton href="/pricing">See full access</LinkButton>}
             <Button
               type="button"
-              variant={locked > 0 ? "secondary" : "primary"}
               onClick={() => {
                 setPassed([]);
                 setIndex(0);

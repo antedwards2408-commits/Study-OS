@@ -96,8 +96,8 @@ Rules:
 ## 3. Layout
 
 - **Top bar:** 56px, sticky, `rgb(250 250 250 / 0.8)` with `backdrop-filter: blur(20px) saturate(180%)` and a hairline. Solid `--background` when `backdrop-filter` is unsupported or `prefers-reduced-transparency` is set.
-- **App, 1024px and up:** 232px sidebar on the canvas colour with a hairline. Exam prep, Practice exams, Mock interview, Question bank, Reading and writing, Your state, Tutor and Progress at the top; Billing and Settings at the bottom.
-- **App, below 1024px:** bottom bar with Prep, Exams, Questions, Tutor and More (a sheet with Mock interview, Reading and writing, Your state, Progress, Billing, Settings and Sign out). Respects the safe-area inset.
+- **App, 1024px and up:** 232px sidebar on the canvas colour with a hairline. Exam prep, Practice tests, Mock interview, Question bank, Reading and writing, Your state, Tutor and Progress at the top; Billing and Settings at the bottom. Without full access, everything but Practice tests, Billing and Settings has a small lock and leads to `/pricing`.
+- **App, below 1024px:** bottom bar with Prep, Tests, Questions, Tutor and More (a sheet with Mock interview, Reading and writing, Your state, Progress, Billing, Settings and Sign out). Respects the safe-area inset.
 - **No default three-card row.** Group with space and hairlines first; use a card only when the content is a separate object. Prefer asymmetric splits (7/5, 8/4), divided lists and one large number.
 - **One focal point per screen**, visible at 375px without scrolling.
 
@@ -137,7 +137,7 @@ Each landing section moves in its own way:
 |---|---|
 | Hero | Panel settles while the headline is said word by word, with a beat before "ready."; then text, then buttons. The readiness range narrows from the whole scale to the estimate. The text leaves slightly slower than the panel as it scrolls away |
 | How it works | Each hairline is drawn, then its step appears |
-| Practice exams | Hairlines are drawn beside each point; the sample result arrives as one object |
+| Practice tests | Hairlines are drawn beside each point; the sample result arrives as one object |
 | Built for applicants | A plain fade, no movement |
 | Pricing teaser | Heading, line and button follow each other |
 | FAQ | Rows are still. The heading stays alongside; answers unfold |
@@ -157,15 +157,15 @@ StudyOS does one thing: practice for the US civics test, in its 2025 and 2008 ve
 
 | View | Focal point | Notes |
 |---|---|---|
-| Landing `/` | Headline and "Start free diagnostic" | One still, real product view, then a sample practice exam result |
+| Landing `/` | Headline and "Start free diagnostic" | One still, real product view, then a sample practice test result |
 | Exam home `/exam` | Today's plan and one Start button | Readiness beside it as a large number **with its range**; topics as a divided list |
 | Session runner | The question | 720px column; mono timer; no sidebar |
 | Mock interview `/interview/run` | What the officer says | 720px column, no sidebar. Choose the length and the civics list first. The voice first, then the caption. One 96px button: tap to record (blue), tap to send (red). Writing has a text box and no microphone. Mute in the top bar. Scorecard: passed or not, what changed since the last interview, then each part with every answer |
 | Reading and writing `/english` | The two practice cards | One filled button; rules and official word lists below |
 | Your state `/state` | The answers | One select; big names; a link to the official site where a name can't be known |
-| Practice exams `/practice-exams` | The numbered exams | One filled button: the exam to go on with. "Work on these first" beside it; results by section, added up, below; 65/20 exams last |
-| Practice exam runner | The question | Free movement with Back and Next, "Mark for review", a clock you can hide, the question grid in a sheet and a "Check your work" page before Submit. Nothing is scored until then |
-| Practice exam results | Passed or not, and the score | Section breakdown, weakest topics, then every answer (mistakes first). Practising the weakest topic is the primary action |
+| Practice tests `/practice-tests` | The numbered tests | One filled button: the test to go on with. Without full access test 1 is marked "Free", the rest have a lock and lead to `/pricing`. "Work on these first" beside it; results by section, added up, below; 65/20 tests last |
+| Practice test runner | The question | Free movement with Back and Next, "Mark for review", a clock you can hide, the question grid in a sheet and a "Check your work" page before Submit. Nothing is scored until then |
+| Practice test results | Passed or not, and the score | Section breakdown, weakest topics, then every answer (mistakes first). Practising the weakest topic is the primary action; without full access it is the $10 offer |
 | Results of other sessions | Outcome sentence, then range | Review mistakes is the primary action |
 | Review (spaced repetition) | One card | Recall buttons show their shortcut keys on desktop |
 | Topic progress | Weakest topic | Every official topic with its section and share of the list |
@@ -192,7 +192,7 @@ One view per step, each checked before the next begins:
 1. Tokens, primitives, app shell and **exam home**
 2. Landing and pricing
 3. Session runner and item types
-4. Results, review, diagnostic and practice exams
+4. Results, review, diagnostic and practice tests
 5. Tutor and progress
 6. Sign-in, sign-up, settings and billing
 

@@ -1,25 +1,21 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { EnglishOnly } from "@/components/exam/help-language";
 import { InterviewRunner } from "@/components/interview/interview-runner";
-import { getAccess } from "@/lib/billing/access";
+import { requireFullAccess } from "@/lib/billing/gate";
 import { READING, WRITING } from "@/lib/exam/english-test";
 import { getActiveTest } from "@/lib/exam/queries";
 import { fullSpeakingPlan, pick, speakingPlan } from "@/lib/interview/script";
 import { interviewScoresSchema } from "@/lib/interview/scores";
 import type { InterviewPlan } from "@/lib/interview/state";
 import { createClient } from "@/lib/supabase/server";
-import { getSessionUser } from "@/lib/supabase/session-user";
 
 export const metadata: Metadata = { title: "Mock interview - StudyOS" };
 
 export default async function RunInterviewPage() {
-  const user = await getSessionUser();
-  if (!user) redirect("/sign-in?next=/interview");
+  const user = await requireFullAccess();
   const supabase = await createClient();
-  const [test, access, { data: last }] = await Promise.all([
+  const [test, { data: last }] = await Promise.all([
     getActiveTest(supabase, user.id),
-    getAccess(supabase, user.id),
     supabase
       .from("mock_interviews")
       .select("scores")
@@ -28,7 +24,6 @@ export default async function RunInterviewPage() {
       .limit(1)
       .maybeSingle(),
   ]);
-  if (!access.isPaid) redirect("/interview");
 
   const previous = interviewScoresSchema.safeParse(last?.scores);
   const plan = (full: boolean): InterviewPlan => ({

@@ -9,13 +9,14 @@ const nextConfig: NextConfig = {
   // ceremony isn't worth it for this MVP - use the traditional dynamic
   // rendering model instead (see caching-without-cache-components.md).
   poweredByHeader: false,
-  // The general study tools were removed; old bookmarks land on exam prep.
+  // Old bookmarks: the general study tools were removed, and practice exams became practice tests.
   async redirects() {
     return [
       { source: "/courses/:courseId/tutor", destination: "/tutor", permanent: false },
-      { source: "/courses/:path*", destination: "/exam", permanent: false },
-      { source: "/dashboard", destination: "/exam", permanent: false },
-      { source: "/library", destination: "/exam", permanent: false },
+      { source: "/courses/:path*", destination: "/start", permanent: false },
+      { source: "/dashboard", destination: "/start", permanent: false },
+      { source: "/library", destination: "/start", permanent: false },
+      { source: "/practice-exams", destination: "/practice-tests", permanent: false },
     ];
   },
   async headers() {

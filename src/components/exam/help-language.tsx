@@ -16,7 +16,7 @@ export function HelpLanguageProvider({ language, children }: { language: Promise
   return <LanguageContext value={language}>{children}</LanguageContext>;
 }
 
-/** Practice exams and the mock interview are in English only, like the real thing. */
+/** Practice tests and the mock interview are in English only, like the real thing. */
 export function EnglishOnly({ children }: { children: ReactNode }) {
   return <LanguageContext value={ENGLISH}>{children}</LanguageContext>;
 }

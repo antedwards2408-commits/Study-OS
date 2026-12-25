@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
-import Link from "next/link";
-import { DAILY_AI_LIMIT, FREE_DAILY_AI_LIMIT } from "@/lib/ai/limit";
-import { getPaidWindow } from "@/lib/billing/access";
+import { DAILY_AI_LIMIT } from "@/lib/ai/limit";
+import { requireFullAccess } from "@/lib/billing/gate";
 import { getLearnerSettings } from "@/lib/learner/settings";
 import { createClient } from "@/lib/supabase/server";
-import { getSessionUser } from "@/lib/supabase/session-user";
 import { ChatPanel, type ChatPanelMessage } from "@/components/tutor/chat-panel";
 
 export const metadata: Metadata = {
@@ -13,25 +10,18 @@ export const metadata: Metadata = {
 };
 
 const SUGGESTIONS = {
-  en: {
-    free: ["How does the test work?", "Explain the three branches of government", "How can I remember the dates?"],
-    paid: ["Explain the questions I missed", "Quiz me on my weakest topic", "What should I study today?"],
-  },
-  es: {
-    free: ["¿Cómo funciona el examen?", "Explícame los tres poderes del gobierno", "¿Cómo puedo recordar las fechas?"],
-    paid: ["Explícame las preguntas que fallé", "Hazme preguntas de mi tema más débil", "¿Qué debo estudiar hoy?"],
-  },
+  en: ["Explain the questions I missed", "Quiz me on my weakest topic", "What should I study today?"],
+  es: ["Explícame las preguntas que fallé", "Hazme preguntas de mi tema más débil", "¿Qué debo estudiar hoy?"],
 } as const;
 
 /** Older messages stay saved; the page just doesn't load them. */
 const MESSAGES_SHOWN = 100;
 
 export default async function TutorPage() {
-  const user = await getSessionUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireFullAccess();
 
   const supabase = await createClient();
-  const [{ isPaid }, { language }] = await Promise.all([getPaidWindow(supabase, user.id), getLearnerSettings()]);
+  const { language } = await getLearnerSettings();
   const { data, error } = await supabase
     .from("chat_messages")
     .select("id, role, content")
@@ -50,20 +40,8 @@ export default async function TutorPage() {
     <div className="h-[calc(100dvh-12rem)] min-h-96 max-w-[720px] md:h-[calc(100dvh-12.5rem)] lg:h-[calc(100dvh-9.5rem)]">
       <ChatPanel
         initialMessages={messages}
-        suggestions={SUGGESTIONS[language][isPaid ? "paid" : "free"]}
-        plan={
-          isPaid ? (
-            <>It knows your weak topics and missed questions. Up to {DAILY_AI_LIMIT} messages a day.</>
-          ) : (
-            <>
-              Free plan: {FREE_DAILY_AI_LIMIT} messages a day.{" "}
-              <Link href="/pricing" className="text-brand-text underline underline-offset-2">
-                Full access
-              </Link>{" "}
-              adds a tutor that knows your weak topics and missed questions.
-            </>
-          )
-        }
+        suggestions={SUGGESTIONS[language]}
+        plan={<>It knows your weak topics and missed questions. Up to {DAILY_AI_LIMIT} messages a day.</>}
       />
     </div>
   );

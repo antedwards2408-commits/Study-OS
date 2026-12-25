@@ -11,7 +11,7 @@ export async function GET(
   return withAuth(async (ctx) => NextResponse.json(await getDraft(ctx, sessionId)));
 }
 
-/** POST /api/exam/sessions/[sessionId]/draft — body { answers, marks, elapsedMs }, only what changed → { ok }. Saves a practice exam's answers. */
+/** POST /api/exam/sessions/[sessionId]/draft — body { answers, marks, elapsedMs }, only what changed → { ok }. Saves a practice test's answers. */
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ sessionId: string }> },

@@ -12,7 +12,7 @@ import { RevealObserver } from "@/components/marketing/reveal-observer";
 
 const TITLE = "StudyOS: practice for the US citizenship civics test";
 const DESCRIPTION =
-  "Official USCIS civics questions, practice exams, a mock interview with an AI officer, reading and writing practice, and a short daily plan.";
+  "Official USCIS civics questions, practice tests, a mock interview with an AI officer, reading and writing practice, and a short daily plan.";
 
 export const metadata: Metadata = {
   title: TITLE,

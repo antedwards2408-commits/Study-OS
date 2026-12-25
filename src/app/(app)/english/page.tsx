@@ -1,13 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { redirect } from "next/navigation";
 import { LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Section } from "@/components/ui/list";
-import { getAccess } from "@/lib/billing/access";
-import { FULL_ACCESS } from "@/lib/billing/pricing";
+import { requireFullAccess } from "@/lib/billing/gate";
 import {
-  FREE_SENTENCES,
   READING,
   READING_WORDS,
   TRIES,
@@ -15,8 +11,6 @@ import {
   WRITING_WORDS,
   type WordGroup,
 } from "@/lib/exam/english-test";
-import { createClient } from "@/lib/supabase/server";
-import { getSessionUser } from "@/lib/supabase/session-user";
 
 export const metadata: Metadata = { title: "Reading and writing - StudyOS" };
 
@@ -34,9 +28,7 @@ function WordList({ groups }: { groups: readonly WordGroup[] }) {
 }
 
 export default async function EnglishPage() {
-  const user = await getSessionUser();
-  if (!user) redirect("/sign-in");
-  const { isPaid } = await getAccess(await createClient(), user.id);
+  await requireFullAccess();
 
   const parts = [
     {
@@ -73,8 +65,7 @@ export default async function EnglishPage() {
               <h2 className="text-title-2 text-foreground">{p.title}</h2>
               <p className="mt-1 text-body text-muted">{p.body}</p>
               <p className="mt-2 text-small text-muted">
-                <span className="font-mono tabular-nums">{isPaid ? p.count : FREE_SENTENCES}</span>{" "}
-                {isPaid ? "sentences" : `of ${p.count} sentences on the free plan`}
+                <span className="font-mono tabular-nums">{p.count}</span> sentences
               </p>
             </div>
             <LinkButton href={p.href} variant={p.primary ? "primary" : "secondary"}>
@@ -83,15 +74,6 @@ export default async function EnglishPage() {
           </Card>
         ))}
       </div>
-      {!isPaid && (
-        <p className="-mt-6 text-small text-muted">
-          Full access has all of them, ${FULL_ACCESS.usd} once.{" "}
-          <Link href="/pricing" className="text-brand-text underline underline-offset-4">
-            See what&apos;s included
-          </Link>
-        </p>
-      )}
-
       <Section title="What passes" className="max-w-[720px]">
         <ul className="list-disc space-y-2 pl-5 text-body text-foreground">
           <li>Reading: say every important word without long stops. An accent is fine.</li>

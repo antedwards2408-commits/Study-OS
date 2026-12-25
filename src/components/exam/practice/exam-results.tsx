@@ -130,7 +130,7 @@ export function ExamAnswers({
   );
 }
 
-/** The answers of a stored practice exam: accepting one is saved and the scores are loaded again. */
+/** The answers of a stored practice test: accepting one is saved and the scores are loaded again. */
 export function SavedExamAnswers({ sessionId, items }: { sessionId: string; items: ExamAnswerView[] }) {
   const router = useRouter();
   return (

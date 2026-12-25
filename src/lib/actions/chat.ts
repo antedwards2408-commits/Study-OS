@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { askTutor, type TutorMessage } from "@/lib/ai/tutor";
 import { AIError } from "@/lib/ai/groq";
-import { AILimitError, DAILY_AI_LIMIT, FREE_DAILY_AI_LIMIT, takeAiUse } from "@/lib/ai/limit";
+import { takeAiUse } from "@/lib/ai/limit";
 import { tutorContext } from "@/lib/ai/tutor-context";
 import { getPaidWindow } from "@/lib/billing/access";
 import { getActiveTest } from "@/lib/exam/queries";
@@ -34,6 +34,13 @@ export async function sendChatMessage(question: string): Promise<SendChatMessage
   if (!user) {
     return { error: "You need to be signed in to chat." };
   }
+  // A failed lookup stops here too: the tutor is only for people who paid.
+  const paid = await getPaidWindow(supabase, user.id).catch((err) => {
+    console.error("[chat] access failed", err);
+    return null;
+  });
+  if (!paid) return { error: "Something went wrong - please try again." };
+  if (!paid.isPaid) return { error: "The tutor comes with full access.", upgrade: true };
 
   const { data: historyRows } = await supabase
     .from("chat_messages")
@@ -52,15 +59,13 @@ export async function sendChatMessage(question: string): Promise<SendChatMessage
   }));
 
   let answer: string;
-  let isPaid = false;
   try {
-    ({ isPaid } = await getPaidWindow(supabase, user.id));
-    await takeAiUse(supabase, isPaid ? DAILY_AI_LIMIT : FREE_DAILY_AI_LIMIT);
+    await takeAiUse(supabase);
     const test = await getActiveTest(supabase, user.id);
     // The last question gives a follow-up such as "why?" something to match on.
     const last = history.findLast((m) => m.role === "user")?.content ?? "";
     const about = trimmed.split(/\s+/).length < 6 ? `${trimmed} ${last}` : trimmed;
-    const context = await tutorContext(supabase, user.id, test, about, isPaid);
+    const context = await tutorContext(supabase, user.id, test, about);
     answer = await askTutor({ history, question: trimmed, context });
   } catch (err) {
     console.error("[chat] askTutor failed", err);
@@ -69,7 +74,6 @@ export async function sendChatMessage(question: string): Promise<SendChatMessage
         err instanceof AIError
           ? err.message
           : "The AI tutor couldn't answer that - please try again.",
-      upgrade: err instanceof AILimitError && !isPaid,
     };
   }
 
