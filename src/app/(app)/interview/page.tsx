@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SessionIntro } from "@/components/exam/session-intro";
 import { LinkButton } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { RowList, Section } from "@/components/ui/list";
+import { InterviewProgress } from "@/components/interview/progress";
 import { getAccess } from "@/lib/billing/access";
 import { FULL_ACCESS } from "@/lib/billing/pricing";
 import { CIVICS_RULES, PARTS, PART_NAMES, interviewScoresSchema, passedAll, passedParts } from "@/lib/interview/scores";
+import { CIVICS_2008, CIVICS_2025 } from "@/lib/exam/civics";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
 import { timeAgo } from "@/lib/time";
@@ -39,17 +42,17 @@ export default async function InterviewPage() {
     <div className="flex flex-col gap-12">
       <SessionIntro
         title="Mock interview"
-        lead="An AI officer talks to you, listens to your answers and scores each part. About 5 minutes."
+        lead="An AI officer talks to you, listens to your answers and scores each part. Choose 5 minutes or the full length."
         facts={[
           {
             term: PART_NAMES.speaking,
-            detail: "Three questions: about you, from your Form N-400, and what a word on it means.",
+            detail: "Questions about you, your Form N-400 and the words on it. Three in the short one, 15 with the oath in the full one.",
           },
-          { term: PART_NAMES.reading, detail: "Read one sentence on the screen out loud." },
-          { term: PART_NAMES.writing, detail: "Type one sentence the officer says." },
+          { term: PART_NAMES.reading, detail: "Read a sentence on the screen out loud. Full length gives you three tries, like USCIS." },
+          { term: PART_NAMES.writing, detail: "Type a sentence the officer says. Also three tries at full length." },
           {
             term: PART_NAMES.civics,
-            detail: `${CIVICS_RULES.asked} official questions from the 2025 or the 2008 list. ${CIVICS_RULES.need} right is a pass, the same share as on the real test.`,
+            detail: `${CIVICS_RULES.asked} official questions in the short one, ${CIVICS_RULES.need} right to pass. Full length has the real rules: up to ${CIVICS_2025.asked} questions and ${CIVICS_2025.need} right for the 2025 test, up to ${CIVICS_2008.asked} and ${CIVICS_2008.need} for the 2008 test.`,
           },
           {
             term: "Your privacy",
@@ -79,6 +82,12 @@ export default async function InterviewPage() {
         }
       />
 
+      {past.length > 1 && (
+        <Section title="Your progress" className="max-w-[720px]">
+          <InterviewProgress history={past.map((p) => p.scores).reverse()} />
+        </Section>
+      )}
+
       {past.length > 0 && (
         <Section title="Your interviews" className="max-w-[720px]">
           <RowList>
@@ -100,7 +109,7 @@ export default async function InterviewPage() {
                       </span>
                     </p>
                     <p className="mt-1 text-small text-muted">
-                      {timeAgo(at)}
+                      {scores.full ? "Full length" : "Short"}, {timeAgo(at)}
                       {all ? "" : `. Practice more: ${failed.join(", ")}`}
                     </p>
                   </div>
@@ -116,8 +125,12 @@ export default async function InterviewPage() {
 
       <p className="max-w-prose text-small text-muted">
         The questions are from USCIS: the interview video, Form N-400, the vocabulary self-test and the civics lists.
-        The real interview is longer, and the officer may ask more about your case. This is practice, not USCIS and not
-        legal advice.
+        On the real interview the officer has your file and may ask more about your case. If you are 65 or older
+        and have been a permanent resident for 20 years, your civics test is shorter: practice it under{" "}
+        <Link href="/practice-exams" className="text-brand-text underline underline-offset-4">
+          Practice exams
+        </Link>
+        . This is practice, not USCIS and not legal advice.
       </p>
     </div>
   );

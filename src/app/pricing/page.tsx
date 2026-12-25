@@ -31,7 +31,7 @@ const EXAMS = {
 };
 
 const INCLUDED = [
-  "Mock interviews with an AI officer, scored in all four parts",
+  "Mock interviews with an AI officer, short or full length",
   "A tutor that knows your weak topics and missed questions",
   `All ${CIVICS_2025.bank} official questions of the 2025 test`,
   `All ${CIVICS_2008.bank} questions of the 2008 test, if you filed earlier`,
@@ -73,7 +73,7 @@ const FAQ: FaqItem[] = [
   },
   {
     q: "Is the mock interview like the real one?",
-    a: "It has the same four parts, in about 5 minutes: questions about you and your Form N-400, reading, writing and civics. You answer out loud and the officer replies. The real interview is longer, with more questions, and the officer can ask about your own case. Ours is a computer, not USCIS.",
+    a: "You choose. The full length has the oath, questions about you and your Form N-400, three tries each for reading and writing, and civics with the official rules, in about 20 minutes. The short one has the same four parts in about 5. You answer out loud and the officer replies. On the real interview the officer also has your file and can ask about your own case. Ours is a computer, not USCIS.",
   },
   {
     q: "Is everything in Spanish too?",

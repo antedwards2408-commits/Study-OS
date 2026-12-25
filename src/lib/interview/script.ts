@@ -1,6 +1,6 @@
 // What the officer says in the mock interview. Pure data: safe to import anywhere.
 //
-// Everything asked here is official. The questions about the learner are from the USCIS
+// Everything asked here is official. The oath and the questions about the learner are from the USCIS
 // "Naturalization Interview and Test" video (transcript in the USCIS teacher guide). The form
 // questions are from Form N-400, edition 01/30/26, part 11, with the item number in `source`. Only
 // the "Have you ever" that stands above a list of items on the form is put back in front of them.
@@ -13,6 +13,8 @@ export type SpeakingQuestion = {
   /** Can be answered with yes or no. */
   yesNo: boolean;
   source: string;
+  /** Said before the question. */
+  intro?: string;
   /** Asks for the meaning of a word: the official one. */
   meaning?: string;
 };
@@ -21,6 +23,37 @@ const VIDEO = "USCIS interview video";
 const form = (item: string) => `Form N-400, part 11, item ${item}`;
 
 export const GREETING = "Hello. I’m Officer Taylor. I’ll be conducting your interview today.";
+
+/** What the officer says between the questions. */
+export const PHRASES = {
+  thanks: "Okay, thank you.",
+  goOn: "That’s okay. Let’s go on.",
+  good: "Good. Thank you.",
+  correct: "Correct.",
+  ofCourse: "Of course.",
+  sayAgain: "Let me say that again.",
+  seated: "Thank you. Please take a seat.",
+  reading: "Now the reading test. Please read this sentence out loud.",
+  readAnother: "Let’s try another one. Please read this sentence out loud.",
+  writing: "Now the writing test. Please write this sentence.",
+  writeAnother: "Let’s try another one. Please write this sentence.",
+  closing: "That is the end of the interview. Thank you for coming in today.",
+} as const;
+export const civicsIntro = (asked: number, full: boolean) =>
+  `Now I will ask you ${full ? "up to " : ""}${asked} civics questions.`;
+
+export const OATH = "oath";
+/** The full interview starts with these, in this order. */
+const OPENING: readonly SpeakingQuestion[] = [
+  { id: "greeting", text: "How are you doing?", yesNo: false, source: VIDEO },
+  {
+    id: OATH,
+    intro: "Before we begin the interview, I’ll need to place you under oath. Please raise your right hand.",
+    text: "Do you swear or affirm that the statements you will give today will be the truth, the whole truth, and nothing but the truth?",
+    yesNo: true,
+    source: VIDEO,
+  },
+];
 
 const ABOUT_YOU: readonly SpeakingQuestion[] = [
   { id: "name", text: "What is your name?", yesNo: false, source: VIDEO },
@@ -160,7 +193,13 @@ const WORDS: readonly SpeakingQuestion[] = (
   meaning,
 }));
 
-export const SPEAKING_QUESTIONS: readonly SpeakingQuestion[] = [...ABOUT_YOU, ...FORM, ...ALLEGIANCE, ...WORDS];
+export const SPEAKING_QUESTIONS: readonly SpeakingQuestion[] = [
+  ...OPENING,
+  ...ABOUT_YOU,
+  ...FORM,
+  ...ALLEGIANCE,
+  ...WORDS,
+];
 
 const BY_ID = new Map(SPEAKING_QUESTIONS.map((q) => [q.id, q]));
 export const speakingQuestion = (id: string): SpeakingQuestion | undefined => BY_ID.get(id);
@@ -178,12 +217,29 @@ export function pick<T>(items: readonly T[], count: number, random: () => number
     .map((i) => items[i]);
 }
 
-/** The three questions of one interview: about the learner, from their form, and a word from it. */
+/** The three questions of a short interview: about the learner, from their form, and a word from it. */
 export const speakingPlan = (random?: () => number): SpeakingQuestion[] => [
   ...pick(ABOUT_YOU, 1, random),
   ...pick([...FORM, ...ALLEGIANCE], 1, random),
   ...pick(WORDS, 1, random),
 ];
+
+/** The full interview: the oath, the name, then more of everything. */
+export const fullSpeakingPlan = (random?: () => number): SpeakingQuestion[] => [
+  ...OPENING,
+  ABOUT_YOU[0],
+  ...pick(ABOUT_YOU.slice(1), 4, random),
+  ...pick(FORM, 4, random),
+  ...pick(ALLEGIANCE, 2, random),
+  ...pick(WORDS, 2, random),
+];
+
+/** Doesn't want to swear or affirm, and says nothing else. "I don't understand" is not a no. */
+export const refuses = (answer: string): boolean =>
+  /[a-z]/i.test(answer) &&
+  /^\W*(no|nope|never)?\W*(i (do not|don['’]?t|will not|won['’]?t|can['’]?t|cannot|refuse)( want)?( to)?( (swear|affirm|promise|take|do)( (it|that|this|the oath|an oath))?)?)?\W*(sir|ma['’]?am|officer|sorry|thank you)?\W*$/i.test(
+    answer,
+  );
 
 /**
  * The learner asks to hear it again: an officer has to repeat, and it costs nothing. Only clear

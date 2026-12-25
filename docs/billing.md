@@ -6,7 +6,7 @@ All Paddle calls use plain `fetch` against the v1 API; there is no Paddle SDK de
 
 - **Free plan:** 10 answered questions per calendar month (UTC), counted from `attempts`. The database enforces it too (function in migration 0009, trigger in 0006): change both. The diagnostic inside the app has 10 questions on the free plan and 20 with full access. The 20-question practice exams of the 2025 test need full access; a free month covers one 10-question exam.
 - **Full access:** no limit. Stored in `entitlements` as `plan = 'pass_180'` with `ends_at = null`: the enum has no better value, and this needs no migration. The timed passes and the regional prices are gone.
-- **Also in full access:** mock interviews, all reading and writing sentences, and a tutor that sees the learner's results (40 AI requests a day; free accounts get 3 tutor messages).
+- **Also in full access:** mock interviews, all reading and writing sentences, and a tutor that sees the learner's results (150 AI requests a day; free accounts get 3 tutor messages).
 - "Free" means *no active entitlement* (see `docs/exam-prep-contract.md`).
 - **Public teaser:** `/try` asks five official questions without an account, shows a score, and leads to `/pricing`. Nothing is stored on the server.
 

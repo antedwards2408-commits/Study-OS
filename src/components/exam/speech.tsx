@@ -57,24 +57,41 @@ export function speak(text: string, { rate = 0.9, onEnd }: { rate?: number; onEn
   window.speechSynthesis.speak(speech);
 }
 
+/** Something that can read text aloud. */
+export type Voice = {
+  speak: (text: string, options: { rate?: number; onEnd: () => void }) => void;
+  stop: () => void;
+};
+const deviceVoice: Voice = { speak, stop: () => window.speechSynthesis?.cancel() };
+
 /** Reads a question aloud. */
-export function HearButton({ text, label = "Hear the question", rate }: { text: string; label?: string; rate?: number }) {
+export function HearButton({
+  text,
+  label = "Hear the question",
+  rate,
+  voice = deviceVoice,
+}: {
+  text: string;
+  label?: string;
+  rate?: number;
+  voice?: Voice;
+}) {
   const supported = useSupported(canSpeak);
   const [speaking, setSpeaking] = useState(false);
 
   // Leaving the question stops the voice.
-  useEffect(() => () => window.speechSynthesis?.cancel(), []);
+  useEffect(() => () => voice.stop(), [voice]);
 
   if (!supported) return null;
 
   function toggle() {
     if (speaking) {
-      window.speechSynthesis.cancel();
+      voice.stop();
       setSpeaking(false);
       return;
     }
     setSpeaking(true);
-    speak(text, { rate, onEnd: () => setSpeaking(false) });
+    voice.speak(text, { rate, onEnd: () => setSpeaking(false) });
   }
 
   return (

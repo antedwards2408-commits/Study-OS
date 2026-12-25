@@ -4,13 +4,25 @@ import { z } from "zod";
 import { AIError, transcribe } from "@/lib/ai/groq";
 import { AILimitError, takeAiUse } from "@/lib/ai/limit";
 import { officerReply, type Turn, type Verdict } from "@/lib/ai/officer";
+import { signLine } from "@/lib/ai/voice";
 import { getPaidWindow } from "@/lib/billing/access";
 import { READING, checkReading } from "@/lib/exam/english-test";
 import { withLocalAnswer } from "@/lib/exam/local-answers";
 import { getLiveQuestion } from "@/lib/exam/queries";
 import { ApiError, acceptAnswer, answerItem, loadSession, type AuthedContext } from "@/lib/exam/session-service";
 import { countMatches } from "@/lib/exam/short-answer";
-import { asksForHelp, asksToRepeat, givesUp, isPlainYesNo, speakingQuestion, withoutQuestion } from "./script";
+import { line, questionLine, type Line } from "./lines";
+import {
+  OATH,
+  PHRASES,
+  asksForHelp,
+  asksToRepeat,
+  givesUp,
+  isPlainYesNo,
+  refuses,
+  speakingQuestion,
+  withoutQuestion,
+} from "./script";
 import { REPEATS, type TurnResult } from "./state";
 
 // One answer in the mock interview: listen, judge, reply. Nothing said here is stored or logged,
@@ -46,12 +58,20 @@ const fields = z.object({
 export type TurnReply =
   /** Nobody spoke. Nothing changes. */
   | { type: "silent" }
-  | { type: "again"; heard: string; reply: string }
-  | { type: "answered"; reply: string; turn: TurnResult };
+  | { type: "again"; heard: string; reply: Line[] }
+  | { type: "answered"; reply: Line[]; turn: TurnResult };
 
-const GO_ON = "That’s okay. Let’s go on.";
-const THANKS = "Okay, thank you.";
-const sayAgain = (question: string) => `Let me say that again. ${question}`;
+const { goOn: GO_ON, thanks: THANKS } = PHRASES;
+const sayAgain = (question: string) => `${PHRASES.sayAgain} ${question}`;
+const repeat = (question: string) => `${PHRASES.ofCourse} ${question}`;
+
+/** What the officer says, cut into lines that have a recording. Only the AI's own words need a new one. */
+function spoken(ctx: AuthedContext, reply: string, question: Line): Line[] {
+  const before = [PHRASES.sayAgain, PHRASES.ofCourse].find((p) => reply === `${p} ${question.text}`);
+  if (before) return [line(before), question];
+  const known = line(reply);
+  return [known.id ? known : signLine(reply, ctx.user.id)];
+}
 
 export async function interviewTurn(ctx: AuthedContext, request: Request): Promise<TurnReply> {
   if (Number(request.headers.get("content-length")) > MAX_AUDIO + 10_000) {
@@ -83,7 +103,7 @@ export async function interviewTurn(ctx: AuthedContext, request: Request): Promi
   if (!skip && !heard) throw new ApiError(400, "Invalid request");
 
   if (stage === "reading") return read(item, heard);
-  if (stage === "speaking") return speaking(item, heard, repeated, countAi);
+  if (stage === "speaking") return speaking(ctx, item, heard, repeated, countAi);
   if (!sessionId) throw new ApiError(400, "Invalid request");
   return civics(ctx, sessionId, item, heard, repeated, countAi);
 }
@@ -108,7 +128,7 @@ function read(sentence: string, heard: string): TurnReply {
   const { passed, missing } = checkReading(sentence, heard);
   return {
     type: "answered",
-    reply: passed ? "Good. Thank you." : THANKS,
+    reply: [line(passed ? PHRASES.good : THANKS)],
     turn: {
       part: "reading",
       question: sentence,
@@ -139,17 +159,29 @@ const settle = (j: Judged, repeated: number): Judged =>
     ? { verdict: "bad", reply: GO_ON, feedback: "Practice a short, clear answer to this one." }
     : j;
 
-async function speaking(id: string, heard: string, repeated: number, countAi: () => Promise<void>): Promise<TurnReply> {
+async function speaking(
+  ctx: AuthedContext,
+  id: string,
+  heard: string,
+  repeated: number,
+  countAi: () => Promise<void>,
+): Promise<TurnReply> {
   const question = speakingQuestion(id);
   if (!question) throw new ApiError(400, "Unknown question");
   const { meaning } = question;
 
   let judged: Judged;
   if (!heard) judged = { verdict: "bad", reply: GO_ON };
-  else if (asksToRepeat(heard)) judged = { verdict: "again", reply: `Of course. ${question.text}` };
+  else if (asksToRepeat(heard)) judged = { verdict: "again", reply: repeat(question.text) };
+  else if (id === OATH && !asksForHelp(heard) && refuses(heard))
+    judged = {
+      verdict: "bad",
+      reply: GO_ON,
+      feedback: "On the real interview the officer can only go on after you swear or affirm.",
+    };
   else if (meaning && givesUp(heard)) judged = { verdict: "bad", reply: GO_ON };
   else if (question.yesNo && !asksForHelp(heard) && isPlainYesNo(heard))
-    judged = { verdict: "good", reply: THANKS, feedback: "A clear, short answer." };
+    judged = { verdict: "good", reply: id === OATH ? PHRASES.seated : THANKS, feedback: "A clear, short answer." };
   else {
     const stage = meaning ? "word" : "about_you";
     judged =
@@ -164,7 +196,8 @@ async function speaking(id: string, heard: string, repeated: number, countAi: ()
   // An officer never gives the meaning away.
   if (meaning && judged.verdict === "again") judged = { ...judged, reply: sayAgain(question.text) };
   if (meaning && judged.verdict === "bad" && countMatches([meaning], [judged.reply]) > 0) judged.reply = GO_ON;
-  const { verdict, reply, feedback, unchecked } = settle(judged, repeated);
+  const { verdict, feedback, unchecked, ...settled } = settle(judged, repeated);
+  const reply = spoken(ctx, settled.reply, line(question.text));
   if (verdict === "again") return { type: "again", heard, reply };
   return {
     type: "answered",
@@ -203,8 +236,8 @@ async function civics(
 
   let judged: Judged;
   if (!heard || givesUp(heard)) judged = { verdict: "bad", reply: GO_ON };
-  else if (asksToRepeat(heard)) judged = { verdict: "again", reply: `Of course. ${question.stem}` };
-  else if (matches(answer) >= need) judged = { verdict: "good", reply: "Correct." };
+  else if (asksToRepeat(heard)) judged = { verdict: "again", reply: repeat(question.stem) };
+  else if (matches(answer) >= need) judged = { verdict: "good", reply: PHRASES.correct };
   else {
     const verdict = await judge(
       { stage: "civics", question: question.stem, heard, repeated, official_answers: accepted, needed: need },
@@ -222,10 +255,11 @@ async function civics(
   }
 
   const settled = settle(judged, repeated);
-  if (settled.verdict === "again") return { type: "again", heard, reply: settled.reply };
+  const asked = questionLine(questionId, question.stem);
+  if (settled.verdict === "again") return { type: "again", heard, reply: spoken(ctx, settled.reply, asked) };
   const passed = settled.verdict === "good";
   // An officer never gives the answer away.
-  const reply = !passed && matches(settled.reply) > 0 ? GO_ON : settled.reply;
+  const reply = spoken(ctx, !passed && matches(settled.reply) > 0 ? GO_ON : settled.reply, asked);
 
   const saved = passed ? heard : answer;
   const { correct } = await answerItem(ctx, sessionId, {

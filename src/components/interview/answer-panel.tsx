@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { inputBorder, inputClass } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 import { MAX_SECONDS, useCanRecord, type Recorder } from "./recorder";
+import { stopOfficer } from "./voice";
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
@@ -49,7 +50,7 @@ export function AnswerPanel({
             onClick={() => {
               if (recording) return stop();
               // The officer stops talking when the learner starts.
-              window.speechSynthesis?.cancel();
+              stopOfficer();
               start();
             }}
             className={cn(

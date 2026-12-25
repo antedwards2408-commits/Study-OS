@@ -1,5 +1,6 @@
 import Groq from "groq-sdk";
 import { z } from "zod";
+import { joinWav, speechPieces } from "./wav";
 
 let client: Groq | null = null;
 
@@ -173,4 +174,36 @@ export async function transcribe(file: File): Promise<string> {
   // Whisper makes up words such as "Thank you." for silence, but says that it isn't sure.
   const silent = segments.length > 0 && segments.every((s) => s.no_speech_prob > 0.6 && s.avg_logprob < -0.4);
   return silent || !/[a-z0-9]/i.test(text) ? "" : text.trim();
+}
+
+/**
+ * Reads text out loud. Groq asks the owner of the account to accept this model's terms once, see
+ * docs/interview-and-help.md; until then it answers 400 model_terms_required.
+ */
+const VOICE_MODEL = "canopylabs/orpheus-v1-english";
+/** Also autumn, diana, hannah, austin and daniel. */
+const VOICE = process.env.GROQ_VOICE || "troy";
+/** Groq takes this many characters at a time. */
+const VOICE_CHARS = 200;
+
+/** Turns text into a WAV recording. */
+export async function synthesize(text: string): Promise<Buffer> {
+  const groq = getGroqClient();
+  // Words in brackets are stage directions to this model, and typographic quotes mean nothing to it.
+  const plain = text
+    .replace(/[[\]<>*_]/g, "")
+    .replace(/[‘’]/g, "'")
+    .replace(/[“”]/g, '"');
+  const pieces = speechPieces(plain, VOICE_CHARS);
+  return firstWorking([VOICE_MODEL], async (model) => {
+    const files = await Promise.all(
+      pieces.map(async (input) => {
+        const response = await groq.audio.speech.create({ model, voice: VOICE, input, response_format: "wav" }, LIVE);
+        return Buffer.from(await response.arrayBuffer());
+      }),
+    );
+    const recording = joinWav(files);
+    if (!recording) throw new AIError("The recording could not be read.");
+    return recording;
+  });
 }

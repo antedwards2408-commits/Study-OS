@@ -7,6 +7,7 @@ import { trustedClient } from "@/lib/supabase/admin";
 import { getPaidWindow } from "@/lib/billing/access";
 import { loadQuestions } from "@/lib/exam/practice-exams";
 import { testByVersion, type CivicsVersion } from "@/lib/exam/civics";
+import { finishSession, reopenPractice } from "@/lib/exam/session-service";
 import { interviewScoresSchema, type InterviewScores } from "@/lib/interview/scores";
 import type { TurnResult } from "@/lib/interview/state";
 
@@ -61,25 +62,50 @@ const saveSchema = z.object({
   scores: interviewScoresSchema,
 });
 
-/** Saves the scores of a finished interview. The same id again replaces them. */
+/** Goes on with the civics questions of an interview that has ended. */
+export async function reopenCivics(sessionId: string): Promise<{ ok: boolean }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false };
+  try {
+    if (!(await getPaidWindow(supabase, user.id)).isPaid) return { ok: false };
+    await reopenPractice({ supabase, trusted: trustedClient(supabase), user }, sessionId);
+    return { ok: true };
+  } catch (err) {
+    console.error("[interview] reopening failed", err instanceof Error ? err.message : err);
+    return { ok: false };
+  }
+}
+
+/**
+ * Finishes the civics questions, which are a normal practice session, and saves the scores. The same
+ * id again replaces them. `finished` is true when the results by topic can be opened.
+ */
 export async function saveInterview(input: {
   id: string;
   sessionId: string | null;
   test: CivicsVersion;
   scores: InterviewScores;
-}): Promise<{ ok: boolean }> {
+}): Promise<{ ok: boolean; finished: boolean }> {
   const parsed = saveSchema.safeParse(input);
-  if (!parsed.success) return { ok: false };
+  if (!parsed.success) return { ok: false, finished: false };
   const { id, sessionId, test, scores } = parsed.data;
 
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { ok: false };
+  if (!user) return { ok: false, finished: false };
 
+  const trusted = trustedClient(supabase);
+  let finished = false;
   try {
-    if (!(await getPaidWindow(supabase, user.id)).isPaid) return { ok: false };
+    // First, so that it never stays open with questions nobody will ask, whatever happens below.
+    if (sessionId) await finishSession({ supabase, trusted, user }, sessionId);
+    finished = sessionId !== null;
+    if (!(await getPaidWindow(supabase, user.id)).isPaid) return { ok: false, finished };
     const [session, existing] = await Promise.all([
       // Only the learner's own session may be linked.
       sessionId
@@ -87,7 +113,6 @@ export async function saveInterview(input: {
         : null,
       supabase.from("mock_interviews").select("id").eq("id", id).eq("user_id", user.id).maybeSingle(),
     ]);
-    const trusted = trustedClient(supabase);
     const { error } = existing.data
       ? await trusted.from("mock_interviews").update({ scores }).eq("id", id).eq("user_id", user.id)
       : await trusted
@@ -102,8 +127,8 @@ export async function saveInterview(input: {
     if (error) throw new Error(error.message);
   } catch (err) {
     console.error("[interview] save failed", err instanceof Error ? err.message : err);
-    return { ok: false };
+    return { ok: false, finished };
   }
   revalidatePath("/interview");
-  return { ok: true };
+  return { ok: true, finished };
 }
