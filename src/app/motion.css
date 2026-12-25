@@ -1,5 +1,5 @@
 /*
-  StudyOS motion. DESIGN.md section 5 is the contract.
+  PassN400 motion. DESIGN.md section 5 is the contract.
 
   Everything that hides or moves content sits inside a `no-preference` query, so
   reduced motion, print and older browsers all get the finished, static page.

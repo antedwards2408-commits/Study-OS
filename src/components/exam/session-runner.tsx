@@ -24,6 +24,7 @@ import type {
   QuestionAnswer,
   QuestionResponse,
 } from "@/types/exam";
+import { useT } from "@/components/i18n/lang-provider";
 
 // ============================================================================
 // API shapes (see /api/exam/sessions/*)
@@ -101,7 +102,7 @@ async function requestJson<T>(url: string, init?: RequestInit, retries = 2): Pro
       const data = (await res.json().catch(() => null)) as (T & { error?: string }) | null;
       if (res.ok && data) return data;
       const message =
-        (data && typeof data.error === "string" && data.error) || `Request failed (${res.status}).`;
+        (data && typeof data.error === "string" && data.error) || "Something went wrong.";
       const error = new ApiError(message, res.status);
       // Client errors are not transient: don't retry them.
       if (res.status < 500 && res.status !== 429) throw error;
@@ -225,6 +226,7 @@ export function SessionRunner({
   /** ISO timestamp the session started (server), for the clock. */
   startedAt: string;
 }) {
+  const t = useT();
   const router = useRouter();
   const showFeedback = mode !== "diagnostic";
 
@@ -452,8 +454,8 @@ export function SessionRunner({
   const percent = progress.max > 0 ? (progress.answered / progress.max) * 100 : 0;
   const counter =
     progress.max > 0
-      ? `Question ${Math.min(itemNumber, progress.max)} of ${progress.max}`
-      : `Question ${itemNumber}`;
+      ? t("Question {n} of {total}", { n: Math.min(itemNumber, progress.max), total: progress.max })
+      : t("Question {n}", { n: itemNumber });
   const blank = value?.type === "short_answer" && isBlank(value.answers);
 
   const header = (
@@ -462,16 +464,16 @@ export function SessionRunner({
         <div className="flex min-w-0 items-center gap-2">
           <Link href="/exam" className={exitClass}>
             <X className="h-5 w-5" strokeWidth={1.5} aria-hidden />
-            <span className="sr-only">Exit session</span>
+            <span className="sr-only">{t("Exit session")}</span>
           </Link>
           <h1 className="truncate text-small tabular-nums text-foreground">
-            <span className="hidden text-muted sm:inline">{MODE_LABEL[mode]}, </span>
+            <span className="hidden text-muted sm:inline">{t(MODE_LABEL[mode])}, </span>
             {counter}
           </h1>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <p className="font-mono text-small tabular-nums text-muted">
-            <span className="sr-only">Time spent </span>
+            <span className="sr-only">{t("Time spent")}{" "}</span>
             {formatDuration(elapsed)}
           </p>
           {question && (
@@ -481,19 +483,19 @@ export function SessionRunner({
               size="sm"
               onClick={toggleFlag}
               aria-pressed={isFlagged}
-              title="Flag for review (F)"
+              title={t("Flag for review (F)")}
             >
               <Flag
                 className={cn("h-4 w-4", isFlagged && "fill-current text-brand-text")}
                 strokeWidth={1.5}
                 aria-hidden
               />
-              {isFlagged ? "Flagged" : "Flag"}
+              {isFlagged ? t("Flagged") : t("Flag")}
             </Button>
           )}
         </div>
       </div>
-      <ProgressBar value={percent} label="Questions answered" className="absolute inset-x-0 -bottom-px rounded-none" />
+      <ProgressBar value={percent} label={t("Questions answered")} className="absolute inset-x-0 -bottom-px rounded-none" />
     </header>
   );
 
@@ -501,7 +503,7 @@ export function SessionRunner({
     return (
       <>
         {header}
-        <Waiting>Scoring your session…</Waiting>
+        <Waiting>{t("Scoring your session…")}</Waiting>
       </>
     );
   }
@@ -524,17 +526,17 @@ export function SessionRunner({
           >
             <span className="flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 shrink-0" strokeWidth={1.5} aria-hidden />
-              {error.message}
+              {t(error.message)}
             </span>
             <Button type="button" variant="secondary" size="sm" onClick={retry}>
-              Try again
+              {t("Try again")}
             </Button>
           </div>
         )}
 
         {!question ? (
           phase === "error" ? null : (
-            <Waiting>Loading question…</Waiting>
+            <Waiting>{t("Loading question…")}</Waiting>
           )
         ) : (
           <div
@@ -600,16 +602,16 @@ export function SessionRunner({
               {error ? (
                 <p role="alert" className="flex items-center gap-2 text-small text-danger sm:mr-auto">
                   <AlertTriangle className="h-5 w-5 shrink-0" strokeWidth={1.5} aria-hidden />
-                  {error.message}
+                  {t(error.message)}
                 </p>
               ) : (
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-small text-muted sm:mr-auto">
-                  {!showFeedback && <p>Answers are final. Results come at the end.</p>}
+                  {!showFeedback && <p>{t("Answers are final. Results come at the end.")}</p>}
                   <p className="hidden md:pointer-fine:block">
-                    <Key>Enter</Key> {phase === "revealed" ? "next" : "submit"}
+                    <Key>{t("Enter")}</Key> {phase === "revealed" ? t("next") : t("submit")}
                     {question.type !== "short_answer" && (
                       <>
-                        <Key className="ml-4">F</Key> flag
+                        {t.rich("{key} flag", { key: <Key className="ml-4">F</Key> })}
                       </>
                     )}
                   </p>
@@ -617,7 +619,7 @@ export function SessionRunner({
               )}
               {error ? (
                 <Button type="button" onClick={retry} className="w-full sm:w-auto">
-                  Try again
+                  {t("Try again")}
                 </Button>
               ) : phase === "revealed" ? (
                 <Button
@@ -626,7 +628,7 @@ export function SessionRunner({
                   onClick={goNext}
                   className="w-full sm:w-auto"
                 >
-                  Next question
+                  {t("Next question")}
                 </Button>
               ) : (
                 <Button
@@ -640,7 +642,7 @@ export function SessionRunner({
                   {(phase === "submitting" || phase === "loading") && (
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
                   )}
-                  {blank ? "I don't know" : showFeedback ? "Check answer" : "Next question"}
+                  {blank ? t("I don't know") : showFeedback ? t("Check answer") : t("Next question")}
                 </Button>
               )}
             </div>

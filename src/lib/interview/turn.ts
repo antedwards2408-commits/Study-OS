@@ -24,6 +24,7 @@ import {
   withoutQuestion,
 } from "./script";
 import { REPEATS, type TurnResult } from "./state";
+import { getLang, getT } from "@/lib/i18n/server";
 
 // One answer in the mock interview: listen, judge, reply. Nothing said here is stored or logged,
 // except civics answers, which are saved like those of any practice session.
@@ -117,13 +118,13 @@ async function listen(audio: File, countAi: () => Promise<void>): Promise<string
     await countAi();
     return (await transcribe(new File([audio], `answer.${extension}`, { type }))).slice(0, MAX_TEXT);
   } catch (err) {
-    if (err instanceof AILimitError) throw new ApiError(429, `${err.message} You can still type your answers.`);
+    if (err instanceof AILimitError) throw new ApiError(429, `${err.message} ${(await getT())("You can still type your answers.")}`);
     if (!(err instanceof AIError)) console.error("[interview] listening failed", err instanceof Error ? err.name : "");
     throw new ApiError(503, "We couldn't listen just now. Try again, or type your answer.");
   }
 }
 
-function read(sentence: string, heard: string): TurnReply {
+async function read(sentence: string, heard: string): Promise<TurnReply> {
   if (!READING.includes(sentence)) throw new ApiError(400, "Unknown sentence");
   const { passed, missing } = checkReading(sentence, heard);
   return {
@@ -134,7 +135,7 @@ function read(sentence: string, heard: string): TurnReply {
       question: sentence,
       heard,
       passed,
-      feedback: passed ? "You said every important word." : `Missing or different: ${missing.join(", ")}.`,
+      feedback: passed ? "You said every important word." : `${(await getT())("Missing or different:")} ${missing.join(", ")}.`,
     },
   };
 }
@@ -145,7 +146,7 @@ type Judged = { verdict: Verdict; reply: string; feedback?: string; unchecked?: 
 async function judge(turn: Turn, countAi: () => Promise<void>): Promise<Judged | null> {
   try {
     await countAi();
-    return await officerReply(turn);
+    return await officerReply({ ...turn, feedback_language: (await getLang()) === "es" ? "Spanish" : "English" });
   } catch (err) {
     // Only the kind of error: the message could repeat what was said.
     console.error("[interview] officer failed", err instanceof AIError ? err.message : "unexpected error");

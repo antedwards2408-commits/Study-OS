@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { sendChatMessage } from "@/lib/actions/chat";
+import { useT } from "@/components/i18n/lang-provider";
 
 export interface ChatPanelMessage {
   id?: string;
@@ -24,6 +25,7 @@ export function ChatPanel({
   /** What the learner's plan gives them, in one line. */
   plan: React.ReactNode;
 }) {
+  const t = useT();
   const [messages, setMessages] = useState<ChatPanelMessage[]>(initialMessages);
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
@@ -80,20 +82,19 @@ export function ChatPanel({
   return (
     <section aria-labelledby="tutor-title" className="flex h-full flex-col">
       <h1 id="tutor-title" className="text-title-1 text-foreground">
-        Tutor
+        {t("Tutor")}
       </h1>
 
       <div
         ref={scrollRef}
         role="log"
-        aria-label="Conversation"
+        aria-label={t("Conversation")}
         tabIndex={0}
         className="relative mt-4 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto border-t border-border py-4 focus-visible:-outline-offset-2"
       >
         {messages.length === 0 && (
           <p className="max-w-prose text-body text-muted">
-            Ask anything about the civics test: what an answer means, the history behind it, or how
-            to remember it.
+            {t("Ask anything about the civics test: what an answer means, the history behind it, or how to remember it.")}
           </p>
         )}
 
@@ -106,14 +107,14 @@ export function ChatPanel({
               m.role === "user" && "max-w-[85%] self-end rounded-2xl bg-fill px-4 py-3",
             )}
           >
-            <span className="sr-only">{m.role === "user" ? "You: " : "Tutor: "}</span>
+            <span className="sr-only">{m.role === "user" ? t("You: ") : t("Tutor: ")}</span>
             {m.content}
           </div>
         ))}
 
-        {pending && <p className="text-body text-muted">Thinking…</p>}
+        {pending && <p className="text-body text-muted">{t("Thinking…")}</p>}
         {messages.at(-1)?.role !== "user" && !pending && (
-          <ul className="flex flex-wrap gap-2" aria-label="Suggestions">
+          <ul className="flex flex-wrap gap-2" aria-label={t("Suggestions")}>
             {suggestions.map((s) => (
               <li key={s}>
                 <button
@@ -134,12 +135,12 @@ export function ChatPanel({
 
       {error && (
         <p role="alert" className="pb-3 text-small text-danger">
-          {error.message}
+          {t(error.message)}
           {error.upgrade && (
             <>
               {" "}
               <Link href="/pricing" className="text-brand-text underline underline-offset-4">
-                Get full access
+                {t("Get full access")}
               </Link>
             </>
           )}
@@ -156,23 +157,22 @@ export function ChatPanel({
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={onKeyDown}
-          aria-label="Your question"
+          aria-label={t("Your question")}
           maxLength={4000}
-          placeholder="Ask a question"
+          placeholder={t("Ask a question")}
           className="field-sizing-content max-h-40 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-3 py-2.5 text-body text-foreground outline-none placeholder:text-muted"
         />
         <button
           type="submit"
           disabled={pending || !input.trim()}
-          aria-label="Send"
+          aria-label={t("Send")}
           className="press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand text-white hover:bg-brand-hover disabled:bg-fill disabled:text-muted"
         >
           <ArrowUp className="h-5 w-5" strokeWidth={1.5} aria-hidden />
         </button>
       </form>
       <p className="mt-2 text-caption font-normal text-muted">
-        {plan} The tutor is AI and can be wrong. Check answers against the official list at uscis.gov. It does
-        not give legal advice.
+        {t.rich("{plan} The tutor is AI and can be wrong. Check answers against the official list at uscis.gov. It does not give legal advice.", { plan })}
       </p>
     </section>
   );

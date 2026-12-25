@@ -4,16 +4,18 @@ import { useActionState } from "react";
 import { updateProfile, type UpdateProfileState } from "@/lib/actions/settings";
 import { FormField } from "@/components/auth/form-field";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/components/i18n/lang-provider";
 
 const initialState: UpdateProfileState = { status: "idle" };
 
 export function ProfileForm({ initialFullName }: { initialFullName: string }) {
+  const t = useT();
   const [state, formAction, pending] = useActionState(updateProfile, initialState);
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
       <FormField
-        label="Name"
+        label={t("Name")}
         id="full_name"
         type="text"
         autoComplete="name"
@@ -30,10 +32,10 @@ export function ProfileForm({ initialFullName }: { initialFullName: string }) {
             if (pending) event.preventDefault();
           }}
         >
-          {pending ? "Saving…" : "Save name"}
+          {pending ? t("Saving…") : t("Save name")}
         </Button>
         <p role="status" className="text-small text-success">
-          {state.status === "success" && !pending && "Saved"}
+          {state.status === "success" && !pending && t("Saved")}
         </p>
       </div>
     </form>

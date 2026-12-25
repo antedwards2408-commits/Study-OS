@@ -4,6 +4,7 @@ import { Suspense, createContext, use, useEffect, useState, type ReactNode } fro
 import { Languages } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/i18n/lang-provider";
 
 type HelpLanguage = "en" | "es";
 type SpanishText = Record<string, { q: string; a: string[] }>;
@@ -31,6 +32,7 @@ export function SpanishHelp({ questionId, part }: { questionId: string; part: "q
 }
 
 function Spanish({ questionId, part }: { questionId: string; part: "question" | "answers" }) {
+  const t = useT();
   const language = use(use(LanguageContext));
   const [open, setOpen] = useState(false);
   const [text, setText] = useState<SpanishText[string] | null | "error">();
@@ -55,7 +57,7 @@ function Spanish({ questionId, part }: { questionId: string; part: "question" | 
     if (!text || text === "error" || text.a.length === 0) return null;
     return (
       <div lang="es">
-        <h2 className="text-small font-medium text-muted">En español</h2>
+        <h2 className="text-small font-medium text-muted">{t("En español")}</h2>
         <ul className={cn("mt-1 max-w-[68ch] text-body text-muted", text.a.length > 1 && "list-disc pl-5")}>
           {text.a.map((a) => (
             <li key={a}>{a}</li>
@@ -75,13 +77,13 @@ function Spanish({ questionId, part }: { questionId: string; part: "question" | 
         className="-ml-4 text-brand-text"
       >
         <Languages className="h-5 w-5" strokeWidth={1.5} aria-hidden />
-        <span lang="es">{open ? "Ocultar español" : "En español"}</span>
+        <span lang="es">{open ? t("Ocultar español") : t("En español")}</span>
       </Button>
       {open && text !== undefined && (
-        <p role="status" className="max-w-[68ch] text-body text-muted" lang={text && text !== "error" ? "es" : "en"}>
+        <p role="status" className="max-w-[68ch] text-body text-muted" lang={text && text !== "error" ? "es" : undefined}>
           {text === "error"
-            ? "The Spanish text didn't load. Check your connection."
-            : (text?.q ?? "USCIS has no Spanish text for this question. The tutor can explain it in Spanish.")}
+            ? t("The Spanish text didn't load. Check your connection.")
+            : (text?.q ?? t("USCIS has no Spanish text for this question. The tutor can explain it in Spanish."))}
         </p>
       )}
     </div>

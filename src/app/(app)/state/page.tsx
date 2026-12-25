@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { StatePicker } from "@/components/settings/learner-choices";
 import { requireFullAccess } from "@/lib/billing/gate";
 import { questionId } from "@/lib/exam/civics";
@@ -10,33 +9,39 @@ import { getLearnerSettings } from "@/lib/learner/settings";
 import { trustedClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { safeParseQuestion } from "@/lib/exam/schemas";
+import { getT, pageMeta } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Your state - StudyOS" };
+export const generateMetadata = pageMeta("Your state");
 
 const FIND_REPRESENTATIVE = "https://www.house.gov/representatives/find-your-representative";
 const FIND_SENATORS = "https://www.senate.gov/senators/index.htm";
 const FIND_GOVERNOR = "https://www.usa.gov/state-governor";
 
-function Out({ href, children }: { href: string; children: React.ReactNode }) {
+async function Out({ href, children }: { href: string; children: React.ReactNode }) {
+  const t = await getT();
   return (
     <a href={href} target="_blank" rel="noreferrer" className="text-brand-text underline underline-offset-4">
       {children}
-      <span className="sr-only"> (opens in a new tab)</span>
+      <span className="sr-only">{" "}{t("(opens in a new tab)")}</span>
     </a>
   );
 }
 
-const Unknown = ({ href, children }: { href: string; children: React.ReactNode }) => (
+const Unknown = async ({ href, children }: { href: string; children: React.ReactNode }) => {
+  const t = await getT();
+  return (
   <p className="text-body text-muted">
-    We can&apos;t look this up right now. <Out href={href}>{children}</Out>
+    {t.rich("We can't look this up right now. {out}", { out: <Out href={href}>{children}</Out> })}
   </p>
 );
+};
 
 export default async function StatePage({
   searchParams,
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
+  const t = await getT();
   const [{ of }, user] = await Promise.all([searchParams, requireFullAccess()]);
   const supabase = await createClient();
   const [settings, test] = await Promise.all([getLearnerSettings(), getActiveTest(supabase, user.id)]);
@@ -58,7 +63,11 @@ export default async function StatePage({
   );
   const note = (kind: keyof typeof LOCAL) => {
     const text = questions.get(ids[kind])?.answer.note?.replace(/^Answers will vary\.\s*/, "");
-    return text ? <p className="text-body text-muted">{text}</p> : null;
+    return text ? (
+      <p lang="en" className="text-body text-muted">
+        {text}
+      </p>
+    ) : null;
   };
   const big = "text-title-3 text-foreground";
 
@@ -72,7 +81,7 @@ export default async function StatePage({
             ) : officials.governor ? (
               <p className={big}>{officials.governor.name}</p>
             ) : (
-              <Unknown href={FIND_GOVERNOR}>Find it on usa.gov</Unknown>
+              <Unknown href={FIND_GOVERNOR}>{t("Find it on usa.gov")}</Unknown>
             ),
           ],
           [
@@ -81,17 +90,17 @@ export default async function StatePage({
               note("senators")
             ) : officials.senators?.length ? (
               <>
-                <p className={big}>{officials.senators.map((s) => s.name).join(" or ")}</p>
-                <p className="mt-1 text-small text-muted">One name is enough.</p>
+                <p className={big}>{officials.senators.map((s) => s.name).join(t(" or "))}</p>
+                <p className="mt-1 text-small text-muted">{t("One name is enough.")}</p>
               </>
             ) : (
-              <Unknown href={FIND_SENATORS}>Find them on senate.gov</Unknown>
+              <Unknown href={FIND_SENATORS}>{t("Find them on senate.gov")}</Unknown>
             ),
           ],
           [
             "representative",
             officials.representatives === null || officials.representatives.length === 0 ? (
-              <Unknown href={FIND_REPRESENTATIVE}>Find yours on house.gov</Unknown>
+              <Unknown href={FIND_REPRESENTATIVE}>{t("Find yours on house.gov")}</Unknown>
             ) : officials.representatives.length === 1 && officials.representatives[0].name ? (
               <>
                 <p className={big}>{officials.representatives[0].name}</p>
@@ -101,13 +110,16 @@ export default async function StatePage({
               <>
                 <p className="text-body text-foreground">
                   {officials.representatives.length === 1
-                    ? "The seat is empty right now."
-                    : `${state.name} has ${officials.representatives.length} of them, one for each district.`}{" "}
-                  <Out href={FIND_REPRESENTATIVE}>Find yours with your ZIP code on house.gov</Out>
+                    ? t("The seat is empty right now.")
+                    : t("{name} has {representatives} of them, one for each district.", {
+                      name: state.name,
+                      representatives: officials.representatives.length,
+                    })}{" "}
+                  <Out href={FIND_REPRESENTATIVE}>{t("Find yours with your ZIP code on house.gov")}</Out>
                 </p>
                 <details className="mt-2">
                   <summary className="inline-flex min-h-11 cursor-pointer items-center text-small text-brand-text">
-                    Show all {officials.representatives.length}
+                    {t("Show all {representatives}", { representatives: officials.representatives.length })}
                   </summary>
                   <ul className="mt-2 grid gap-x-8 sm:grid-cols-2">
                     {officials.representatives.map((r) => (
@@ -115,7 +127,7 @@ export default async function StatePage({
                         <span className="w-12 shrink-0 font-mono text-small tabular-nums leading-6 text-muted">
                           {r.district}
                         </span>
-                        {r.name || <span className="text-muted">Empty right now</span>}
+                        {r.name || <span className="text-muted">{t("Empty right now")}</span>}
                       </li>
                     ))}
                   </ul>
@@ -130,10 +142,9 @@ export default async function StatePage({
   return (
     <div className="flex max-w-[720px] flex-col gap-10">
       <div>
-        <h1 className="text-title-1 text-foreground">Your state</h1>
+        <h1 className="text-title-1 text-foreground">{t("Your state")}</h1>
         <p className="mt-2 max-w-prose text-body text-muted">
-          Four civics questions have a different answer in every state. Pick yours to see what to say. We then check
-          these questions for you in the question bank too.
+          {t("Four civics questions have a different answer in every state. Pick yours to see what to say. We then check these questions for you in the question bank too.")}
         </p>
       </div>
       <StatePicker value={state?.code ?? null} />
@@ -141,7 +152,7 @@ export default async function StatePage({
         <dl className="border-b border-border">
           {answers.map(([kind, answer]) => (
             <div key={kind} className="border-t border-border py-5">
-              <dt className="mb-2 text-body text-muted">{questions.get(ids[kind])?.stem ?? kind}</dt>
+              <dt lang="en" className="mb-2 text-body text-muted">{questions.get(ids[kind])?.stem ?? kind}</dt>
               <dd>{answer}</dd>
             </div>
           ))}
@@ -149,8 +160,7 @@ export default async function StatePage({
       )}
       {answers && (
         <p className="max-w-prose text-small text-muted">
-          Names come from the U.S. Senate, the House of Representatives and the National Governors Association, and are
-          looked up again every day. After an election, check once more right before your interview.
+          {t("Names come from the U.S. Senate, the House of Representatives and the National Governors Association, and are looked up again every day. After an election, check once more right before your interview.")}
         </p>
       )}
     </div>

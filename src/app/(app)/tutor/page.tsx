@@ -1,13 +1,11 @@
-import type { Metadata } from "next";
 import { DAILY_AI_LIMIT } from "@/lib/ai/limit";
 import { requireFullAccess } from "@/lib/billing/gate";
 import { getLearnerSettings } from "@/lib/learner/settings";
 import { createClient } from "@/lib/supabase/server";
 import { ChatPanel, type ChatPanelMessage } from "@/components/tutor/chat-panel";
+import { getT, pageMeta } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Tutor - StudyOS",
-};
+export const generateMetadata = pageMeta("Tutor");
 
 const SUGGESTIONS = {
   en: ["Explain the questions I missed", "Quiz me on my weakest topic", "What should I study today?"],
@@ -18,6 +16,7 @@ const SUGGESTIONS = {
 const MESSAGES_SHOWN = 100;
 
 export default async function TutorPage() {
+  const t = await getT();
   const user = await requireFullAccess();
 
   const supabase = await createClient();
@@ -40,8 +39,8 @@ export default async function TutorPage() {
     <div className="h-[calc(100dvh-12rem)] min-h-96 max-w-[720px] md:h-[calc(100dvh-12.5rem)] lg:h-[calc(100dvh-9.5rem)]">
       <ChatPanel
         initialMessages={messages}
-        suggestions={SUGGESTIONS[language]}
-        plan={<>It knows your weak topics and missed questions. Up to {DAILY_AI_LIMIT} messages a day.</>}
+        suggestions={SUGGESTIONS[t.lang === "es" ? "es" : language]}
+        plan={<>{t("It knows your weak topics and missed questions. Up to {DAILY_AI_LIMIT} messages a day.", { DAILY_AI_LIMIT })}</>}
       />
     </div>
   );

@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
+import { getLang } from "@/lib/i18n/server";
 import { homeState, type HomeState } from "@/lib/gov/states";
 
 export type HelpLanguage = "en" | "es";
@@ -13,12 +14,17 @@ export type LearnerSettings = {
   emailReminders: boolean;
 };
 
-const DEFAULTS: LearnerSettings = { state: null, language: "en", emailReminders: false };
+/** Before anything is saved, the help follows the language they read the site in. */
+const defaults = async (): Promise<LearnerSettings> => ({
+  state: null,
+  language: await getLang(),
+  emailReminders: false,
+});
 
 /** The signed-in learner's choices. Defaults when there are none, or before migration 0010 has run. */
 export const getLearnerSettings = cache(async (): Promise<LearnerSettings> => {
   const user = await getSessionUser();
-  if (!user) return DEFAULTS;
+  if (!user) return defaults();
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("learner_settings")
@@ -26,6 +32,6 @@ export const getLearnerSettings = cache(async (): Promise<LearnerSettings> => {
     .eq("user_id", user.id)
     .maybeSingle();
   if (error) console.error("[settings] read failed", error.message);
-  if (!data) return DEFAULTS;
+  if (!data) return defaults();
   return { state: homeState(data.home_state), language: data.language, emailReminders: data.email_reminders };
 });

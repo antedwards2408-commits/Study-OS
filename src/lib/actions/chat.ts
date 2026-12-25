@@ -7,6 +7,7 @@ import { takeAiUse } from "@/lib/ai/limit";
 import { tutorContext } from "@/lib/ai/tutor-context";
 import { getPaidWindow } from "@/lib/billing/access";
 import { getActiveTest } from "@/lib/exam/queries";
+import { getT } from "@/lib/i18n/server";
 
 const MAX_HISTORY = 12;
 const MAX_QUESTION_CHARS = 4000;
@@ -24,7 +25,7 @@ export async function sendChatMessage(question: string): Promise<SendChatMessage
     return { error: "Ask something first." };
   }
   if (trimmed.length > MAX_QUESTION_CHARS) {
-    return { error: `That question is too long. Keep it under ${MAX_QUESTION_CHARS} characters.` };
+    return { error: (await getT())("That question is too long. Keep it under {max} characters.", { max: MAX_QUESTION_CHARS }) };
   }
 
   const supabase = await createClient();

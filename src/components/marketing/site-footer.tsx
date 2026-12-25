@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useT } from "@/components/i18n/lang-provider";
 
 const LINKS = [
   { href: "/pricing", label: "Pricing" },
@@ -8,36 +11,35 @@ const LINKS = [
 ];
 
 export function SiteFooter() {
+  const t = useT();
   return (
     <footer className="border-t border-border">
       <div className="page py-8">
-        <nav aria-label="Footer" className="-mx-3 flex flex-wrap items-center">
+        <nav aria-label={t("Footer")} className="-mx-3 flex flex-wrap items-center">
           {LINKS.map((item) => (
             <Link
               key={item.href}
               href={item.href}
               className="press inline-flex min-h-11 items-center px-3 text-small text-muted hover:text-foreground"
             >
-              {item.label}
+              {t(item.label)}
             </Link>
           ))}
         </nav>
         <div className="mt-6 max-w-prose space-y-2 text-caption font-normal text-muted">
           <p>
-            StudyOS is an independent study tool. It is not affiliated with or endorsed by U.S.
-            Citizenship and Immigration Services (USCIS) or any government agency, and it does not
-            give legal advice. USCIS publishes the civics questions for free at{" "}
-            <a
+            {t.rich("PassN400 is an independent study tool. It is not affiliated with or endorsed by U.S. Citizenship and Immigration Services (USCIS) or any government agency, and it does not give legal advice. USCIS publishes the civics questions for free at {link}.", {
+              link: <a
               href="https://www.uscis.gov/citizenship"
               target="_blank"
               rel="noopener noreferrer"
               className="underline underline-offset-4 hover:text-foreground"
             >
-              uscis.gov/citizenship
-            </a>
-            .
+              {t("uscis.gov/citizenship")}
+            </a>,
+            })}
           </p>
-          <p>&copy; {new Date().getFullYear()} StudyOS. All rights reserved.</p>
+          <p>{t("© {value} PassN400. All rights reserved.", { value: new Date().getFullYear() })}</p>
         </div>
       </div>
     </footer>

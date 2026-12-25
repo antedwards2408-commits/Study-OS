@@ -5,10 +5,12 @@ import { CheckCircle2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { inputBorder, inputClass } from "@/components/ui/field";
 import { joinWaitlist, type WaitlistState } from "@/app/waitlist-actions";
+import { useT } from "@/components/i18n/lang-provider";
 
 const INITIAL_STATE: WaitlistState = { status: "idle" };
 
 export function WaitlistForm() {
+  const t = useT();
   const [state, formAction, pending] = useActionState(joinWaitlist, INITIAL_STATE);
   const id = useId();
 
@@ -16,9 +18,9 @@ export function WaitlistForm() {
     return (
       <div role="status" className="enter" style={{ "--rise": "8px" } as CSSProperties}>
         <CheckCircle2 className="play-pick h-6 w-6 text-success" strokeWidth={1.5} aria-hidden />
-        <p className="mt-4 text-title-2 text-foreground">Thanks, you&apos;re on the list</p>
+        <p className="mt-4 text-title-2 text-foreground">{t("Thanks, you're on the list")}</p>
         <p className="mt-2 text-body text-muted">
-          We&apos;ll email you when there is news.
+          {t("We'll email you when there is news.")}
         </p>
       </div>
     );
@@ -35,13 +37,13 @@ export function WaitlistForm() {
     <form action={formAction} noValidate className="flex flex-col gap-6">
       {/* Honeypot for bots: hidden from people and assistive tech */}
       <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
-        <label htmlFor={`${id}-company`}>Company</label>
+        <label htmlFor={`${id}-company`}>{t("Company")}</label>
         <input id={`${id}-company`} name="company" type="text" tabIndex={-1} autoComplete="off" />
       </div>
 
       <div>
         <label htmlFor={`${id}-email`} className="mb-2 block text-small font-medium text-foreground">
-          Email
+          {t("Email")}
         </label>
         <input
           id={`${id}-email`}
@@ -51,21 +53,23 @@ export function WaitlistForm() {
           autoComplete="email"
           required
           defaultValue={values?.email}
-          placeholder="you@example.com"
+          placeholder={"you@example.com"}
           aria-invalid={emailError ? true : undefined}
           aria-describedby={emailError ? `${id}-email-error` : undefined}
           className={`${inputClass} ${inputBorder(Boolean(emailError))}`}
         />
         {emailError ? (
           <p id={`${id}-email-error`} className="mt-2 text-small text-danger">
-            {emailError}
+            {t(emailError)}
           </p>
         ) : null}
       </div>
 
         <div>
           <label htmlFor={`${id}-date`} className="mb-2 block text-small font-medium text-foreground">
-            Interview date <span className="font-normal text-muted">(optional)</span>
+            {t.rich("Interview date {value}", {
+              value: <span className="font-normal text-muted">{t("(optional)")}</span>,
+            })}
           </label>
           <input
             id={`${id}-date`}
@@ -78,7 +82,7 @@ export function WaitlistForm() {
           />
           {dateError ? (
             <p id={`${id}-date-error`} className="mt-2 text-small text-danger">
-              {dateError}
+              {t(dateError)}
             </p>
           ) : null}
         </div>
@@ -87,18 +91,18 @@ export function WaitlistForm() {
         {pending ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-            Joining…
+            {t("Joining…")}
           </>
         ) : (
-          "Join the waitlist"
+          t("Join the waitlist")
         )}
       </Button>
 
       <p aria-live="polite" className="min-h-5 text-small">
         {state.status === "error" ? (
-          <span className="text-danger">{state.message}</span>
+          <span className="text-danger">{t(state.message)}</span>
         ) : (
-          <span className="text-muted">No spam. We only email about StudyOS.</span>
+          <span className="text-muted">{t("No spam. We only email about PassN400.")}</span>
         )}
       </p>
     </form>

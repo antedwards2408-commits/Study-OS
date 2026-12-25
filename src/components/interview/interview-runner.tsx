@@ -38,6 +38,7 @@ import { MuteButton, OfficerLine } from "./officer";
 import { useRecorder } from "./recorder";
 import { Scorecard } from "./scorecard";
 import { dismissOfficer, officerVoice, prepare, stopOfficer, unlockOfficer } from "./voice";
+import { useT } from "@/components/i18n/lang-provider";
 
 /** Changes when the saved shape does, so an interview from before an update is not opened. */
 const VERSION = 3;
@@ -69,6 +70,7 @@ export function InterviewRunner({
   previous: InterviewScores | null;
   storageKey: string;
 }) {
+  const t = useT();
   const [active, setActive] = useState<InterviewState | null>(null);
   // Saving the scores loads the page again, and then the last interview is this one.
   const [compareWith] = useState(previous);
@@ -101,21 +103,20 @@ export function InterviewRunner({
     <main className="page flex flex-1 flex-col items-center justify-center gap-8 py-16 text-center">
       <div>
         <h1 className="text-title-1 text-foreground">
-          {saved ? "Your interview is still open" : "Ready for your interview?"}
+          {saved ? t("Your interview is still open") : t("Ready for your interview?")}
         </h1>
         <p className="mx-auto mt-2 max-w-prose text-body text-muted">
-          Turn your sound on and find a quiet place. Your browser will ask to use the
-          microphone. The officer is a computer, not USCIS.
+          {t("Turn your sound on and find a quiet place. Your browser will ask to use the microphone. The officer is a computer, not USCIS.")}
         </p>
       </div>
       {!saved && (
         <>
-          <Choices legend="Length">
+          <Choices legend={t("Length")}>
             {(["short", "full"] as const).map((l) => (
               <Choice key={l} group="length" value={l} checked={length === l} onPick={() => setLength(l)} {...LENGTHS[l]} />
             ))}
           </Choices>
-          <Choices legend="Civics questions from">
+          <Choices legend={t("Civics questions from")}>
             {(["2025", "2008"] as const).map((version) => (
               <Choice
                 key={version}
@@ -124,7 +125,7 @@ export function InterviewRunner({
                 checked={test === version}
                 onPick={() => setTest(version)}
                 name={testByVersion(version).name}
-                detail={`${testByVersion(version).bank} questions`}
+                detail={t("{count} questions", { count: testByVersion(version).bank })}
               />
             ))}
           </Choices>
@@ -132,15 +133,15 @@ export function InterviewRunner({
       )}
       <div className="flex flex-wrap justify-center gap-3">
         <Button type="button" size="lg" onClick={saved ? () => begin(saved) : fresh}>
-          {saved ? "Go on" : "Start the interview"}
+          {saved ? t("Go on") : t("Start the interview")}
         </Button>
         {saved ? (
           <Button type="button" size="lg" variant="secondary" onClick={() => setStartOver(true)}>
-            Start a new one
+            {t("Start a new one")}
           </Button>
         ) : (
           <LinkButton href="/interview" size="lg" variant="secondary">
-            Not now
+            {t("Not now")}
           </LinkButton>
         )}
       </div>
@@ -172,6 +173,7 @@ function Choice({
   name: string;
   detail: string;
 }) {
+  const t = useT();
   return (
     <label className="press flex min-h-14 w-full max-w-80 cursor-pointer items-center gap-3 rounded-xl border border-border-control bg-surface px-4 py-2 text-left has-checked:border-brand has-checked:bg-brand-soft sm:w-auto">
       <input
@@ -183,8 +185,8 @@ function Choice({
         className="h-5 w-5 shrink-0 accent-brand"
       />
       <span className="text-body text-foreground">
-        {name}
-        <span className="block text-small text-muted">{detail}</span>
+        {t(name).replace(/^./, (letter) => letter.toUpperCase())}
+        <span className="block text-small text-muted">{t(detail)}</span>
       </span>
     </label>
   );
@@ -232,6 +234,7 @@ function Interview({
   previous: InterviewScores | null;
   storageKey: string;
 }) {
+  const t = useT();
   const [state, dispatch] = useReducer(step, initial);
   const typing = useState(false);
   const { plan, phase, index, said, heard, repeated } = state;
@@ -271,7 +274,6 @@ function Interview({
   const again = repeated > 0 && said.length > 0;
   const lead = again ? said : [...said, ...introduction(state)];
   const length = partLength(plan, phase);
-  const upTo = plan.full && phase === "civics" ? "up to " : "";
 
   return (
     <>
@@ -279,14 +281,20 @@ function Interview({
         <div className="page flex h-14 items-center gap-2">
           <Link href="/interview" className={exitClass}>
             <X className="h-5 w-5" strokeWidth={1.5} aria-hidden />
-            <span className="sr-only">Leave the interview</span>
+            <span className="sr-only">{t("Leave the interview")}</span>
           </Link>
           <h1 className="truncate text-small tabular-nums text-foreground">
-            {PART_NAMES[phase]}
+            {t(PART_NAMES[phase])}
             {length > 1 && (
               <span className="text-muted">
-                , {phase === "reading" || phase === "writing" ? "try" : "question"} {index + 1} of {upTo}
-                {length}
+                {t(
+                  phase === "reading" || phase === "writing"
+                    ? ", try {n} of {total}"
+                    : plan.full && phase === "civics"
+                      ? ", question {n} of up to {total}"
+                      : ", question {n} of {total}",
+                  { n: index + 1, total: length },
+                )}
               </span>
             )}
           </h1>
@@ -294,7 +302,7 @@ function Interview({
         </div>
         <ProgressBar
           value={progress(state) * 100}
-          label="Interview progress"
+          label={t("Interview progress")}
           className="absolute inset-x-0 -bottom-px rounded-none"
         />
       </header>
@@ -389,6 +397,7 @@ function VoiceStep({
   /** The server already has an answer to this question. */
   onConflict?: () => void;
 }) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const recorder = useRecorder({ onAudio: (audio) => void send({ audio }), onError: setError });
@@ -425,7 +434,7 @@ function VoiceStep({
         takeFocus={!typed}
       />
       {sentence && (
-        <p className="rounded-2xl border border-border bg-surface p-6 text-title-1 text-balance text-foreground">
+        <p lang="en" className="rounded-2xl border border-border bg-surface p-6 text-title-1 text-balance text-foreground">
           {sentence}
         </p>
       )}
@@ -444,14 +453,14 @@ function VoiceStep({
           sentence && (
             <div className="flex flex-col gap-3 border-t border-border pt-8">
               <p className="text-body text-muted">
-                Read it out loud. Did you say every important word without long stops?
+                {t("Read it out loud. Did you say every important word without long stops?")}
               </p>
               <div className="flex flex-wrap gap-3">
                 <Button type="button" variant="secondary" onClick={() => judgeMyself(true)}>
-                  Yes, I read it
+                  {t("Yes, I read it")}
                 </Button>
                 <Button type="button" variant="ghost" onClick={() => judgeMyself(false)}>
-                  Not yet
+                  {t("Not yet")}
                 </Button>
               </div>
             </div>
@@ -474,6 +483,7 @@ function WritingStep({
   heard: string;
   onEvent: (event: InterviewEvent) => void;
 }) {
+  const t = useT();
   const [peeked, setPeeked] = useState(false);
   return (
     <>
@@ -495,8 +505,8 @@ function WritingStep({
               passed,
               heard: written ?? "",
               feedback: [
-                passed ? "You wrote every important word." : `Missing or different: ${missing.join(", ")}.`,
-                peeked && "You looked at the sentence first, so practice this part by ear.",
+                passed ? t("You wrote every important word.") : `${t("Missing or different:")} ${missing.join(", ")}.`,
+                peeked && t("You looked at the sentence first, so practice this part by ear."),
               ]
                 .filter(Boolean)
                 .join(" "),
@@ -535,6 +545,7 @@ function CivicsStep({
   typing: Typing;
   onEvent: (event: InterviewEvent) => void;
 }) {
+  const t = useT();
   const { said, heard, repeated, index } = state;
   const [question, setQuestion] = useState<{ sessionId: string; id: string; stem: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -581,14 +592,14 @@ function CivicsStep({
   if (!question)
     return error ? (
       <div role="alert" className="flex flex-col items-start gap-4">
-        <p className="text-body text-danger">{error}</p>
+        <p className="text-body text-danger">{t(error)}</p>
         <Button type="button" variant="secondary" onClick={() => void load(true)}>
-          Try again
+          {t("Try again")}
         </Button>
       </div>
     ) : (
       <p role="status" className="flex items-center gap-2 text-body text-muted">
-        <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> The officer is choosing a question
+        {t.rich("{loader2} The officer is choosing a question", { loader2: <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> })}
       </p>
     );
 

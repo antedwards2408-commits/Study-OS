@@ -1,12 +1,12 @@
-import type { Metadata } from "next";
 import { SignUp } from "@/components/auth/sign-up-form";
 import { safeNext } from "@/lib/safe-next";
 import { isGoogleEnabled } from "@/lib/supabase/auth-settings";
+import { pageMeta } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Sign up - StudyOS",
-  description: "Create a free StudyOS account and start preparing for the US citizenship civics test.",
-};
+export const generateMetadata = pageMeta(
+  "Sign up",
+  "Create a free PassN400 account and start preparing for the US citizenship civics test.",
+);
 
 export default async function SignUpPage({
   searchParams,

@@ -9,14 +9,13 @@ import { Faq } from "@/components/marketing/faq";
 import { FinalCta } from "@/components/marketing/final-cta";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { RevealObserver } from "@/components/marketing/reveal-observer";
+import { getT } from "@/lib/i18n/server";
 
-const TITLE = "StudyOS: practice for the US citizenship civics test";
+const TITLE = "PassN400: practice for the US citizenship civics test";
 const DESCRIPTION =
   "Official USCIS civics questions, practice tests, a mock interview with an AI officer, reading and writing practice, and a short daily plan.";
 
-export const metadata: Metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
+const META: Metadata = {
   keywords: [
     "US citizenship test practice",
     "naturalization test",
@@ -26,19 +25,18 @@ export const metadata: Metadata = {
     "100 civics questions",
     "65/20 civics test",
   ],
-  openGraph: {
-    type: "website",
-    siteName: "StudyOS",
-    title: TITLE,
-    description: DESCRIPTION,
-    locale: "en_US",
-  },
-  twitter: {
-    card: "summary",
-    title: TITLE,
-    description: DESCRIPTION,
-  },
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  const text = { title: t(TITLE), description: t(DESCRIPTION) };
+  return {
+    ...META,
+    ...text,
+    openGraph: { type: "website", siteName: "PassN400", ...text, locale: t.locale.replace("-", "_") },
+    twitter: { card: "summary", ...text },
+  };
+}
 
 export default function Home() {
   return (

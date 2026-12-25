@@ -39,9 +39,9 @@ export function abilityToPercent(ability: number, passingAbility: number): numbe
   return 100 / (1 + Math.exp(-(ability - passingAbility)));
 }
 
-export function formatExamDate(isoDate: string): string {
+export function formatExamDate(isoDate: string, locale: string): string {
   const [y, m, d] = isoDate.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", {
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(locale, {
     weekday: "short",
     month: "short",
     day: "numeric",

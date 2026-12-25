@@ -1,7 +1,7 @@
 -- The official civics test questions: 128 for the 2025 test and 100 for the 2008 test.
 -- Questions, answers and explanations are copied word for word from U.S. Citizenship and
 -- Immigration Services (USCIS) documents, downloaded from www.uscis.gov on 2026-12-24.
--- StudyOS is not affiliated with USCIS.
+-- PassN400 is not affiliated with USCIS.
 --
 -- Run supabase/migrations/0008_civics.sql first, on its own. Safe to run more than once.
 -- Made by scripts/build-civics-seed.py; don't edit by hand.

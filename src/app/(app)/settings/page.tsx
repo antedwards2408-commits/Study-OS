@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
 import { RowLink, RowList, Section } from "@/components/ui/list";
@@ -8,12 +7,12 @@ import { hasFullAccess } from "@/lib/billing/gate";
 import { getLearnerSettings } from "@/lib/learner/settings";
 import { remindersConfigured } from "@/lib/reminders/email";
 import { ProfileForm } from "@/components/settings/profile-form";
+import { getT, pageMeta } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Settings - StudyOS",
-};
+export const generateMetadata = pageMeta("Settings");
 
 export default async function SettingsPage() {
+  const t = await getT();
   const supabase = await createClient();
   const user = await getSessionUser();
 
@@ -35,13 +34,13 @@ export default async function SettingsPage() {
 
   return (
     <div className="flex max-w-[720px] flex-col gap-12">
-      <h1 className="text-title-1 text-foreground">Settings</h1>
+      <h1 className="text-title-1 text-foreground">{t("Settings")}</h1>
 
-      <Section title="Profile">
+      <Section title={t("Profile")}>
         <div className="flex max-w-md flex-col gap-6 border-t border-border pt-6">
           <ProfileForm initialFullName={fullName} />
           <div>
-            <p className="text-small font-medium text-foreground">Email</p>
+            <p className="text-small font-medium text-foreground">{t("Email")}</p>
             <p className="mt-1 text-body wrap-anywhere text-muted">{email}</p>
           </div>
         </div>
@@ -50,8 +49,8 @@ export default async function SettingsPage() {
       {/* Spanish help and the daily plan the reminders lead to come with full access. */}
       {paid && (
         <Section
-          title="Language"
-          description="The test is in English. With Spanish on, questions get a button with the official USCIS Spanish text, and the tutor explains in Spanish. Practice tests stay in English."
+          title={t("Extra help in Spanish")}
+          description={t("The test is in English. With this on, questions get a button with the official USCIS Spanish text, and the tutor explains in Spanish. Practice tests stay in English.")}
         >
           <div className="border-t border-border pt-6">
             <LanguageChoice value={settings.language} />
@@ -60,7 +59,7 @@ export default async function SettingsPage() {
       )}
 
       {paid && (
-        <Section title="Reminders" description="A study slot every day until your interview.">
+        <Section title={t("Reminders")} description={t("A study slot every day until your interview.")}>
           <div className="flex flex-col items-start gap-4 border-t border-border pt-6">
             {/* A plain link: this is a file, not a page. */}
             <a
@@ -68,37 +67,37 @@ export default async function SettingsPage() {
               download
               className="press btn inline-flex min-h-11 items-center justify-center rounded-full bg-fill px-5 py-2 text-body font-medium text-foreground hover:bg-fill-strong"
             >
-              Add to my calendar
+              {t("Add to my calendar")}
             </a>
             <p className="text-small text-muted">
-              Your phone or computer then reminds you at 6 pm. You can move the time in your calendar.
+              {t("Your phone or computer then reminds you at 6 pm. You can move the time in your calendar.")}
             </p>
             {remindersConfigured() && <EmailReminders value={settings.emailReminders} />}
           </div>
         </Section>
       )}
 
-      <Section title="Account">
+      <Section title={t("Account")}>
         <RowList>
           {paid ? (
             <>
-              <RowLink href="/exam#plan-settings" title="Test version, interview date and study time" meta="On your Exam prep page" />
-              <RowLink href="/state" title="Your state" meta={settings.state?.name ?? "Not picked yet"} />
+              <RowLink href="/exam#plan-settings" title={t("Test version, interview date and study time")} meta={t("On your Exam prep page")} />
+              <RowLink href="/state" title={t("Your state")} meta={settings.state?.name ?? t("Not picked yet")} />
             </>
           ) : (
-            <RowLink href="/practice-tests" title="Test version" meta="On your Practice tests page" />
+            <RowLink href="/practice-tests" title={t("Test version")} meta={t("On your Practice tests page")} />
           )}
-          <RowLink href="/billing" title="Billing" meta="Your plan" />
+          <RowLink href="/billing" title={t("Billing")} meta={t("Your plan")} />
           <li className="flex min-h-14 items-center justify-between gap-4 py-3">
             <div>
-              <p className="text-body font-medium text-foreground">Sign out</p>
-              <p className="mt-1 text-small text-muted">Other devices can take up to an hour to sign out.</p>
+              <p className="text-body font-medium text-foreground">{t("Sign out")}</p>
+              <p className="mt-1 text-small text-muted">{t("Other devices can take up to an hour to sign out.")}</p>
             </div>
             <SignOutButton className="min-h-11 shrink-0 font-medium" />
           </li>
           <li className="py-4">
-            <p className="text-body font-medium text-foreground">Delete account</p>
-            <p className="mt-1 text-small text-muted">You can&apos;t do this in the app yet.</p>
+            <p className="text-body font-medium text-foreground">{t("Delete account")}</p>
+            <p className="mt-1 text-small text-muted">{t("You can't do this in the app yet.")}</p>
           </li>
         </RowList>
       </Section>

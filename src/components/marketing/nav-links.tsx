@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type PointerEvent } from "react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/i18n/lang-provider";
 
 interface Highlight {
   left: number;
@@ -21,6 +22,7 @@ export function NavLinks({
   items: { href: string; label: string }[];
   linkClass: string;
 }) {
+  const t = useT();
   const pathname = usePathname();
   const [mark, setMark] = useState<Highlight>({ left: 0, width: 0, shown: false, slide: false });
 
@@ -32,8 +34,8 @@ export function NavLinks({
 
   return (
     <nav
-      aria-label="Main"
-      className="relative hidden items-center md:flex"
+      aria-label={t("Main")}
+      className={cn("relative hidden items-center", t.lang === "es" ? "xl:flex" : "lg:flex")}
       onPointerLeave={() => setMark((previous) => ({ ...previous, shown: false }))}
     >
       <span
@@ -57,7 +59,7 @@ export function NavLinks({
             onPointerEnter={follow}
             className={cn(linkClass, "relative aria-[current=page]:text-brand-text")}
           >
-            {item.label}
+            {t(item.label)}
           </Link>
         );
       })}

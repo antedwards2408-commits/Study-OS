@@ -22,24 +22,42 @@ import {
 import { canGoOn, scoresOf, type InterviewState, type TurnResult } from "@/lib/interview/state";
 import { ChangeList } from "./progress";
 import { isMuted, officerSays } from "./voice";
+import { useT } from "@/components/i18n/lang-provider";
+import type { T } from "@/lib/i18n/translate";
 
-const sentence = ({ passed, tries }: InterviewScores["reading"], done: string, well: string): string =>
-  passed
-    ? `Sentence ${done}${tries > 1 ? ` on try ${tries}` : ""}`
-    : `Sentence not ${well} yet${tries > 1 ? `, ${tries} tries` : ""}`;
+type Sentence = InterviewScores["reading"];
 
-function summary(part: InterviewPart, s: InterviewScores): string {
+function readSentence({ passed, tries }: Sentence, t: T): string {
+  if (passed) return tries > 1 ? t("Sentence read on try {tries}", { tries }) : t("Sentence read");
+  return tries > 1 ? t("Sentence not read clearly yet, {tries} tries", { tries }) : t("Sentence not read clearly yet");
+}
+
+function writtenSentence({ passed, tries }: Sentence, t: T): string {
+  if (passed) return tries > 1 ? t("Sentence written on try {tries}", { tries }) : t("Sentence written");
+  return tries > 1
+    ? t("Sentence not written correctly yet, {tries} tries", { tries })
+    : t("Sentence not written correctly yet");
+}
+
+function summary(part: InterviewPart, s: InterviewScores, t: T): string {
   switch (part) {
     case "speaking": {
       const { clear, asked, unchecked = 0, oath } = s.speaking;
-      return `${oath === false ? "Without the oath no officer can go on. " : ""}${clear} of ${asked} answers understood, ${speakingNeeded(asked)} needed${unchecked > 0 ? `. ${unchecked} could not be checked today` : ""}`;
+      return [
+        oath === false && t("Without the oath no officer can go on."),
+        t("{clear} of {asked} answers understood, {need} needed", { clear, asked, need: speakingNeeded(asked) }) +
+          (unchecked > 0 ? "." : ""),
+        unchecked > 0 && t("{unchecked} could not be checked today", { unchecked }),
+      ]
+        .filter(Boolean)
+        .join(" ");
     }
     case "civics":
-      return `${s.civics.correct} of ${s.civics.asked} right, ${s.civics.need} needed`;
+      return t("{correct} of {asked} right, {need} needed", { ...s.civics });
     case "reading":
-      return sentence(s.reading, "read", "read clearly");
+      return readSentence(s.reading, t);
     case "writing":
-      return sentence(s.writing, "written", "written correctly");
+      return writtenSentence(s.writing, t);
   }
 }
 
@@ -68,11 +86,12 @@ export function Scorecard({
   /** Back to the civics questions. */
   onGoOn: () => void;
 }) {
+  const t = useT();
   const scores = scoresOf(state);
   const passed = passedAll(scores);
   const parts = passedParts(scores);
-  const since = previous && changes(previous, scores);
-  const news = since && goodNews(since);
+  const since = previous && changes(previous, scores, t);
+  const news = since && goodNews(since, t);
   const { plan, sessionId, turns, said } = state;
   const closing = [...said, line(PHRASES.closing)];
   const [saved, setSaved] = useState<"saving" | "saved" | "error">("saving");
@@ -109,30 +128,30 @@ export function Scorecard({
       <div className="mx-auto flex max-w-[720px] flex-col gap-12">
         <div>
           <p className="mb-6 text-body text-foreground">
-            <span className="mb-1 block text-small font-medium text-muted">Officer Taylor</span>
-            {textOf(closing)}
+            <span className="mb-1 block text-small font-medium text-muted">{t("Officer Taylor")}</span>
+            <span lang="en">{textOf(closing)}</span>
           </p>
           <h1 ref={heading} tabIndex={-1} className="text-title-1 text-foreground outline-none">
-            {passed ? "You passed this interview" : "Not passed yet"}
+            {passed ? t("You passed this interview") : t("Not passed yet")}
           </h1>
           <p className="mt-2 max-w-prose text-body text-muted">
             {passed
-              ? "All four parts. That was practice, not a promise, so do it again on another day."
-              : `Passed: ${PARTS.filter((p) => parts[p]).length} of 4 parts. On the real interview you need all of them, and you get one more try at the parts you failed.`}
+              ? t("All four parts. That was practice, not a promise, so do it again on another day.")
+              : t("Passed: {length} of 4 parts. On the real interview you need all of them, and you get one more try at the parts you failed.", { length: PARTS.filter((p) => parts[p]).length })}
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <LinkButton href="/interview">Done</LinkButton>
+            <LinkButton href="/interview">{t("Done")}</LinkButton>
             {sessionId && finished && (
               <LinkButton href={`/exam/sessions/${sessionId}/results`} variant="secondary">
-                Civics by topic
+                {t("Civics by topic")}
               </LinkButton>
             )}
           </div>
           <p role="status" className="mt-3 text-small text-muted">
             {saved === "saved"
-              ? "Scores saved. What you said about yourself was not."
+              ? t("Scores saved. What you said about yourself was not.")
               : saved === "error"
-                ? "We couldn't save your scores."
+                ? t("We couldn't save your scores.")
                 : ""}
           </p>
           {saved === "error" && (
@@ -146,7 +165,7 @@ export function Scorecard({
                 setAttempt((n) => n + 1);
               }}
             >
-              Save again
+              {t("Save again")}
             </Button>
           )}
         </div>
@@ -154,10 +173,10 @@ export function Scorecard({
         {canGoOn(state) && sessionId && (
           <section aria-labelledby="go-on" className="rounded-2xl border border-border bg-surface p-6">
             <h2 id="go-on" className="text-title-3 text-foreground">
-              Your civics test isn’t over
+              {t("Your civics test isn’t over")}
             </h2>
             <p className="mt-1 mb-4 max-w-prose text-body text-muted">
-              With the answers you counted, the officer would have asked more questions.
+              {t("With the answers you counted, the officer would have asked more questions.")}
             </p>
             <Button
               type="button"
@@ -169,11 +188,11 @@ export function Scorecard({
                 else setReopening("error");
               }}
             >
-              Go on with civics
+              {t("Go on with civics")}
             </Button>
             {reopening === "error" && (
               <p role="alert" className="mt-3 text-small text-danger">
-                That didn’t work. Try again.
+                {t("That didn’t work. Try again.")}
               </p>
             )}
           </section>
@@ -182,7 +201,7 @@ export function Scorecard({
         {since && (
           <section aria-labelledby="since">
             <h2 id="since" className="mb-4 text-title-2 text-foreground">
-              Since your last interview
+              {t("Since your last interview")}
             </h2>
             {news && <p className="mb-4 text-body text-muted">{news}</p>}
             <ChangeList changes={since} />
@@ -194,17 +213,17 @@ export function Scorecard({
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <h2 id={`part-${part}`} className="text-title-2 text-foreground">
-                  {PART_NAMES[part]}
+                  {t(PART_NAMES[part])}
                 </h2>
-                <p className="mt-1 text-body tabular-nums text-muted">{summary(part, scores)}</p>
+                <p className="mt-1 text-body tabular-nums text-muted">{summary(part, scores, t)}</p>
               </div>
               <div className="shrink-0 pt-1.5">
-                <Mark passed={parts[part]} words={["Passed", "Not yet"]} />
+                <Mark passed={parts[part]} words={[t("Passed"), t("Not yet")]} />
               </div>
             </div>
             <ul className="mt-4 divide-y divide-border border-y border-border">
               {turns
-                .filter((t) => t.part === part)
+                .filter((turn) => turn.part === part)
                 .map((turn, i) => (
                   <TurnRow
                     key={turn.questionId ?? i}
@@ -222,11 +241,9 @@ export function Scorecard({
 
         <p className="max-w-prose text-small text-muted">
           {plan.full
-            ? "On the real interview the officer has your file and can ask more about your own case. "
-            : "The real interview is longer: the oath, more questions about your form, up to 20 civics questions, and three tries each for reading and writing. Choose full length to practice that. "}
-          If the true answer to a form question is yes, for example about an arrest
-          or taxes, talk to an immigration lawyer or accredited representative first. This is practice, not legal
-          advice.
+            ? t("On the real interview the officer has your file and can ask more about your own case. ")
+            : t("The real interview is longer: the oath, more questions about your form, up to 20 civics questions, and three tries each for reading and writing. Choose full length to practice that. ")}
+          {t("If the true answer to a form question is yes, for example about an arrest or taxes, talk to an immigration lawyer or accredited representative first. This is practice, not legal advice.")}
         </p>
       </div>
     </main>
@@ -234,25 +251,26 @@ export function Scorecard({
 }
 
 function TurnRow({ turn, onAccept }: { turn: TurnResult; onAccept: () => Promise<void> }) {
+  const t = useT();
   const { part, question, passed, heard, feedback, official, unchecked } = turn;
   return (
     <li className="flex flex-col gap-3 py-6">
       <div className="flex items-start justify-between gap-4">
-        <h3 className="min-w-0 text-title-3 text-foreground">{question}</h3>
+        <h3 lang="en" className="min-w-0 text-title-3 text-foreground">{question}</h3>
         <Mark
           passed={passed}
-          words={part === "speaking" && !official ? ["Clear", "Not clear"] : ["Right", "Not yet"]}
+          words={part === "speaking" && !official ? [t("Clear"), t("Not clear")] : [t("Right"), t("Not yet")]}
         />
       </div>
       {heard && (
         <p className="text-body text-muted">
-          {part === "writing" ? "You wrote: " : "We heard: "}
-          <span className="wrap-anywhere text-foreground">{heard}</span>
+          {part === "writing" ? t("You wrote: ") : t("We heard: ")}
+          <span lang="en" className="wrap-anywhere text-foreground">{heard}</span>
         </p>
       )}
       {(unchecked || feedback) && (
         <p className="text-body text-muted">
-          {unchecked ? "The AI was not available, so nobody checked this answer." : feedback}
+          {unchecked ? t("The AI was not available, so nobody checked this answer.") : t(feedback ?? "")}
         </p>
       )}
       {official && !passed && <OfficialAnswers {...official} />}

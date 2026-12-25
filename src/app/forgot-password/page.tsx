@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
 import { ForgotPassword } from "@/components/auth/forgot-password";
+import { pageMeta } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Reset your password - StudyOS",
-  description: "Get a link to choose a new StudyOS password.",
-};
+export const generateMetadata = pageMeta(
+  "Reset your password",
+  "Get a link to choose a new PassN400 password.",
+);
 
 export default function ForgotPasswordPage() {
   return <ForgotPassword />;

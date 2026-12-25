@@ -8,6 +8,7 @@ import { StartSessionButton } from "@/components/exam/start-session-button";
 import { LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { getT } from "@/lib/i18n/server";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -39,13 +40,14 @@ async function load(supabase: Client, userId: string) {
 
 /** The weakest topic with one way to work on it, then all of them. */
 export async function ExamCategories({ supabase, userId }: { supabase: Client; userId: string }) {
+  const t = await getT();
   // Show a message rather than the error page if the exam tables can't be read.
   const data = await load(supabase, userId).catch((err) => {
     console.error("[progress] exam categories failed", err);
     return null;
   });
   if (!data) {
-    return <p className="text-body text-muted">We couldn&apos;t load your topics. Reload to try again.</p>;
+    return <p className="text-body text-muted">{t("We couldn't load your topics. Reload to try again.")}</p>;
   }
 
   const { rows, passingAbility: passing, hasProfile } = data;
@@ -56,12 +58,12 @@ export async function ExamCategories({ supabase, userId }: { supabase: Client; u
     return (
       <>
         <Card>
-          <h2 className="text-title-2 text-foreground">No results yet</h2>
+          <h2 className="text-title-2 text-foreground">{t("No results yet")}</h2>
           <p className="mt-1 text-body text-muted">
-            Answer a few questions and your weakest topic shows up here.
+            {t("Answer a few questions and your weakest topic shows up here.")}
           </p>
           <LinkButton href={hasProfile ? "/exam/diagnostic" : "/exam"} className="mt-6">
-            {hasProfile ? "Take the diagnostic" : "Set up your plan"}
+            {hasProfile ? t("Take the diagnostic") : t("Set up your plan")}
           </LinkButton>
         </Card>
         {hasProfile && <CategoryMastery rows={rows} passingAbility={passing} />}
@@ -70,21 +72,26 @@ export async function ExamCategories({ supabase, userId }: { supabase: Client; u
   }
 
   const status = categoryStatus(abilityToPercent(weakest.ability, passing), weakest.attemptsCount);
-  const answered = `${weakest.attemptsCount} ${weakest.attemptsCount === 1 ? "question" : "questions"}`;
+  const answered = weakest.attemptsCount === 1
+    ? t("1 question")
+    : t("{count} questions", { count: weakest.attemptsCount });
 
   return (
     <>
       <Card className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
         <div className="min-w-0">
-          <p className="text-small text-muted">Weakest topic</p>
-          <h2 className="mt-1 text-title-2 text-foreground">{weakest.name}</h2>
+          <p className="text-small text-muted">{t("Weakest topic")}</p>
+          <h2 className="mt-1 text-title-2 text-foreground">{t(weakest.name)}</h2>
           <p className="mt-1 text-body text-muted">
-            <span className={cn("font-medium", status.text)}>{status.label}</span>, based on {answered}.
-            {weakest.attemptsCount < FEW_ANSWERS && " That's few, so this may change."}
+            {t.rich("{value}, based on {answered}.", {
+              value: <span className={cn("font-medium", status.text)}>{t(status.label)}</span>,
+              answered,
+            })}
+            {weakest.attemptsCount < FEW_ANSWERS && t(" That's few, so this may change.")}
           </p>
         </div>
         <StartSessionButton mode="practice" categoryId={weakest.categoryId}>
-          Practice this
+          {t("Practice this")}
         </StartSessionButton>
       </Card>
       <div className="mt-4">

@@ -4,9 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { FormError, authErrorMessage } from "@/components/auth/form-field";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
+import { useT } from "@/components/i18n/lang-provider";
 
 /** Google sign-in, for new and existing accounts, above the email form. */
 export function GoogleButton({ next }: { next: string }) {
+  const t = useT();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,7 +42,7 @@ export function GoogleButton({ next }: { next: string }) {
 
   return (
     <div className="mb-6 flex flex-col gap-4">
-      {error && <FormError>{error}</FormError>}
+      {error && <FormError>{t(error)}</FormError>}
       <Button
         type="button"
         variant="secondary"
@@ -50,11 +52,11 @@ export function GoogleButton({ next }: { next: string }) {
         className="w-full"
       >
         <GoogleMark />
-        {loading ? "Opening Google…" : "Continue with Google"}
+        {loading ? t("Opening Google…") : t("Continue with Google")}
       </Button>
       <div className="mt-2 flex items-center gap-4 text-small text-muted">
         <span className="h-px flex-1 bg-border" />
-        or use email
+        {t("or use email")}
         <span className="h-px flex-1 bg-border" />
       </div>
     </div>
@@ -63,11 +65,12 @@ export function GoogleButton({ next }: { next: string }) {
 
 /** Shown on return from Google without a session. Takes focus so it is read out. */
 export function GoogleReturnError() {
+  const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => ref.current?.focus(), []);
   return (
     <div ref={ref} tabIndex={-1} className="mb-4 outline-none">
-      <FormError>Google sign-in didn&apos;t finish. Try again, or use your email.</FormError>
+      <FormError>{t("Google sign-in didn't finish. Try again, or use your email.")}</FormError>
     </div>
   );
 }

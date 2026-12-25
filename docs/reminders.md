@@ -14,7 +14,7 @@ Two kinds. Both are in Settings.
 | Name | Value |
 | --- | --- |
 | `RESEND_API_KEY` | API key from Resend |
-| `REMINDER_FROM_EMAIL` | `StudyOS <hello@your-domain.com>` |
+| `REMINDER_FROM_EMAIL` | `PassN400 <hello@your-domain.com>` |
 | `CRON_SECRET` | any long random text |
 
    Links in the emails use the production domain Vercel knows. Set `SITE_URL` (for example `https://your-domain.com`) to use another one.

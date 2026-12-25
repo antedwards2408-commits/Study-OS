@@ -1,6 +1,6 @@
 # Billing (Paddle Billing, one payment)
 
-StudyOS sells one thing: **full access for $10, paid once, without an end date**. No subscription.
+PassN400 sells one thing: **full access for $10, paid once, without an end date**. No subscription.
 Paddle Billing is the merchant of record (it collects tax/VAT and handles invoices and refunds).
 All Paddle calls use plain `fetch` against the v1 API; there is no Paddle SDK dependency.
 
@@ -38,7 +38,7 @@ The old `PADDLE_PRICE_PASS_…` and `TRUST_CF_IPCOUNTRY` variables are no longer
 
 ## Paddle setup
 
-1. Create a Paddle account (start with **sandbox**). In *Catalog → Products* create one product, "StudyOS full access", with one **one-time** price of USD 10. Copy its `pri_…` id into `PADDLE_PRICE_FULL_ACCESS`.
+1. Create a Paddle account (start with **sandbox**). In *Catalog → Products* create one product, "PassN400 full access", with one **one-time** price of USD 10. Copy its `pri_…` id into `PADDLE_PRICE_FULL_ACCESS`.
 2. *Checkout → Checkout settings*: set the **default payment link** to `https://<your-host>/pricing` and add the domain to the approved domains.
 3. *Developer tools → Notifications*: add a destination `https://<your-host>/api/billing/webhook` subscribed to `transaction.completed`, `adjustment.created` and `adjustment.updated`. Copy its secret key to `PADDLE_WEBHOOK_SECRET`.
 4. *Developer tools → Authentication*: create an API key and a client-side token.

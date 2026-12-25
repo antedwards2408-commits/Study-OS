@@ -6,9 +6,11 @@ import { FormError, FormField, authErrorMessage } from "@/components/auth/form-f
 import { ResendEmail } from "@/components/auth/resend-email";
 import { Button } from "@/components/ui/button";
 import { sendPasswordReset } from "@/lib/supabase/password-reset";
+import { useT } from "@/components/i18n/lang-provider";
 
 /** Asks for an email address, then says a reset link is on its way. */
 export function ForgotPassword() {
+  const t = useT();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -40,9 +42,9 @@ export function ForgotPassword() {
     return (
       <div ref={sentRef} tabIndex={-1} className="outline-none">
         <AuthShell
-          title="Check your email"
-          description={`If ${sentTo} has an account, we sent it a link to choose a new password. If it isn't there, look in your spam folder.`}
-          footer={<AuthLink href="/sign-in">Back to sign in</AuthLink>}
+          title={t("Check your email")}
+          description={t("If {sentTo} has an account, we sent it a link to choose a new password. If it isn't there, look in your spam folder.", { sentTo })}
+          footer={<AuthLink href="/sign-in">{t("Back to sign in")}</AuthLink>}
         >
           <ResendEmail email={sentTo} kind="recovery" justSent />
         </AuthShell>
@@ -52,15 +54,15 @@ export function ForgotPassword() {
 
   return (
     <AuthShell
-      title="Reset your password"
-      description="Enter your email and we'll send you a link to choose a new one."
-      footer={<AuthLink href="/sign-in">Back to sign in</AuthLink>}
+      title={t("Reset your password")}
+      description={t("Enter your email and we'll send you a link to choose a new one.")}
+      footer={<AuthLink href="/sign-in">{t("Back to sign in")}</AuthLink>}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        {error && <FormError>{error}</FormError>}
-        <FormField label="Email" id="email" type="email" autoComplete="email" required />
+        {error && <FormError>{t(error)}</FormError>}
+        <FormField label={t("Email")} id="email" type="email" autoComplete="email" required />
         <Button type="submit" aria-disabled={loading} aria-busy={loading} className="mt-2 w-full">
-          {loading ? "Sending…" : "Send link"}
+          {loading ? t("Sending…") : t("Send link")}
         </Button>
       </form>
     </AuthShell>

@@ -1,11 +1,12 @@
 import { FULL_ACCESS } from "@/lib/billing/pricing";
 import { FaqList, type FaqItem } from "./faq-list";
 import { SectionHeading } from "./section-heading";
+import { getT } from "@/lib/i18n/server";
 
 const FAQS: FaqItem[] = [
   {
-    q: "Which test does StudyOS prepare me for?",
-    a: "The civics test, which is part of the interview to become a US citizen. You can choose the 2025 test, for Form N-400 filed on or after October 20, 2025, or the 2008 test for earlier applications. The interview also checks your English speaking, reading and writing. StudyOS has practice for those too, and a mock interview that puts everything together.",
+    q: "Which test does PassN400 prepare me for?",
+    a: "The civics test, which is part of the interview to become a US citizen. You can choose the 2025 test, for Form N-400 filed on or after October 20, 2025, or the 2008 test for earlier applications. The interview also checks your English speaking, reading and writing. PassN400 has practice for those too, and a mock interview that puts everything together.",
   },
   {
     q: "Where do the questions come from?",
@@ -13,7 +14,10 @@ const FAQS: FaqItem[] = [
   },
   {
     q: "Can I get the questions for free?",
-    a: `Yes. USCIS publishes them for free at uscis.gov. StudyOS adds the practice around them: a daily plan, practice tests, results by topic and a review of your mistakes. Practice test 1 is free with an account, and $${FULL_ACCESS.usd} once opens everything else.`,
+    a: [
+      "Yes. USCIS publishes them for free at uscis.gov. PassN400 adds the practice around them: a daily plan, practice tests, results by topic and a review of your mistakes. Practice test 1 is free with an account, and ${usd} once opens everything else.",
+      { usd: FULL_ACCESS.usd },
+    ],
   },
   {
     q: "How are my answers checked?",
@@ -32,8 +36,8 @@ const FAQS: FaqItem[] = [
     a: "If you are 65 or older and have been a permanent resident for at least 20 years, you only need to study 20 marked questions. The question bank and practice tests have them as a separate list.",
   },
   {
-    q: "Is StudyOS affiliated with USCIS?",
-    a: "No. StudyOS is an independent study tool. It is not affiliated with or endorsed by USCIS or any government agency, and it does not give legal advice.",
+    q: "Is PassN400 affiliated with USCIS?",
+    a: "No. PassN400 is an independent study tool. It is not affiliated with or endorsed by USCIS or any government agency, and it does not give legal advice.",
   },
   {
     q: "What happens when I join the waitlist?",
@@ -41,7 +45,8 @@ const FAQS: FaqItem[] = [
   },
 ];
 
-export function Faq() {
+export async function Faq() {
+  const t = await getT();
   return (
     <section
       id="faq"
@@ -51,7 +56,7 @@ export function Faq() {
       <div className="page grid gap-12 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-16">
         {/* Stays beside the questions while a long answer is open. */}
         <div className="self-start lg:sticky lg:top-24">
-          <SectionHeading id="faq-title" title="Questions, answered honestly" />
+          <SectionHeading id="faq-title" title={t("Questions, answered honestly")} />
         </div>
         <FaqList items={FAQS} />
       </div>

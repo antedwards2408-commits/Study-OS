@@ -9,6 +9,7 @@ import { McqItem } from "./mcq";
 import { SataItem } from "./sata";
 import { ShortAnswerItem } from "./short-answer";
 import type { AnswerByType, ItemReveal, TypedItemProps } from "./types";
+import { useT } from "@/components/i18n/lang-provider";
 
 export { McqItem } from "./mcq";
 export { SataItem } from "./sata";
@@ -33,6 +34,7 @@ export type ItemRendererProps = {
  * The `reveal.answer` must be the key for this question's type.
  */
 export function ItemRenderer({ question, value, onChange, disabled, reveal }: ItemRendererProps) {
+  const t = useT();
   // Narrow the loosely-typed value/reveal to the question's type.
   function props<T extends DeliverableQuestion["type"]>(q: Extract<DeliverableQuestion, { type: T }>) {
     return {
@@ -63,7 +65,7 @@ export function ItemRenderer({ question, value, onChange, disabled, reveal }: It
       const unknown: never = question;
       return (
         <p className="text-small text-danger">
-          Unsupported question type: {(unknown as { type?: string }).type ?? "unknown"}
+          {t("Unsupported question type: {value}", { value: (unknown as { type?: string }).type ?? t("unknown") })}
         </p>
       );
     }

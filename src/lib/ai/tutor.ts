@@ -5,7 +5,7 @@ export interface TutorMessage {
   content: string;
 }
 
-const SYSTEM_PROMPT = `You are StudyOS's civics tutor. You help people prepare for the civics test in the US naturalization interview.
+const SYSTEM_PROMPT = `You are PassN400's civics tutor. You help people prepare for the civics test in the US naturalization interview.
 
 What you help with
 - The civics test: American government, American history, geography, symbols and holidays, as covered by the official USCIS question lists.

@@ -1,15 +1,16 @@
-import type { Metadata } from "next";
 import { EnglishPracticePage } from "@/components/english/practice-page";
 import { WRITING } from "@/lib/exam/english-test";
+import { getT, pageMeta } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Writing practice - StudyOS" };
+export const generateMetadata = pageMeta("Writing practice");
 
-export default function WritingPracticePage() {
+export default async function WritingPracticePage() {
+  const t = await getT();
   return (
     <EnglishPracticePage
       kind="writing"
-      title="Writing practice"
-      intro="Listen to each sentence, then write it. On the real test the officer reads it to you."
+      title={t("Writing practice")}
+      intro={t("Listen to each sentence, then write it. On the real test the officer reads it to you.")}
       sentences={WRITING}
     />
   );

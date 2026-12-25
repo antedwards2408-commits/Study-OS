@@ -1,4 +1,4 @@
-// What StudyOS costs: one payment for everything. Without it, practice test 1 is free.
+// What PassN400 costs: one payment for everything. Without it, practice test 1 is free.
 // Pure and dependency-free: safe to import from client components.
 
 /** Values of the database's plan_tier. The timed passes are no longer sold. */

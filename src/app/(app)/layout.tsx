@@ -7,8 +7,11 @@ import { hasFullAccess } from "@/lib/billing/gate";
 import { getLearnerSettings } from "@/lib/learner/settings";
 import { Sidebar, MobileTabBar } from "@/components/app-shell/sidebar";
 import { SignOutButton } from "@/components/app-shell/sign-out-button";
+import { getT } from "@/lib/i18n/server";
+import { LanguageButton } from "@/components/i18n/language-button";
 
-export default function AppLayout({ children }: { children: ReactNode }) {
+export default async function AppLayout({ children }: { children: ReactNode }) {
+  const t = await getT();
   // Not awaited. If the lookup fails the menu shows no locks; each page still checks for itself.
   const paid = hasFullAccess().catch(() => true);
   return (
@@ -17,7 +20,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         href="#content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-surface focus:px-4 focus:py-2 focus:text-small"
       >
-        Skip to content
+        {t("Skip to content")}
       </a>
 
       <aside className="sticky top-0 hidden h-dvh w-58 shrink-0 border-r border-border lg:block">
@@ -27,7 +30,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="bar sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-border px-4 md:px-8 lg:justify-end lg:px-12">
           <Link href="/start" className="text-title-3 text-foreground lg:hidden">
-            StudyOS
+            {t("PassN400")}
           </Link>
           <div className="flex min-w-0 items-center gap-4">
             <span className="truncate text-small text-muted">
@@ -36,6 +39,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 <DisplayName />
               </Suspense>
             </span>
+            <LanguageButton />
             <SignOutButton className="hidden shrink-0 lg:block" />
           </div>
         </header>

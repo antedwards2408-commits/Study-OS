@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SignOutButton } from "./sign-out-button";
+import { useT } from "@/components/i18n/lang-provider";
 
 interface NavItem {
   href: string;
@@ -66,10 +67,11 @@ type Paid = Promise<boolean>;
 const target = (item: NavItem, paid: boolean) => (paid || FREE.includes(item) ? item.href : "/pricing");
 
 function LockMark({ className }: { className?: string }) {
+  const t = useT();
   return (
     <>
       <Lock className={cn("h-4 w-4 shrink-0", className)} strokeWidth={1.5} aria-hidden />
-      <span className="sr-only">, needs full access</span>
+      <span className="sr-only">{t(", needs full access")}</span>
     </>
   );
 }
@@ -85,6 +87,7 @@ function NavLink({
   paid: boolean;
   onNavigate?: () => void;
 }) {
+  const t = useT();
   const Icon = item.icon;
   return (
     <Link
@@ -99,7 +102,7 @@ function NavLink({
       )}
     >
       <Icon className={cn("h-5 w-5", active && "text-brand-text")} strokeWidth={1.5} aria-hidden />
-      {item.label}
+      {t(item.label)}
       {target(item, paid) !== item.href && <LockMark className="-mr-2 ml-auto h-3.5 w-3.5" />}
     </Link>
   );
@@ -142,15 +145,16 @@ function Known({ paid, as: Nav }: { paid: Paid; as: typeof SidebarNav | typeof T
 }
 
 function SidebarNav({ paid }: { paid: boolean }) {
+  const t = useT();
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Main" className="flex h-full flex-col overflow-y-auto px-4 pb-4">
+    <nav aria-label={t("Main")} className="flex h-full flex-col overflow-y-auto px-4 pb-4">
       <Link
         href={paid ? "/exam" : "/practice-tests"}
         className="flex h-14 shrink-0 items-center px-3 text-title-3 text-foreground"
       >
-        StudyOS
+        {t("PassN400")}
       </Link>
 
       <div className="mt-4">
@@ -180,6 +184,7 @@ export function MobileTabBar({ paid }: { paid: Paid }) {
 }
 
 function TabBar({ paid }: { paid: boolean }) {
+  const t = useT();
   const pathname = usePathname();
   const sheet = useRef<HTMLDialogElement>(null);
   const moreActive = MORE.some((item) => isActive(pathname, item, paid));
@@ -197,7 +202,7 @@ function TabBar({ paid }: { paid: boolean }) {
 
   return (
     <>
-      <nav aria-label="Main" className="mx-auto flex max-w-xl items-stretch px-2">
+      <nav aria-label={t("Main")} className="mx-auto flex max-w-xl items-stretch px-2">
         {TABS.map((item) => {
           const active = isActive(pathname, item, paid);
           const Icon = item.icon;
@@ -209,7 +214,7 @@ function TabBar({ paid }: { paid: boolean }) {
               className={cn(tabClass, active ? tabActiveClass : "text-muted")}
             >
               <Icon className="h-5 w-5" strokeWidth={1.5} aria-hidden />
-              {item.shortLabel ?? item.label}
+              {t(item.shortLabel ?? item.label)}
               {target(item, paid) !== item.href && (
                 <LockMark className="absolute top-1.5 left-1/2 ml-3 h-3.5 w-3.5" />
               )}
@@ -224,13 +229,13 @@ function TabBar({ paid }: { paid: boolean }) {
           className={cn(tabClass, moreActive ? tabActiveClass : "text-muted")}
         >
           <Ellipsis className="h-5 w-5" strokeWidth={1.5} aria-hidden />
-          More
+          {t("More")}
         </button>
       </nav>
 
       <dialog
         ref={sheet}
-        aria-label="More"
+        aria-label={t("More")}
         className="sheet"
         onClick={(event) => {
           // A click on the dialog element itself is a click outside its content.
@@ -246,7 +251,7 @@ function TabBar({ paid }: { paid: boolean }) {
               onClick={close}
               className="press min-h-11 text-small font-medium text-brand-text"
             >
-              Close
+              {t("Close")}
             </button>
           </div>
         </div>

@@ -3,6 +3,7 @@
 import { useState, type InputHTMLAttributes, type Ref } from "react";
 import { inputBorder, inputClass } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/i18n/lang-provider";
 
 /** Labelled input with an optional hint and error; passwords get a Show button. */
 export function FormField({
@@ -20,6 +21,7 @@ export function FormField({
   error?: string | null;
   ref?: Ref<HTMLInputElement>;
 }) {
+  const t = useT();
   const [visible, setVisible] = useState(false);
   const isPassword = type === "password";
   const note = error ?? hint;
@@ -43,10 +45,10 @@ export function FormField({
           <button
             type="button"
             onClick={() => setVisible(!visible)}
-            aria-label={`${visible ? "Hide" : "Show"} ${label.toLowerCase()}`}
+            aria-label={`${visible ? t("Hide") : t("Show")}: ${label}`}
             className="press absolute inset-y-0.5 right-0.5 rounded-xl px-4 text-small font-medium text-brand-text"
           >
-            {visible ? "Hide" : "Show"}
+            {visible ? t("Hide") : t("Show")}
           </button>
         )}
       </div>
@@ -56,7 +58,7 @@ export function FormField({
           role={error ? "alert" : undefined}
           className={cn("text-small", error ? "text-danger" : "text-muted")}
         >
-          {note}
+          {t(note)}
         </p>
       )}
     </div>

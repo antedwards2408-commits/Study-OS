@@ -10,6 +10,7 @@ import { Button, LinkButton } from "@/components/ui/button";
 import { isBlank } from "@/lib/exam/short-answer";
 import { cn } from "@/lib/utils";
 import type { DraftChanges, OpenPracticeExam } from "@/lib/exam/practice-exams";
+import { useT } from "@/components/i18n/lang-provider";
 
 // A whole practice test on one screen: move freely, mark questions for review, check the
 // overview, then submit everything. Answers are saved as you go and scored only at the end.
@@ -36,6 +37,7 @@ async function post(sessionId: string, action: "draft" | "submit", body: string,
 }
 
 export function PracticeExamRunner({ exam }: { exam: OpenPracticeExam }) {
+  const t = useT();
   const router = useRouter();
   const { sessionId, questions } = exam;
   const [draft, setDraft] = useState(exam.draft);
@@ -207,7 +209,7 @@ export function PracticeExamRunner({ exam }: { exam: OpenPracticeExam }) {
           <div className="flex min-w-0 items-center gap-2">
             <Link href="/practice-tests" className={exitClass}>
               <X className="h-5 w-5" strokeWidth={1.5} aria-hidden />
-              <span className="sr-only">Save and leave</span>
+              <span className="sr-only">{t("Save and leave")}</span>
             </Link>
             <h1 className="truncate text-small font-medium text-foreground">{exam.title}</h1>
           </div>
@@ -218,14 +220,14 @@ export function PracticeExamRunner({ exam }: { exam: OpenPracticeExam }) {
           >
             {clockShown && (
               <span className="font-mono tabular-nums text-foreground">
-                <span className="sr-only">Time spent </span>
+                <span className="sr-only">{t("Time spent")}{" "}</span>
                 {clock(elapsed)}
               </span>
             )}
-            {clockShown ? "Hide" : "Show time"}
+            {clockShown ? t("Hide") : t("Show time")}
           </button>
           <p role="status" className="truncate text-right text-caption text-warning">
-            {unsaved && "Not saved yet"}
+            {unsaved && t("Not saved yet")}
           </p>
         </div>
       </header>
@@ -243,7 +245,7 @@ export function PracticeExamRunner({ exam }: { exam: OpenPracticeExam }) {
                     {index + 1}
                   </span>
                   <span className="sr-only">
-                    Question {index + 1} of {questions.length}
+                    {t("Question {n} of {total}", { n: index + 1, total: questions.length })}
                   </span>
                 </h2>
                 <Button
@@ -258,7 +260,7 @@ export function PracticeExamRunner({ exam }: { exam: OpenPracticeExam }) {
                     strokeWidth={1.5}
                     aria-hidden
                   />
-                  Mark for review
+                  {t("Mark for review")}
                 </Button>
               </div>
               <form
@@ -283,13 +285,17 @@ export function PracticeExamRunner({ exam }: { exam: OpenPracticeExam }) {
             </>
           ) : (
             <>
-              <h2 className="text-title-1 text-foreground">Check your work</h2>
+              <h2 className="text-title-1 text-foreground">{t("Check your work")}</h2>
               <p className="mt-2 max-w-prose text-body text-muted">
                 {left > 0
-                  ? `${left} ${left === 1 ? "question has" : "questions have"} no answer and will count as wrong. `
-                  : "Every question has an answer. "}
-                Go back to any question, or submit to see your score. You pass with {exam.need} of{" "}
-                {questions.length}.
+                  ? t(
+                      left === 1
+                        ? "1 question has no answer and will count as wrong."
+                        : "{left} questions have no answer and will count as wrong.",
+                      { left },
+                    )
+                  : t("Every question has an answer.")}{" "}
+                {t("Go back to any question, or submit to see your score. You pass with {need} of {questions}.", { need: exam.need, questions: questions.length })}
               </p>
               <div className="mt-8">
                 <QuestionGrid
@@ -304,11 +310,11 @@ export function PracticeExamRunner({ exam }: { exam: OpenPracticeExam }) {
                 <div role="alert" className="mt-8 flex flex-col items-start gap-3 rounded-2xl bg-danger-soft p-4">
                   <p className="flex items-center gap-2 text-body text-danger">
                     <AlertTriangle className="h-5 w-5 shrink-0" strokeWidth={1.5} aria-hidden />
-                    {error.message}
+                    {t(error.message)}
                   </p>
                   {error.needsPass && (
                     <LinkButton href="/pricing" variant="secondary" size="sm">
-                      Get full access
+                      {t("Get full access")}
                     </LinkButton>
                   )}
                 </div>
@@ -324,8 +330,10 @@ export function PracticeExamRunner({ exam }: { exam: OpenPracticeExam }) {
       >
         <div className="page grid min-h-18 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
           <p className="hidden text-small text-muted sm:block">
-            <span className="font-mono tabular-nums">{questions.length - left}</span> of{" "}
-            <span className="font-mono tabular-nums">{questions.length}</span> answered
+            {t.rich("{answered} of {total} answered", {
+              answered: <span className="font-mono tabular-nums">{questions.length - left}</span>,
+              total: <span className="font-mono tabular-nums">{questions.length}</span>,
+            })}
           </p>
           {reviewing ? (
             <span aria-hidden />
@@ -337,10 +345,11 @@ export function PracticeExamRunner({ exam }: { exam: OpenPracticeExam }) {
               aria-haspopup="dialog"
               className="justify-self-start whitespace-nowrap sm:justify-self-center"
             >
-              <span>
-                <span className="hidden sm:inline">Question </span>
-                <span className="font-mono tabular-nums">{index + 1}</span> of{" "}
-                <span className="font-mono tabular-nums">{questions.length}</span>
+              <span className="font-mono tabular-nums" aria-hidden>
+                {index + 1} / {questions.length}
+              </span>
+              <span className="sr-only">
+                {t("Question {n} of {total}", { n: index + 1, total: questions.length })}
               </span>
               <ChevronUp className="h-4 w-4" strokeWidth={1.5} aria-hidden />
             </Button>
@@ -348,17 +357,17 @@ export function PracticeExamRunner({ exam }: { exam: OpenPracticeExam }) {
           <div className="flex justify-end gap-2">
             {index > 0 && (
               <Button type="button" variant="secondary" onClick={() => goTo(index - 1)} disabled={submitting}>
-                Back
+                {t("Back")}
               </Button>
             )}
             {reviewing ? (
               <Button type="button" onClick={() => void submit()} disabled={submitting} aria-busy={submitting}>
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-                {submitting ? "Scoring…" : "Submit"}
+                {submitting ? t("Scoring…") : t("Submit")}
               </Button>
             ) : (
               <Button type="button" onClick={() => goTo(index + 1)}>
-                Next
+                {t("Next")}
               </Button>
             )}
           </div>
@@ -387,6 +396,7 @@ type GridProps = {
 };
 
 function NavigatorSheet({ ref, title, ...grid }: GridProps & { ref: RefObject<HTMLDialogElement | null>; title: string }) {
+  const t = useT();
   return (
     <dialog
       ref={ref}
@@ -407,7 +417,7 @@ function NavigatorSheet({ ref, title, ...grid }: GridProps & { ref: RefObject<HT
             className="press -mr-3 inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground hover:bg-fill"
           >
             <X className="h-5 w-5" strokeWidth={1.5} aria-hidden />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{t("Close")}</span>
           </button>
         </div>
         <div className="mt-4">
@@ -415,7 +425,7 @@ function NavigatorSheet({ ref, title, ...grid }: GridProps & { ref: RefObject<HT
         </div>
         <div className="mt-6 flex justify-center">
           <Button type="button" variant="secondary" onClick={() => grid.onPick(grid.ids.length)}>
-            Go to review page
+            {t("Go to review page")}
           </Button>
         </div>
       </div>
@@ -425,20 +435,21 @@ function NavigatorSheet({ ref, title, ...grid }: GridProps & { ref: RefObject<HT
 
 /** Every question as a square: filled when answered, dashed when not, a bookmark when marked. */
 function QuestionGrid({ ids, answered, marked, current, onPick }: GridProps) {
+  const t = useT();
   return (
     <>
       <ul className="flex flex-wrap gap-x-6 gap-y-2 text-small text-muted">
         <li className="flex items-center gap-2">
           <span aria-hidden className="h-4 w-4 rounded-[4px] border border-brand bg-brand-soft" />
-          Answered
+          {t("Answered")}
         </li>
         <li className="flex items-center gap-2">
           <span aria-hidden className="h-4 w-4 rounded-[4px] border border-dashed border-border-control" />
-          Not answered
+          {t("Not answered")}
         </li>
         <li className="flex items-center gap-2">
           <Bookmark className="h-4 w-4 fill-current text-brand-text" strokeWidth={1.5} aria-hidden />
-          For review
+          {t("For review")}
         </li>
       </ul>
       <ol className="mt-6 grid grid-cols-5 gap-3 sm:grid-cols-[repeat(auto-fill,3rem)]">
@@ -451,7 +462,13 @@ function QuestionGrid({ ids, answered, marked, current, onPick }: GridProps) {
                 type="button"
                 onClick={() => onPick(i)}
                 aria-current={i === current ? "step" : undefined}
-                aria-label={`Question ${i + 1}, ${done ? "answered" : "not answered"}${forReview ? ", marked for review" : ""}`}
+                aria-label={[
+                  t("Question {n}", { n: i + 1 }),
+                  done ? t("answered") : t("not answered"),
+                  forReview && t("marked for review"),
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
                 className={cn(
                   "press relative grid h-12 w-full place-items-center rounded-lg border font-mono text-body tabular-nums text-foreground",
                   done ? "border-brand bg-brand-soft" : "border-dashed border-border-control bg-surface hover:bg-fill",

@@ -1,4 +1,5 @@
 import { SectionHeading } from "./section-heading";
+import { getT } from "@/lib/i18n/server";
 
 const REASONS = [
   {
@@ -18,8 +19,8 @@ const REASONS = [
     body: "Pick your state and see its governor, senators and capital, looked up every day from official lists.",
   },
   {
-    title: "Help in Spanish",
-    body: "Turn on the official USCIS Spanish text where there is one, and a tutor that explains in Spanish. The test itself stays in English.",
+    title: "In English or Spanish",
+    body: "Press Español at the top to read the site in Spanish. You can also see the official USCIS Spanish text where there is one, and ask the tutor in Spanish. The test itself stays in English.",
   },
   {
     title: "Short sessions on your phone",
@@ -27,7 +28,8 @@ const REASONS = [
   },
 ];
 
-export function BuiltForApplicants() {
+export async function BuiltForApplicants() {
+  const t = await getT();
   return (
     <section
       aria-labelledby="applicants-title"
@@ -36,14 +38,14 @@ export function BuiltForApplicants() {
       <div className="page">
         <SectionHeading
           id="applicants-title"
-          title="You've come a long way. This is one of the last steps."
-          description="StudyOS is for people applying to become US citizens who study around work and family, often in their second or third language."
+          title={t("You've come a long way. This is one of the last steps.")}
+          description={t("PassN400 is for people applying to become US citizens who study around work and family, often in their second or third language.")}
         />
         <dl className="mt-12 grid gap-x-16 gap-y-8 md:grid-cols-2">
           {REASONS.map((reason) => (
             <div key={reason.title} data-reveal="fade" className="border-t border-border pt-6">
-              <dt className="text-title-3 text-foreground">{reason.title}</dt>
-              <dd className="mt-2 max-w-prose text-body text-muted">{reason.body}</dd>
+              <dt className="text-title-3 text-foreground">{t(reason.title)}</dt>
+              <dd className="mt-2 max-w-prose text-body text-muted">{t(reason.body)}</dd>
             </div>
           ))}
         </dl>

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/components/i18n/lang-provider";
 
 type Status =
   | { kind: "idle" }
@@ -36,6 +37,7 @@ export function CheckoutButton({
   /** Where to come back to after signing up if the user is signed out. */
   next?: string;
 }) {
+  const t = useT();
   const router = useRouter();
   const [status, setStatus] = useState<Status>({ kind: "idle" });
 
@@ -113,14 +115,14 @@ export function CheckoutButton({
       <div aria-live="polite" className={messageClassName}>
         {status.kind === "soon" && (
           <p className="text-small text-muted">
-            Payments are launching soon. Until then, practice test 1 is free.
+            {t("Payments are launching soon. Until then, practice test 1 is free.")}
           </p>
         )}
         {status.kind === "owned" && (
-          <p className="text-small text-muted">You already have full access. There is nothing to pay.</p>
+          <p className="text-small text-muted">{t("You already have full access. There is nothing to pay.")}</p>
         )}
         {status.kind === "error" && (
-          <p className="text-small text-danger">{status.message}</p>
+          <p className="text-small text-danger">{t(status.message)}</p>
         )}
       </div>
     </div>

@@ -6,6 +6,7 @@ import { inputBorder, inputClass } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 import type { BankCount } from "@/lib/exam/bank";
 import type { BankFilter } from "@/types/exam";
+import { useT } from "@/components/i18n/lang-provider";
 
 const SHOW: { id: BankFilter; label: string }[] = [
   { id: "all", label: "All" },
@@ -35,6 +36,7 @@ export function BankBuilder({
   categories: readonly { id: string; name: string }[];
   counts: BankCount[];
 }) {
+  const t = useT();
   const [categoryId, setCategoryId] = useState("");
   const [senior, setSenior] = useState(false);
   const [show, setShow] = useState<BankFilter>("all");
@@ -51,11 +53,11 @@ export function BankBuilder({
 
   return (
     <div className="flex flex-col gap-6">
-      <h2 className="text-title-2 text-foreground">Make a practice set</h2>
+      <h2 className="text-title-2 text-foreground">{t("Make a practice set")}</h2>
 
       <div>
         <label htmlFor="bank-category" className="mb-2 block text-small font-medium text-foreground">
-          Topic
+          {t("Topic")}
         </label>
         <select
           id="bank-category"
@@ -63,17 +65,17 @@ export function BankBuilder({
           onChange={(e) => setCategoryId(e.target.value)}
           className={cn(inputClass, inputBorder(false))}
         >
-          <option value="">All topics</option>
+          <option value="">{t("All topics")}</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.name}
+              {t(c.name)}
             </option>
           ))}
         </select>
       </div>
 
       <fieldset>
-        <legend className="mb-2 text-small font-medium text-foreground">Questions</legend>
+        <legend className="mb-2 text-small font-medium text-foreground">{t("Questions")}</legend>
         <div className="grid grid-cols-3 gap-2">
           {SHOW.map(({ id, label }) => (
             <label key={id} className={chipClass(show === id)}>
@@ -84,14 +86,14 @@ export function BankBuilder({
                 onChange={() => setShow(id)}
                 className="sr-only"
               />
-              {label}
+              {t(label)}
             </label>
           ))}
         </div>
       </fieldset>
 
       <fieldset>
-        <legend className="mb-2 text-small font-medium text-foreground">List</legend>
+        <legend className="mb-2 text-small font-medium text-foreground">{t("List")}</legend>
         <div className="grid grid-cols-2 gap-2">
           {LISTS.map((list) => (
             <label key={list.label} className={chipClass(senior === list.senior)}>
@@ -102,19 +104,19 @@ export function BankBuilder({
                 onChange={() => setSenior(list.senior)}
                 className="sr-only"
               />
-              {list.label}
+              {t(list.label)}
             </label>
           ))}
         </div>
         {senior && (
           <p className="mt-2 text-small text-muted">
-            The shorter list for people 65 or older who have been permanent residents for at least 20 years.
+            {t("The shorter list for people 65 or older who have been permanent residents for at least 20 years.")}
           </p>
         )}
       </fieldset>
 
       <fieldset>
-        <legend className="mb-2 text-small font-medium text-foreground">How many</legend>
+        <legend className="mb-2 text-small font-medium text-foreground">{t("How many")}</legend>
         <div className="grid grid-cols-4 gap-2">
           {LENGTHS.map((n) => (
             <label key={n} className={cn(chipClass(length === n), "font-mono tabular-nums")}>
@@ -140,14 +142,16 @@ export function BankBuilder({
           count={length}
           disabled={matching === 0}
         >
-          Start
+          {t("Start")}
         </StartSessionButton>
         <p role="status" className="text-small text-muted">
           {matching === 0
-            ? "No questions match. Try fewer filters."
+            ? t("No questions match. Try fewer filters.")
             : matching < length
-              ? `Only ${matching} ${matching === 1 ? "matches" : "match"}, so the set will be shorter.`
-              : `${matching.toLocaleString("en-US")} questions match.`}
+              ? matching === 1
+                ? t("Only 1 question matches, so the set will be shorter.")
+                : t("Only {matching} questions match, so the set will be shorter.", { matching })
+              : t("{value} questions match.", { value: matching.toLocaleString(t.locale) })}
         </p>
       </div>
     </div>

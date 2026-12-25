@@ -8,7 +8,7 @@ export default function GlobalError({ retry }: { error: Error & { digest?: strin
   return (
     <html lang="en">
       <body className="bg-background text-foreground">
-        <title>StudyOS</title>
+        <title>PassN400</title>
         <main className="page py-12">
           <LoadError title="Something went wrong" retry={retry} />
         </main>

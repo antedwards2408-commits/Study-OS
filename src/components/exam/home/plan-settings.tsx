@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
+import { useT } from "@/components/i18n/lang-provider";
 
 /**
  * "Plan settings" disclosure. `defaultOpen` only sets the first state: saving an
@@ -14,6 +15,7 @@ export function PlanSettings({
   defaultOpen: boolean;
   children: ReactNode;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(defaultOpen);
   const details = useRef<HTMLDetailsElement>(null);
 
@@ -34,7 +36,7 @@ export function PlanSettings({
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
       <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 text-title-3 text-foreground [&::-webkit-details-marker]:hidden">
-        Plan settings
+        {t("Plan settings")}
         <ChevronDown
           className="h-5 w-5 text-muted transition-transform duration-(--dur-fast) group-open:rotate-180 motion-reduce:transition-none"
           strokeWidth={1.5}

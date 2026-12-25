@@ -1,15 +1,15 @@
-import type { Metadata } from "next";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { Teaser } from "@/components/teaser/teaser";
 import { createAdminClient, isAdminConfigured } from "@/lib/supabase/admin";
 import { safeParseQuestion, toDeliverable } from "@/lib/exam/schemas";
 import { TEASER_IDS, type TeaserQuestion } from "@/lib/exam/teaser";
+import { pageMeta } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Free diagnostic | StudyOS",
-  description: "Answer five official questions from the US citizenship civics test and see your score. No account needed.",
-};
+export const generateMetadata = pageMeta(
+  "Free diagnostic",
+  "Answer five official questions from the US citizenship civics test and see your score. No account needed.",
+);
 
 /** The five questions with their answers: they are only a taste, so they may go to the browser. */
 async function loadTeaser(): Promise<TeaserQuestion[]> {

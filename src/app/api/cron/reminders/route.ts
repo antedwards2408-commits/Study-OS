@@ -31,7 +31,7 @@ export async function GET(request: Request) {
   for (;;) {
     const { data: due, error } = await admin
       .from("learner_settings")
-      .select("user_id")
+      .select("user_id, language")
       .eq("email_reminders", true)
       .or(`last_reminder_on.is.null,last_reminder_on.lt.${today}`)
       .order("user_id")
@@ -81,6 +81,7 @@ export async function GET(request: Request) {
       continue;
     }
     const done = new Set(skipped);
+    const languages = new Map(due.map((d) => [d.user_id, d.language]));
     const reminders = await Promise.all(
       ids
         .filter((id) => !done.has(id))
@@ -91,7 +92,9 @@ export async function GET(request: Request) {
           // The address people sign in with; the one in `profiles` is not proven to be theirs.
           const { data } = await admin.auth.admin.getUserById(id);
           const email = data.user?.email;
-          return email ? { userId: id, email, daysLeft, minutes: profile?.minutes_per_day ?? DEFAULT_MINUTES } : null;
+          if (!email) return null;
+          const minutes = profile?.minutes_per_day ?? DEFAULT_MINUTES;
+          return { userId: id, email, language: languages.get(id) ?? "en", daysLeft, minutes };
         }),
     );
     const batch = reminders.filter((r) => r !== null);

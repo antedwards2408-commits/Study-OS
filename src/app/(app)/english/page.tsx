@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Section } from "@/components/ui/list";
@@ -11,16 +10,18 @@ import {
   WRITING_WORDS,
   type WordGroup,
 } from "@/lib/exam/english-test";
+import { getT, pageMeta } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Reading and writing - StudyOS" };
+export const generateMetadata = pageMeta("Reading and writing");
 
-function WordList({ groups }: { groups: readonly WordGroup[] }) {
+async function WordList({ groups }: { groups: readonly WordGroup[] }) {
+  const t = await getT();
   return (
     <dl className="border-b border-border">
       {groups.map((g) => (
         <div key={g.name} className="grid gap-1 border-t border-border py-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
-          <dt className="text-small text-muted">{g.name}</dt>
-          <dd className="text-body text-foreground">{g.words.join(", ")}</dd>
+          <dt className="text-small text-muted">{t(g.name)}</dt>
+          <dd lang="en" className="text-body text-foreground">{g.words.join(", ")}</dd>
         </div>
       ))}
     </dl>
@@ -28,6 +29,7 @@ function WordList({ groups }: { groups: readonly WordGroup[] }) {
 }
 
 export default async function EnglishPage() {
+  const t = await getT();
   await requireFullAccess();
 
   const parts = [
@@ -50,11 +52,12 @@ export default async function EnglishPage() {
   return (
     <div className="flex flex-col gap-12">
       <div>
-        <h1 className="text-title-1 text-foreground">Reading and writing</h1>
+        <h1 className="text-title-1 text-foreground">{t("Reading and writing")}</h1>
         <p className="mt-2 max-w-prose text-body text-muted">
-          The interview also tests your English. You get{" "}
-          <span className="font-mono tabular-nums text-foreground">{TRIES}</span> tries at reading and{" "}
-          <span className="font-mono tabular-nums text-foreground">{TRIES}</span> at writing, and need one right in each.
+          {t.rich("The interview also tests your English. You get {value} tries at reading and {value2} at writing, and need one right in each.", {
+            value: <span className="font-mono tabular-nums text-foreground">{TRIES}</span>,
+            value2: <span className="font-mono tabular-nums text-foreground">{TRIES}</span>,
+          })}
         </p>
       </div>
 
@@ -62,46 +65,44 @@ export default async function EnglishPage() {
         {parts.map((p) => (
           <Card key={p.href} className="flex flex-col items-start gap-4">
             <div className="flex-1">
-              <h2 className="text-title-2 text-foreground">{p.title}</h2>
-              <p className="mt-1 text-body text-muted">{p.body}</p>
+              <h2 className="text-title-2 text-foreground">{t(p.title)}</h2>
+              <p className="mt-1 text-body text-muted">{t(p.body)}</p>
               <p className="mt-2 text-small text-muted">
-                <span className="font-mono tabular-nums">{p.count}</span> sentences
+                {t.rich("{value} sentences", { value: <span className="font-mono tabular-nums">{p.count}</span> })}
               </p>
             </div>
             <LinkButton href={p.href} variant={p.primary ? "primary" : "secondary"}>
-              Practice {p.title.toLowerCase()}
+              {t("Practice {value}", { value: t(p.title).toLowerCase() })}
             </LinkButton>
           </Card>
         ))}
       </div>
-      <Section title="What passes" className="max-w-[720px]">
+      <Section title={t("What passes")} className="max-w-[720px]">
         <ul className="list-disc space-y-2 pl-5 text-body text-foreground">
-          <li>Reading: say every important word without long stops. An accent is fine.</li>
-          <li>Writing: the officer understands your sentence. Small mistakes in spelling, capitals or commas are fine.</li>
-          <li>Writing: don&apos;t shorten words. Numbers can be digits or words.</li>
-          <li>If you fail a part, you get one more try at it 60 to 90 days later.</li>
+          <li>{t("Reading: say every important word without long stops. An accent is fine.")}</li>
+          <li>{t("Writing: the officer understands your sentence. Small mistakes in spelling, capitals or commas are fine.")}</li>
+          <li>{t("Writing: don't shorten words. Numbers can be digits or words.")}</li>
+          <li>{t("If you fail a part, you get one more try at it 60 to 90 days later.")}</li>
         </ul>
       </Section>
 
       <Section
-        title="Official words to read"
-        description="Every sentence on the reading test uses only these words."
+        title={t("Official words to read")}
+        description={t("Every sentence on the reading test uses only these words.")}
         className="max-w-[720px]"
       >
         <WordList groups={READING_WORDS} />
       </Section>
       <Section
-        title="Official words to write"
-        description="Every sentence on the writing test uses only these words."
+        title={t("Official words to write")}
+        description={t("Every sentence on the writing test uses only these words.")}
         className="max-w-[720px]"
       >
         <WordList groups={WRITING_WORDS} />
       </Section>
 
       <p className="max-w-prose text-small text-muted">
-        The word lists and rules are from USCIS. USCIS keeps the exact sentences private. We use questions from the
-        official civics lists to read, and sentences from USCIS study material to write, so some words here are not on
-        the lists.
+        {t("The word lists and rules are from USCIS. USCIS keeps the exact sentences private. We use questions from the official civics lists to read, and sentences from USCIS study material to write, so some words here are not on the lists.")}
       </p>
     </div>
   );

@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { BankBuilder } from "@/components/exam/bank/bank-builder";
 import { StartSessionButton } from "@/components/exam/start-session-button";
 import { Card } from "@/components/ui/card";
@@ -8,10 +7,12 @@ import { requireFullAccess } from "@/lib/billing/gate";
 import { getBankCounts } from "@/lib/exam/bank";
 import { getActiveTest } from "@/lib/exam/queries";
 import { createClient } from "@/lib/supabase/server";
+import { getT, pageMeta } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Question bank - StudyOS" };
+export const generateMetadata = pageMeta("Question bank");
 
 export default async function QuestionBankPage() {
+  const t = await getT();
   const user = await requireFullAccess();
   const supabase = await createClient();
 
@@ -26,12 +27,13 @@ export default async function QuestionBankPage() {
   return (
     <div className="flex flex-col gap-12">
       <div>
-        <h1 className="text-title-1 text-foreground">Question bank</h1>
+        <h1 className="text-title-1 text-foreground">{t("Question bank")}</h1>
         <p className="mt-2 max-w-prose text-body text-muted">
-          <span className="font-mono tabular-nums text-foreground">{total.toLocaleString("en-US")}</span>{" "}
-          official {total === 1 ? "question" : "questions"} from the {test.name}, and you&apos;ve answered{" "}
-          <span className="font-mono tabular-nums text-foreground">{answered.toLocaleString("en-US")}</span>.
-          You see the answer after each one.
+          {t.rich("{total} official questions from the {name}, and you've answered {answered}. You see the answer after each one.", {
+            total: <span className="font-mono tabular-nums text-foreground">{total.toLocaleString(t.locale)}</span>,
+            name: t(test.name),
+            answered: <span className="font-mono tabular-nums text-foreground">{answered.toLocaleString(t.locale)}</span>,
+          })}
         </p>
       </div>
 
@@ -40,7 +42,7 @@ export default async function QuestionBankPage() {
           <BankBuilder categories={categories} counts={counts} />
         </Card>
 
-        <Section title="By topic">
+        <Section title={t("By topic")}>
           <ul className="border-b border-border">
             {categories.map((category) => {
               const rows = counts.filter((c) => c.categoryId === category.id);
@@ -52,20 +54,22 @@ export default async function QuestionBankPage() {
                   className="flex items-center justify-between gap-4 border-t border-border py-4"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-body font-medium text-foreground">{category.name}</p>
+                    <p className="text-body font-medium text-foreground">{t(category.name)}</p>
                     <p className="mt-1 mb-3 text-small text-muted">
-                      {category.domain},{" "}
-                      <span className="font-mono tabular-nums">{done}</span> of{" "}
-                      <span className="font-mono tabular-nums">{size}</span> answered
+                      {t.rich("{domain}, {value} of {value2} answered", {
+                        domain: t(category.domain),
+                        value: <span className="font-mono tabular-nums">{done}</span>,
+                        value2: <span className="font-mono tabular-nums">{size}</span>,
+                      })}
                     </p>
                     <ProgressBar
                       value={size > 0 ? (done / size) * 100 : 0}
-                      label={`${category.name}: questions answered`}
+                      label={t("{name}: questions answered", { name: t(category.name) })}
                     />
                   </div>
                   {size > 0 && (
                     <StartSessionButton mode="practice" categoryId={category.id} variant="secondary" size="sm">
-                      Practice<span className="sr-only"> {category.name}</span>
+                      {t.rich("Practice{value}", { value: <span className="sr-only"> {t(category.name)}</span> })}
                     </StartSessionButton>
                   )}
                 </li>
@@ -76,17 +80,16 @@ export default async function QuestionBankPage() {
       </div>
 
       <p className="max-w-prose text-small text-muted">
-        Questions and answers are published by U.S. Citizenship and Immigration Services (USCIS). You can also read
-        them for free on{" "}
-        <a
+        {t.rich("Questions and answers are published by U.S. Citizenship and Immigration Services (USCIS). You can also read them for free on {link}. PassN400 is not affiliated with USCIS.", {
+          link: <a
           href="https://www.uscis.gov/citizenship/find-study-materials-and-resources/study-for-the-test"
           target="_blank"
           rel="noopener noreferrer"
           className="text-brand-text underline underline-offset-4"
         >
-          uscis.gov
-        </a>
-        . StudyOS is not affiliated with USCIS.
+          {t("uscis.gov")}
+        </a>,
+        })}
       </p>
     </div>
   );
