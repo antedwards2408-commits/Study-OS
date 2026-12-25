@@ -11,7 +11,7 @@ export function AuthShell({
   title: string;
   description: ReactNode;
   children?: ReactNode;
-  footer: ReactNode;
+  footer?: ReactNode;
 }) {
   return (
     <div className="flex min-h-dvh flex-col">
@@ -22,7 +22,7 @@ export function AuthShell({
         <h1 className="text-title-1 text-foreground">{title}</h1>
         <p className="mt-2 text-body wrap-anywhere text-muted">{description}</p>
         {children && <div className="mt-8">{children}</div>}
-        <p className="mt-6 text-body text-muted">{footer}</p>
+        {footer && <p className="mt-6 text-body text-muted">{footer}</p>}
       </main>
     </div>
   );

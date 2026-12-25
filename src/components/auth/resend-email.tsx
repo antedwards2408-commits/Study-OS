@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { authErrorMessage } from "@/components/auth/form-field";
 import { Button } from "@/components/ui/button";
+import { DEFAULT_AFTER_AUTH } from "@/lib/safe-next";
 import { createClient } from "@/lib/supabase/client";
+import { confirmLink } from "@/lib/supabase/confirm-link";
 import { sendPasswordReset } from "@/lib/supabase/password-reset";
 
 /** Supabase refuses a second email to the same address within a minute. */
@@ -14,10 +16,13 @@ export function ResendEmail({
   email,
   kind = "signup",
   justSent = false,
+  next = DEFAULT_AFTER_AUTH,
 }: {
   email: string;
   kind?: "signup" | "recovery";
   justSent?: boolean;
+  /** Where the confirmation link leads in the end. */
+  next?: string;
 }) {
   const [wait, setWait] = useState(justSent ? WAIT_SECONDS : 0);
   const [sending, setSending] = useState(false);
@@ -38,7 +43,11 @@ export function ResendEmail({
       failure =
         kind === "recovery"
           ? await sendPasswordReset(email)
-          : (await createClient().auth.resend({ type: "signup", email })).error;
+          : (await createClient().auth.resend({
+              type: "signup",
+              email,
+              options: { emailRedirectTo: confirmLink(next) },
+            })).error;
     } catch (thrown) {
       failure = thrown;
     }
