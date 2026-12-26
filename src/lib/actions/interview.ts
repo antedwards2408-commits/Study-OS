@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { trustedClient } from "@/lib/supabase/admin";
 import { getPaidWindow } from "@/lib/billing/access";
-import { loadQuestions } from "@/lib/exam/practice-exams";
+import { questionsById } from "@/lib/exam/live-questions";
 import { testByVersion, type CivicsVersion } from "@/lib/exam/civics";
 import { finishSession, reopenPractice } from "@/lib/exam/session-service";
 import { interviewScoresSchema, type InterviewScores } from "@/lib/interview/scores";
@@ -35,10 +35,7 @@ export async function civicsSoFar(sessionId: string): Promise<TurnResult[] | nul
     .eq("user_id", user.id)
     .order("created_at");
   if (!attempts) return null;
-  const questions = await loadQuestions(
-    { supabase, trusted: trustedClient(supabase), user },
-    attempts.map((a) => a.question_id),
-  );
+  const questions = await questionsById(attempts.map((a) => a.question_id));
   return attempts.flatMap((a) => {
     const q = questions.get(a.question_id);
     if (q?.type !== "short_answer") return [];

@@ -2,11 +2,12 @@ import "server-only";
 
 import { z } from "zod";
 import { getPaidWindow } from "@/lib/billing/access";
-import type { DeliverableQuestion, Question, QuestionResponse } from "@/types/exam";
+import type { DeliverableQuestion, QuestionResponse } from "@/types/exam";
 import type { CivicsTest } from "./civics";
 import { EXAM_FORMATS, examSets, isFreeTest, rulesFor, type ExamFormat } from "./exam-sets";
+import { questionsById } from "./live-questions";
 import { getActiveTest } from "./queries";
-import { safeParseQuestion, toDeliverable } from "./schemas";
+import { toDeliverable } from "./schemas";
 import { scoreResponse } from "./scoring";
 import {
   ApiError,
@@ -71,7 +72,7 @@ export async function createPracticeExam(
   if (error) throw new Error(`createPracticeExam: ${error.message}`);
   if (open) return { sessionId: open.id };
 
-  const planned = examSets(await loadPool(ctx.supabase, test), test, format)[number - 1];
+  const planned = examSets(await loadPool(test), test, format)[number - 1];
   if (!planned) throw new ApiError(404, "That practice test doesn't exist");
   return insertSession(ctx, test, "simulation", planned, {
     exam: { format, number, draft: {}, marked: [], elapsedMs: 0, rev: 0 },
@@ -105,19 +106,6 @@ async function loadOpenExam(ctx: AuthedContext, sessionId: string) {
   return { row, state, exam: state.exam, planned: state.planned };
 }
 
-/** Live questions by id. Includes the answers: keep the result on the server until they may be seen. */
-export async function loadQuestions(ctx: AuthedContext, ids: string[]): Promise<Map<string, Question>> {
-  const { data, error } = await ctx.trusted.from("questions").select("*").eq("status", "live").in("id", ids);
-  if (error) throw new Error(`loadQuestions: ${error.message}`);
-  const questions = new Map<string, Question>();
-  for (const row of data ?? []) {
-    const parsed = safeParseQuestion(row);
-    if (parsed.ok) questions.set(row.id, parsed.question);
-    else console.error(`[exam] skipping invalid question ${row.id}: ${parsed.error}`);
-  }
-  return questions;
-}
-
 /** An unfinished exam with the learner's answers so far, without the official ones. */
 export async function getOpenPracticeExam(
   ctx: AuthedContext,
@@ -125,7 +113,7 @@ export async function getOpenPracticeExam(
   sessionId: string,
 ): Promise<OpenPracticeExam> {
   const { exam, planned } = await loadOpenExam(ctx, sessionId);
-  const questions = await loadQuestions(ctx, planned);
+  const questions = await questionsById(planned);
   return {
     sessionId,
     format: exam.format,
@@ -219,7 +207,7 @@ export async function submitPracticeExam(
   });
   if (!draft) return;
 
-  const questions = await loadQuestions(ctx, planned);
+  const questions = await questionsById(planned);
   const attempts = planned.flatMap((id) => {
     const question = questions.get(id);
     if (!question) return [];
@@ -290,7 +278,7 @@ export async function getPracticeExams(
   test: CivicsTest,
 ): Promise<{ exams: Record<ExamFormat, PracticeExamStatus[]>; topics: TopicScore[]; taken: number }> {
   const [pool, { data, error }] = await Promise.all([
-    loadPool(supabase, test),
+    loadPool(test),
     supabase
       .from("exam_sessions")
       .select("id, finished_at, result")

@@ -1,8 +1,9 @@
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { Teaser } from "@/components/teaser/teaser";
-import { createAdminClient, isAdminConfigured } from "@/lib/supabase/admin";
-import { safeParseQuestion, toDeliverable } from "@/lib/exam/schemas";
+import { isAdminConfigured } from "@/lib/supabase/admin";
+import { liveQuestions } from "@/lib/exam/live-questions";
+import { toDeliverable } from "@/lib/exam/schemas";
 import { TEASER_IDS, type TeaserQuestion } from "@/lib/exam/teaser";
 import { pageMeta } from "@/lib/i18n/server";
 
@@ -14,19 +15,17 @@ export const generateMetadata = pageMeta(
 /** The five questions with their answers: they are only a taste, so they may go to the browser. */
 async function loadTeaser(): Promise<TeaserQuestion[]> {
   if (!isAdminConfigured()) return [];
-  const { data, error } = await createAdminClient().from("questions").select("*").eq("status", "live").in("id", TEASER_IDS);
-  if (error) {
-    console.error(`[try] ${error.message}`);
-    return [];
-  }
+  const questions = await liveQuestions().catch((err) => {
+    console.error("[try]", err instanceof Error ? err.message : err);
+    return null;
+  });
   return TEASER_IDS.flatMap((id) => {
-    const row = data.find((r) => r.id === id);
-    const parsed = row ? safeParseQuestion(row) : null;
-    if (!parsed?.ok || parsed.question.type !== "short_answer") return [];
-    const { accepted, note } = parsed.question.answer;
-    const question = toDeliverable(parsed.question);
+    const found = questions?.get(id);
+    if (found?.type !== "short_answer") return [];
+    const { accepted, note } = found.answer;
+    const question = toDeliverable(found);
     if (question.type !== "short_answer") return [];
-    return [{ id, question, accepted, note, explanation: parsed.question.rationale }];
+    return [{ id, question, accepted, note, explanation: found.rationale }];
   });
 }
 

@@ -1,24 +1,23 @@
 import Link from "next/link";
 import { Listen } from "@/components/listen/listen";
-import { requireFullAccess } from "@/lib/billing/gate";
+import { readWithFullAccess } from "@/lib/billing/gate";
+import { loadLatestResults } from "@/lib/exam/bank";
 import { getListenItems } from "@/lib/exam/listen";
 import { getActiveTest } from "@/lib/exam/queries";
 import { getT, pageMeta } from "@/lib/i18n/server";
 import { getLearnerSettings } from "@/lib/learner/settings";
-import { trustedClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
 
 export const generateMetadata = pageMeta("Listen");
 
 export default async function ListenPage() {
   const t = await getT();
-  const user = await requireFullAccess();
-  const supabase = await createClient();
-  const test = await getActiveTest(supabase, user.id);
-  const [{ items, left }, { state }] = await Promise.all([
-    getListenItems({ supabase, trusted: trustedClient(supabase), user }, test),
-    getLearnerSettings(),
-  ]);
+  const {
+    user,
+    data: [test, results, { state }],
+  } = await readWithFullAccess((user, supabase) =>
+    Promise.all([getActiveTest(supabase, user.id), loadLatestResults(supabase, user.id), getLearnerSettings()]),
+  );
+  const { items, left } = await getListenItems(test, results);
 
   return (
     <div className="flex flex-col gap-8">

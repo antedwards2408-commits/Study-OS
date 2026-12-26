@@ -1,15 +1,14 @@
 import { Meaning } from "@/components/exam/help-language";
 import { StatePicker } from "@/components/settings/learner-choices";
-import { requireFullAccess } from "@/lib/billing/gate";
+import { readWithFullAccess } from "@/lib/billing/gate";
 import { questionId } from "@/lib/exam/civics";
 import { LOCAL } from "@/lib/exam/local-answers";
+import { questionsById } from "@/lib/exam/live-questions";
 import { getActiveTest } from "@/lib/exam/queries";
 import { getOfficials } from "@/lib/gov/officials";
 import { homeState } from "@/lib/gov/states";
 import { getLearnerSettings } from "@/lib/learner/settings";
-import { trustedClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
-import { safeParseQuestion } from "@/lib/exam/schemas";
+import type { Question } from "@/types/exam";
 import { getT, pageMeta } from "@/lib/i18n/server";
 
 export const generateMetadata = pageMeta("Your state");
@@ -37,33 +36,35 @@ const Unknown = async ({ href, children }: { href: string; children: React.React
 );
 };
 
+const noteOf = (q: Question | undefined) => (q?.type === "short_answer" ? q.answer.note : undefined);
+
 export default async function StatePage({
   searchParams,
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const t = await getT();
-  const [{ of }, user] = await Promise.all([searchParams, requireFullAccess()]);
-  const supabase = await createClient();
-  const [settings, test] = await Promise.all([getLearnerSettings(), getActiveTest(supabase, user.id)]);
+  const [
+    { of },
+    {
+      data: [settings, test],
+    },
+  ] = await Promise.all([
+    searchParams,
+    readWithFullAccess((user, supabase) => Promise.all([getLearnerSettings(), getActiveTest(supabase, user.id)])),
+  ]);
   const state = homeState(typeof of === "string" ? of : null) ?? settings.state;
 
   const at = test.version === "2025" ? 0 : 1;
   const ids = Object.fromEntries(
     Object.entries(LOCAL).map(([kind, n]) => [kind, questionId(test.version, n[at])]),
   ) as Record<keyof typeof LOCAL, string>;
-  const [officials, { data: rows }] = await Promise.all([
+  const [officials, questions] = await Promise.all([
     state ? getOfficials(state.code) : null,
-    trustedClient(supabase).from("questions").select("*").in("id", Object.values(ids)),
+    questionsById(Object.values(ids)),
   ]);
-  const questions = new Map(
-    (rows ?? []).flatMap((row) => {
-      const q = safeParseQuestion(row);
-      return q.ok && q.question.type === "short_answer" ? [[q.question.id, q.question] as const] : [];
-    }),
-  );
   const note = (kind: keyof typeof LOCAL) => {
-    const full = questions.get(ids[kind])?.answer.note;
+    const full = noteOf(questions.get(ids[kind]));
     const text = full?.replace(/^Answers will vary\.\s*/, "");
     return full && text ? (
       <div className="text-body text-muted">

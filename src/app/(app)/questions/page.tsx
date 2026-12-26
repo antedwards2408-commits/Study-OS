@@ -3,21 +3,22 @@ import { StartSessionButton } from "@/components/exam/start-session-button";
 import { Card } from "@/components/ui/card";
 import { Section } from "@/components/ui/list";
 import { ProgressBar } from "@/components/ui/progress-bar";
-import { requireFullAccess } from "@/lib/billing/gate";
-import { getBankCounts } from "@/lib/exam/bank";
+import { readWithFullAccess } from "@/lib/billing/gate";
+import { getBankCounts, loadLatestResults } from "@/lib/exam/bank";
+import { questionsOf } from "@/lib/exam/live-questions";
 import { getActiveTest } from "@/lib/exam/queries";
-import { createClient } from "@/lib/supabase/server";
 import { getT, pageMeta } from "@/lib/i18n/server";
 
 export const generateMetadata = pageMeta("Question bank");
 
 export default async function QuestionBankPage() {
   const t = await getT();
-  const user = await requireFullAccess();
-  const supabase = await createClient();
-
-  const test = await getActiveTest(supabase, user.id);
-  const counts = await getBankCounts(supabase, test, user.id);
+  const {
+    data: [test, results],
+  } = await readWithFullAccess((user, supabase) =>
+    Promise.all([getActiveTest(supabase, user.id), loadLatestResults(supabase, user.id)]),
+  );
+  const counts = getBankCounts(await questionsOf(test), test, results);
   const categories = test.topics;
 
   const sum = (rows: typeof counts) => rows.reduce((total, row) => total + row.count, 0);

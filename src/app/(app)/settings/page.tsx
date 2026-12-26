@@ -18,21 +18,14 @@ export default async function SettingsPage() {
   const supabase = await createClient();
   const user = await getSessionUser();
 
-  const [settings, paid, groups] = await Promise.all([getLearnerSettings(), hasFullAccess(), user ? getOwnGroups(user.id) : []]);
-  let email = user?.email ?? "";
-  let fullName = "";
-
-  if (user) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("email, full_name")
-      .eq("id", user.id)
-      .single();
-    if (profile) {
-      email = profile.email;
-      fullName = profile.full_name ?? "";
-    }
-  }
+  const [settings, paid, groups, profile] = await Promise.all([
+    getLearnerSettings(),
+    hasFullAccess(),
+    user ? getOwnGroups(user.id) : [],
+    user && supabase.from("profiles").select("email, full_name").eq("id", user.id).single(),
+  ]);
+  const email = profile?.data?.email ?? user?.email ?? "";
+  const fullName = profile?.data?.full_name ?? "";
 
   return (
     <div className="flex max-w-[720px] flex-col gap-12">

@@ -1,12 +1,13 @@
 import { notFound, redirect } from "next/navigation";
 import { trustedClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { requireFullAccess } from "@/lib/billing/gate";
+import { readWithFullAccess } from "@/lib/billing/gate";
 import { getActiveTest, getWithheldQuestionIds } from "@/lib/exam/queries";
-import { parseCaseScenario, safeParseQuestion } from "@/lib/exam/schemas";
-import { questionRange, topicById, type CivicsTest } from "@/lib/exam/civics";
+import { questionsById } from "@/lib/exam/live-questions";
+import { parseCaseScenario } from "@/lib/exam/schemas";
+import { questionRange, topicById } from "@/lib/exam/civics";
 import { withLocalAnswer } from "@/lib/exam/local-answers";
-import type { CaseScenario, Question, QuestionResponse, QuestionRow } from "@/types/exam";
+import type { CaseScenario, Question, QuestionResponse } from "@/types/exam";
 import { ReviewSession, type ReviewItem } from "@/components/exam/review/review-session";
 import { pageMeta } from "@/lib/i18n/server";
 
@@ -26,8 +27,11 @@ type Entry = {
 };
 
 /** Due cards from the spaced-repetition queue, with the latest wrong response to each. */
-async function dueEntries(supabase: Client, userId: string, test: CivicsTest): Promise<Entry[]> {
-  const withheld = await getWithheldQuestionIds(supabase, userId);
+async function dueEntries(supabase: Client, userId: string): Promise<Entry[]> {
+  const [test, withheld] = await Promise.all([
+    getActiveTest(supabase, userId),
+    getWithheldQuestionIds(supabase, userId),
+  ]);
   const [firstId, lastId] = questionRange(test);
   const { data: due, error } = await supabase
     .from("review_queue")
@@ -117,33 +121,19 @@ export default async function ExamReviewPage({
   const sessionId = typeof query.session === "string" ? query.session : null;
   const flaggedQuery = typeof query.flagged === "string" ? query.flagged : "";
 
-  const supabase = await createClient();
-  const user = await requireFullAccess();
+  const { supabase, data: entries } = await readWithFullAccess((user, supabase) =>
+    sessionId
+      ? sessionEntries(supabase, user.id, sessionId, new Set(flaggedQuery.split(",").filter(Boolean)))
+      : dueEntries(supabase, user.id),
+  );
 
-  const entries = sessionId
-    ? await sessionEntries(supabase, user.id, sessionId, new Set(flaggedQuery.split(",").filter(Boolean)))
-    : await dueEntries(supabase, user.id, await getActiveTest(supabase, user.id));
-
-  const questionById = new Map<string, ReturnType<typeof safeParseQuestion>>();
+  // Every id comes from the learner's own answers, so showing the key is safe.
+  const questionById = await questionsById(entries.map((e) => e.questionId));
   const scenarioById = new Map<string, CaseScenario>();
-  if (entries.length > 0) {
-    // Every id comes from the learner's own answers, so showing the key is safe.
-    const trusted = trustedClient(supabase);
-    const { data: rows, error } = await trusted
-      .from("questions")
-      .select("*")
-      .eq("status", "live")
-      .in("id", entries.map((e) => e.questionId));
-    if (error) throw new Error(`Couldn't load your questions: ${error.message}`);
-    const questions = (rows ?? []) as QuestionRow[];
-    for (const row of questions) questionById.set(row.id, safeParseQuestion(row));
-
-    const caseIds = [...new Set(questions.flatMap((q) => (q.case_study_id ? [q.case_study_id] : [])))];
-    const cases =
-      caseIds.length > 0
-        ? await trusted.from("case_studies").select("id, scenario").in("id", caseIds)
-        : { data: [] };
-    for (const c of cases.data ?? []) {
+  const caseIds = [...new Set([...questionById.values()].flatMap((q) => (q.case_study_id ? [q.case_study_id] : [])))];
+  if (caseIds.length > 0) {
+    const { data: cases } = await trustedClient(supabase).from("case_studies").select("id, scenario").in("id", caseIds);
+    for (const c of cases ?? []) {
       const scenario = parseCaseScenario(c.scenario);
       if (scenario) scenarioById.set(c.id, scenario);
     }
@@ -152,7 +142,7 @@ export default async function ExamReviewPage({
   const local = new Map<string, Question>();
   await Promise.all(
     [...questionById].map(async ([id, q]) => {
-      if (q.ok) local.set(id, await withLocalAnswer(q.question));
+      local.set(id, await withLocalAnswer(q));
     }),
   );
 

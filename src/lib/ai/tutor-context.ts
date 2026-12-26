@@ -5,14 +5,13 @@ import { getLang } from "@/lib/i18n/server";
 import { findHelp, loadHelp } from "@/lib/exam/help";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
-import { trustedClient } from "@/lib/supabase/admin";
 import { getOfficials } from "@/lib/gov/officials";
 import { getLearnerSettings } from "@/lib/learner/settings";
-import { questionRange, topicById, type CivicsTest } from "@/lib/exam/civics";
+import { topicById, type CivicsTest } from "@/lib/exam/civics";
 import { localAnswers, localKind } from "@/lib/exam/local-answers";
 import { getCategoryMastery, getExamProfile, getWithheldQuestionIds } from "@/lib/exam/queries";
 import { daysUntil } from "@/lib/exam/planner";
-import { safeParseQuestion } from "@/lib/exam/schemas";
+import { questionsOf } from "@/lib/exam/live-questions";
 import type { Question } from "@/types/exam";
 
 // What the tutor gets to read before it answers: official questions that match what was asked,
@@ -99,18 +98,7 @@ export async function tutorContext(
   const parts: string[] = [];
   const [settings, lang] = await Promise.all([getLearnerSettings().catch(() => null), getLang()]);
   try {
-    const [first, last] = questionRange(test);
-    const { data, error } = await trustedClient(supabase)
-      .from("questions")
-      .select("*")
-      .eq("status", "live")
-      .gte("id", first)
-      .lte("id", last);
-    if (error) throw new Error(error.message);
-    const all = (data ?? []).flatMap((row) => {
-      const parsed = safeParseQuestion(row);
-      return parsed.ok ? [parsed.question] : [];
-    });
+    const all = await questionsOf(test);
 
     parts.push(`The learner takes the ${test.name}: up to ${test.asked} questions, ${test.need} right to pass.`);
 

@@ -29,15 +29,15 @@ async function requirePaid(ctx: AuthedContext) {
   }
 }
 
-async function questionText(ctx: AuthedContext, id: string): Promise<string | undefined> {
+async function questionText(id: string): Promise<string | undefined> {
   const questionId = z.guid().safeParse(questionOfLine(id));
-  return questionId.success ? (await getLiveQuestion(ctx.trusted, questionId.data))?.stem : undefined;
+  return questionId.success ? (await getLiveQuestion(questionId.data))?.stem : undefined;
 }
 
 /** Only today's official answer for this learner: any other address isn't recorded. */
-async function answerText(ctx: AuthedContext, id: string): Promise<string | undefined> {
+async function answerText(id: string): Promise<string | undefined> {
   const questionId = z.guid().safeParse(questionOfAnswer(id));
-  const found = questionId.success ? await getLiveQuestion(ctx.trusted, questionId.data) : null;
+  const found = questionId.success ? await getLiveQuestion(questionId.data) : null;
   const question = found && (await withLocalAnswer(found));
   if (question?.type !== "short_answer" || question.answer.accepted.length === 0) return undefined;
   const text = spokenAnswer({ accepted: question.answer.accepted, need: question.options.need });
@@ -47,7 +47,7 @@ async function answerText(ctx: AuthedContext, id: string): Promise<string | unde
 /** A line of the script, an official civics question or its answer. */
 export async function knownLine(ctx: AuthedContext, id: string): Promise<NextResponse> {
   if (!isFreeLine(id)) await requirePaid(ctx);
-  const text = textOfLine(id) ?? (await questionText(ctx, id)) ?? (await answerText(ctx, id));
+  const text = textOfLine(id) ?? (await questionText(id)) ?? (await answerText(id));
   if (!text) throw new ApiError(404, "Unknown line");
   return recording(text, { keep: true, mayPay: () => isPaid(ctx) });
 }

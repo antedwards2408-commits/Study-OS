@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { createClient } from "@/lib/supabase/server";
 import { CIVICS_2025, testByExamId } from "@/lib/exam/civics";
 import { getCategoryMastery, getExamProfile } from "@/lib/exam/queries";
@@ -12,7 +13,8 @@ import { getT } from "@/lib/i18n/server";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
-async function load(supabase: Client, userId: string) {
+/** Kept for the page, which starts it before it shows anything. */
+export const loadCategories = cache(async (supabase: Client, userId: string) => {
   const [profile, mastery] = await Promise.all([
     getExamProfile(supabase, userId),
     getCategoryMastery(supabase, userId),
@@ -36,13 +38,13 @@ async function load(supabase: Client, userId: string) {
       };
     }),
   };
-}
+});
 
 /** The weakest topic with one way to work on it, then all of them. */
 export async function ExamCategories({ supabase, userId }: { supabase: Client; userId: string }) {
   const t = await getT();
   // Show a message rather than the error page if the exam tables can't be read.
-  const data = await load(supabase, userId).catch((err) => {
+  const data = await loadCategories(supabase, userId).catch((err) => {
     console.error("[progress] exam categories failed", err);
     return null;
   });
