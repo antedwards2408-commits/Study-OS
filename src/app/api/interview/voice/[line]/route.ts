@@ -6,6 +6,7 @@ export const maxDuration = 30;
 /**
  * GET /api/interview/voice/{line}: a line of the script or a civics question, as a recording. It is
  * the same for everybody and has nothing personal in it, so Vercel keeps it: Groq is paid once.
+ * After that anybody signed in could fetch it by its address: it only holds public USCIS texts.
  */
 export async function GET(request: Request, { params }: { params: Promise<{ line: string }> }) {
   const { line } = await params;

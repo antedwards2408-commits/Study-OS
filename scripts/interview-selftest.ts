@@ -8,10 +8,14 @@ import { READING, READING_WORDS, WRITING, WRITING_WORDS, checkReading, checkWrit
 import spanish from "../src/lib/exam/spanish.json";
 import { HOME_STATES } from "../src/lib/gov/states";
 import { parseGovernors, parseRepresentatives, parseSenators } from "../src/lib/gov/parse";
-import { SPEAKING_QUESTIONS, asksForHelp, asksToRepeat, fullSpeakingPlan, givesUp, isPlainYesNo, refuses, speakingPlan, withoutQuestion } from "../src/lib/interview/script";
+import { GREETING, PHRASES, SPEAKING_QUESTIONS, asksForHelp, asksToRepeat, civicsIntro, fullSpeakingPlan, givesUp, isPlainYesNo, ownSpeakingPlan, refuses, speakingPlan, withoutQuestion } from "../src/lib/interview/script";
 import { canGoOn, forStorage, progress, scoresOf, startState, step, type InterviewEvent, type InterviewPlan, type TurnResult } from "../src/lib/interview/state";
 import { joinWav, speechPieces } from "../src/lib/ai/wav";
-import { knownLines, line, textOfLine } from "../src/lib/interview/lines";
+import { FREE_CIVICS, answerLine, isFreeLine, knownLines, line, questionLine, questionOfAnswer, spokenAnswer, textOfLine } from "../src/lib/interview/lines";
+import { freePlan, freeTurn } from "../src/lib/interview/free";
+import { knownReply, quickSpeaking } from "../src/lib/interview/judge";
+import { ABOUT_FIELDS, EVER_FIELDS, readForm } from "../src/lib/interview/my-form";
+import { makeTrack } from "../src/components/listen/track";
 import { CIVICS_RULES, changes, goodNews, passedAll, passedParts, type InterviewPart } from "../src/lib/interview/scores";
 
 let failures = 0;
@@ -84,7 +88,7 @@ const plans = Array.from({ length: 1500 }, () => speakingPlan());
 check("three questions: about you, the form, a word", plans.every((p) => p.length === 3 && !p[0].meaning && !p[1].meaning && p[1].source.includes("N-400") && !!p[2].meaning));
 const fullPlans = Array.from({ length: 1500 }, () => fullSpeakingPlan());
 check("full: greeting, oath, name, then 12 more", fullPlans.every((p) => p.length === 15 && p[0].id === "greeting" && p[1].id === "oath" && !!p[1].intro && p[2].id === "name" && new Set(p).size === 15));
-for (const [name, list, size] of [["short", plans, SPEAKING_QUESTIONS.length - 2], ["full", fullPlans, SPEAKING_QUESTIONS.length]] as const)
+for (const [name, list, size] of [["short", plans, SPEAKING_QUESTIONS.length - 3], ["full", fullPlans, SPEAKING_QUESTIONS.length - 1]] as const)
   check(`every question comes up: ${name}`, new Set(list.flat().map((q) => q.id)).size === size, `${new Set(list.flat().map((q) => q.id)).size}/${size}`);
 check("refuses the oath", ["No", "no, I don't", "I do not", "I can’t"].every(refuses) && !["I do", "Yes", "I swear", "I affirm", "I don't understand", "I don’t know what affirm means", "I can't hear you", "No problem, I do", "..."].some(refuses));
 check("refuses in more words", ["No, sorry.", "I do not want to swear", "I won’t take the oath", "No, officer"].every(refuses));
@@ -184,6 +188,93 @@ const wav = (data: number[], { size = data.length, rate = 24000, extra = false }
 const joined = joinWav([wav([1, 2, 3, 4], { size: 0xffffffff }), wav([5, 6], { extra: true })]);
 check("recordings are joined and get their real size", joined?.length === 50 && joined.readUInt32LE(40) === 6 && joined.readUInt32LE(4) === 42 && joined.subarray(44).join() === "1,2,3,4,5,6");
 check("anything else is refused", joinWav([Buffer.from("not a recording at all")]) === null && joinWav([wav([1, 2]), wav([1, 2], { rate: 8000 })]) === null && joinWav([]) === null && joinWav([wav([])]) === null);
+
+console.log("\n== The free interview ==");
+type Civic = { id: string; stem: string; options: { need: number }; answer: { accepted: string[]; note?: string } };
+const civic = (version: "2025" | "2008") =>
+  FREE_CIVICS[version].map((n) => {
+    const r = rows.find((q) => q.id === questionId(version, n)) as unknown as Civic;
+    return { id: r.id, stem: r.stem, accepted: r.answer.accepted, need: r.options.need, note: null };
+  });
+const FIRST_LINES = [line(GREETING), line(PHRASES.reading), line(PHRASES.writing), line(PHRASES.closing), line(civicsIntro(5, false))];
+for (const version of ["2025", "2008"] as const) {
+  const questions = civic(version);
+  const said: Record<string, string> = { oath: "I do", "other-names": "No", working: "I work in a hospital", voted: "No, never", "word-spouse": "husband or wife" };
+  const play = (answer: (stage: string, item: string) => string) => {
+    let s = startState(freePlan("x", version));
+    const lines = [...FIRST_LINES];
+    for (let i = 0; i < 60 && s.phase !== "done"; i++) {
+      const stage = s.phase;
+      const item = stage === "speaking" ? s.plan.speaking[s.index] : stage === "civics" ? questions[s.index].id : s.plan[stage][s.index];
+      if (stage === "writing") {
+        lines.push(line(item));
+        s = step(s, { type: "answered", reply: [line(PHRASES.good)], turn: { part: "writing", question: item, passed: true } });
+        continue;
+      }
+      const q = SPEAKING_QUESTIONS.find((x) => x.id === item);
+      if (q) lines.push(line(q.text), ...(q.intro ? [line(q.intro)] : []));
+      if (stage === "civics") lines.push(questionLine(item, questions[s.index].stem));
+      const reply = freeTurn({ stage, item, repeated: s.repeated }, answer(stage, item), questions, "Missing:");
+      if (reply.type === "silent") throw new Error("silent");
+      lines.push(...reply.reply);
+      s = step(s, reply);
+    }
+    return { s, lines };
+  };
+  const good = play((stage, item) => (stage === "speaking" ? said[item] : stage === "reading" ? item : questions.find((q) => q.id === item)!.accepted.slice(0, 1).join()));
+  const scores = scoresOf(good.s);
+  check(`${version}: good answers pass`, good.s.phase === "done" && passedAll(scores) && scores.free === true && !scores.full, JSON.stringify(scores));
+  check(`${version}: one answer nobody checked`, scores.speaking.unchecked === 1);
+  check(`${version}: everything that is said has a recording`, good.lines.every((l) => l.id && isFreeLine(l.id)), `${new Set(good.lines.map((l) => l.id)).size} lines`);
+  for (const [name, text] of [["nothing", ""], ["repeat", "Can you repeat that?"], ["help", "I don't understand the question"], ["nonsense", "banana"]] as const) {
+    const { s, lines } = play(() => text);
+    check(`${version}: "${name}" ends and is not passed`, s.phase === "done" && !passedAll(scoresOf(s)) && lines.every((l) => l.id && isFreeLine(l.id)));
+  }
+  check(`${version}: no question whose answer changes`, questions.every((q) => q.accepted.length > 0 && !/president of the united states now|governor|senator|speaker|chief justice/i.test(q.stem)));
+}
+check("other lines need full access", !isFreeLine(line("What is your date of birth?").id!) && !isFreeLine(`q-${questionId("2025", 1)}`));
+
+const freeSays = (item: string, heard: string, repeated = 0) => {
+  const reply = freeTurn({ stage: "speaking", item, repeated }, heard, [], "Missing:");
+  return reply.type === "answered" ? (reply.turn.unchecked ? "unchecked" : reply.turn.passed) : reply.type;
+};
+check("the oath needs a yes", ["I do", "Yes", "Yes, I swear", "I promise to tell the truth"].every((x) => freeSays("oath", x) === true) && freeSays("oath", "banana") === "again" && freeSays("oath", "banana", 2) === false && freeSays("oath", "no no no") !== true && freeSays("oath", "I don't know") === false);
+check("a word needs its meaning", ["husband or wife", "husband", "my wife"].every((x) => freeSays("word-spouse", x) === true) && freeSays("word-spouse", "a house") === false);
+check("giving up is not an answer", ["working", "other-names", "word-spouse"].every((x) => freeSays(x, "I don't know") === false) && freeSays("working", "At a bank") === "unchecked");
+
+console.log("\n== The learner's own form ==");
+const asked = (id: string) => SPEAKING_QUESTIONS.find((q) => q.id === id)!;
+const mine = new Set(["working", "last-trip", "times-married", "voted", "arrested"]);
+const ownShort = Array.from({ length: 300 }, () => ownSpeakingPlan(false, (id) => mine.has(id)));
+check("short: asks what is filled in", ownShort.every((p) => p.length === 6 && ["working", "last-trip", "times-married", "voted", "arrested"].every((id) => p.some((q) => q.id === id)) && !!p[5].meaning));
+const ownFull = Array.from({ length: 300 }, () => ownSpeakingPlan(true, (id) => mine.has(id)));
+check("full: the oath, and what is filled in", ownFull.every((p) => p.length === 19 && new Set(p).size === 19 && p[1].id === "oath" && [...mine].every((id) => p.some((q) => q.id === id))));
+check("nothing filled in: no question about marriages", Array.from({ length: 300 }, () => ownSpeakingPlan(true, () => false)).every((p) => p.length === 19 && !p.some((q) => q.id === "times-married")));
+const compare = (id: string, heard: string, form: string, repeated = 0) => quickSpeaking(asked(id), heard, repeated, form);
+check("the same yes or no", compare("voted", "No, never", "No")?.verdict === "good" && compare("arrested", "Yes", "Yes")?.verdict === "good" && compare("arrested", "Yes, I have", "Yes")?.verdict === "good");
+check("another yes or no: asked again, then not clear", compare("arrested", "No", "Yes")?.verdict === "again" && compare("arrested", "No, never", "Yes", 1)?.verdict === "again" && compare("arrested", "No, never", "Yes", 2)?.verdict === "bad" && compare("voted", "Yes", "No")?.mismatch === true);
+check("a name counts as yes", compare("other-names", "Yes", "Ana Lopez")?.verdict === "good" && compare("other-names", "No", "Ana Lopez")?.verdict === "again" && compare("other-names", "No", "None")?.verdict === "good");
+check("nothing on the form is a no", ["N/A", "n/a", "NA", "Not applicable", "nothing", "-", "I have none", "No other names"].every((form) => compare("other-names", "No", form)?.verdict === "good" && compare("other-names", "Yes", form)?.verdict === "again"));
+check("a name that starts with No is a name", compare("other-names", "No", "No Van Tran")?.mismatch === true && compare("other-names", "Yes", "Noel Diaz")?.verdict === "good");
+check("anything longer goes to the AI", compare("other-names", "Yes, Ana Lopez", "Ana Lopez") === null && compare("working", "At a bank", "Nurse, City Hospital") === null);
+check("what is said then has a recording", knownReply(compare("arrested", "No", "Yes")!.reply, line(asked("arrested").text))?.every((l) => l.id) === true);
+check("every field belongs to a question", [...ABOUT_FIELDS, ...EVER_FIELDS].every((f) => asked(f.id)) && ABOUT_FIELDS.length === 11);
+check("only known answers are read", JSON.stringify(readForm('{"working":" Nurse ","x":"y","voted":3,"living":""}')) === '{"working":"Nurse"}' && Object.keys(readForm("oops")).length === 0 && Object.keys(readForm("[1]")).length === 0);
+const kept = forStorage({ ...startState(freePlan("x", "2025")), turns: [{ part: "speaking", question: "q", passed: false, heard: "a", form: "secret", mismatch: true }] });
+check("the browser tab doesn't keep it", !JSON.stringify(kept).includes("secret"));
+
+console.log("\n== Listening ==");
+const spoken = (rows as unknown as Civic[]).filter((r) => r.answer.accepted.length > 0).map((r) => spokenAnswer({ accepted: r.answer.accepted, need: r.options.need }));
+const badly = spoken.filter((t) => /[()]|\s{2}|\s[.,]/.test(t) || !/[.?!]$/.test(t));
+check("answers can be read out", spoken.length === 220 && badly.length === 0, `${spoken.length} answers ${badly.join(" | ")}`);
+check("numbers are said once", spokenAnswer({ accepted: ["Six (6) years"], need: 1 }) === "Six years." && spokenAnswer({ accepted: ["(U.S.) Constitution"], need: 1 }) === "U.S. Constitution.");
+const al = answerLine(questionId("2025", 1), "Republic.");
+check("its address leads back to the question", questionOfAnswer(al.id!) === questionId("2025", 1) && questionOfAnswer("q-x") === null && al.id !== answerLine(questionId("2025", 1), "Other.").id);
+const bytes = (b: Buffer): ArrayBuffer => new Uint8Array(b).buffer;
+const clip = (n: number) => bytes(joinWav([wav(Array.from({ length: n }, (_, i) => i % 200))])!);
+const track = makeTrack(clip(48000), clip(24000), 5);
+check("question, silence, answer in one file", track?.questionEnds === 1 && track.answerStarts === 6 && track.file.size === 44 + 48000 + 5 * 48000 + 24000 + 1.5 * 48000);
+check("other files are refused", makeTrack(new ArrayBuffer(10), clip(10), 3) === null && makeTrack(clip(10), bytes(Buffer.alloc(100)), 3) === null);
 
 console.log("\n== Spanish ==");
 const es = spanish as Record<string, { q: string; a: string[] }>;

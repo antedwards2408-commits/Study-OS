@@ -13,13 +13,14 @@ import {
 } from "react";
 import { Loader2, X } from "lucide-react";
 import { WritingTask } from "@/components/english/tasks";
+import { useCanDictate } from "@/components/exam/speech";
 import { exitClass } from "@/components/exam/session-chrome";
 import { Button, LinkButton } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { civicsSoFar } from "@/lib/actions/interview";
 import { testByVersion, type CivicsVersion } from "@/lib/exam/civics";
-import { line, questionLine, type Line } from "@/lib/interview/lines";
-import { GREETING, PHRASES, civicsIntro, speakingQuestion } from "@/lib/interview/script";
+import { FREE_CIVICS, line, questionLine, type Line } from "@/lib/interview/lines";
+import { GREETING, PHRASES, civicsIntro, ownSpeakingPlan, speakingQuestion } from "@/lib/interview/script";
 import { PART_NAMES, type InterviewScores } from "@/lib/interview/scores";
 import {
   forStorage,
@@ -31,17 +32,20 @@ import {
   type InterviewPlan,
   type InterviewState,
 } from "@/lib/interview/state";
-import type { TurnReply } from "@/lib/interview/turn";
+import { freeTurn, type FreeCivicsQuestion } from "@/lib/interview/free";
+import type { TurnReply } from "@/lib/interview/judge";
+import type { MyForm } from "@/lib/interview/my-form";
 import type { DeliverableQuestion } from "@/types/exam";
 import { AnswerPanel } from "./answer-panel";
 import { MuteButton, OfficerLine } from "./officer";
-import { useRecorder } from "./recorder";
+import { useMyForm } from "./my-form-store";
+import { useCanRecord, useDictation, useRecorder } from "./recorder";
 import { Scorecard } from "./scorecard";
 import { dismissOfficer, officerVoice, prepare, stopOfficer, unlockOfficer } from "./voice";
 import { useT } from "@/components/i18n/lang-provider";
 
 /** Changes when the saved shape does, so an interview from before an update is not opened. */
-const VERSION = 3;
+const VERSION = 4;
 const noSubscription = () => () => {};
 
 function readSaved(raw: string | null): InterviewState | null {
@@ -55,7 +59,7 @@ function readSaved(raw: string | null): InterviewState | null {
 
 type InterviewLength = "short" | "full";
 const LENGTHS: Record<InterviewLength, { name: string; detail: string }> = {
-  short: { name: "Short", detail: "10 questions, about 5 minutes" },
+  short: { name: "Short", detail: "About 5 minutes" },
   full: { name: "Full length", detail: "Like the real one, about 20 minutes" },
 };
 
@@ -64,40 +68,41 @@ export function InterviewRunner({
   plans,
   previous,
   storageKey,
+  userId,
 }: {
   plans: Record<InterviewLength, InterviewPlan>;
   /** Scores of the last interview, to compare with. */
   previous: InterviewScores | null;
   storageKey: string;
+  userId: string;
 }) {
   const t = useT();
   const [active, setActive] = useState<InterviewState | null>(null);
+  const form = useMyForm(userId);
+  const filled = Object.keys(form).length;
+  /** Null until the learner picks: about their own form, if they have filled it in. */
+  const [ownPicked, setOwn] = useState<boolean | null>(null);
+  const own = filled > 0 && (ownPicked ?? true);
   // Saving the scores loads the page again, and then the last interview is this one.
   const [compareWith] = useState(previous);
   const [length, setLength] = useState<InterviewLength>("short");
   const [test, setTest] = useState<CivicsVersion>(plans.short.test);
-  const raw = useSyncExternalStore(
-    noSubscription,
-    () => {
-      try {
-        return sessionStorage.getItem(storageKey);
-      } catch {
-        return null;
-      }
-    },
-    () => null,
-  );
-  const [startOver, setStartOver] = useState(false);
-  const found = useMemo(() => readSaved(raw), [raw]);
-  const saved = startOver ? null : found;
+  const [saved, forget] = useSaved(storageKey);
 
-  if (active) return <Interview initial={active} previous={compareWith} storageKey={storageKey} />;
+  if (active) return <Interview initial={active} previous={compareWith} storageKey={storageKey} form={form} />;
 
   function begin(state: InterviewState) {
     unlockOfficer();
     setActive(state);
   }
-  const fresh = () => begin(startState({ ...plans[length], test }));
+  function fresh() {
+    const plan = { ...plans[length], test };
+    begin(
+      startState(
+        own ? { ...plan, own, speaking: ownSpeakingPlan(plan.full, (id) => id in form).map((q) => q.id) } : plan,
+      ),
+    );
+  }
 
   return (
     <main className="page flex flex-1 flex-col items-center justify-center gap-8 py-16 text-center">
@@ -116,19 +121,37 @@ export function InterviewRunner({
               <Choice key={l} group="length" value={l} checked={length === l} onPick={() => setLength(l)} {...LENGTHS[l]} />
             ))}
           </Choices>
-          <Choices legend={t("Civics questions from")}>
-            {(["2025", "2008"] as const).map((version) => (
+          {filled > 0 ? (
+            <Choices legend={t("Questions about you")}>
               <Choice
-                key={version}
-                group="test"
-                value={version}
-                checked={test === version}
-                onPick={() => setTest(version)}
-                name={testByVersion(version).name}
-                detail={t("{count} questions", { count: testByVersion(version).bank })}
+                group="own"
+                value="own"
+                checked={own}
+                onPick={() => setOwn(true)}
+                name="From my form"
+                detail={t("The officer compares your answers with it")}
               />
-            ))}
-          </Choices>
+              <Choice
+                group="own"
+                value="any"
+                checked={!own}
+                onPick={() => setOwn(false)}
+                name="Any questions"
+                detail="You can use made-up details"
+              />
+            </Choices>
+          ) : (
+            <p className="max-w-prose text-body text-muted">
+              {t.rich("Want the officer to check your answers against your own Form N-400? {link}", {
+                link: (
+                  <Link href="/interview/form" className="text-brand-text underline underline-offset-4">
+                    {t("Fill it in first")}
+                  </Link>
+                ),
+              })}
+            </p>
+          )}
+          <TestChoice value={test} onPick={setTest} />
         </>
       )}
       <div className="flex flex-wrap justify-center gap-3">
@@ -136,7 +159,7 @@ export function InterviewRunner({
           {saved ? t("Go on") : t("Start the interview")}
         </Button>
         {saved ? (
-          <Button type="button" size="lg" variant="secondary" onClick={() => setStartOver(true)}>
+          <Button type="button" size="lg" variant="secondary" onClick={forget}>
             {t("Start a new one")}
           </Button>
         ) : (
@@ -146,6 +169,141 @@ export function InterviewRunner({
         )}
       </div>
     </main>
+  );
+}
+
+/** An interview this browser tab still has open. The second value forgets it. */
+function useSaved(storageKey: string): [InterviewState | null, () => void] {
+  const raw = useSyncExternalStore(
+    noSubscription,
+    () => {
+      try {
+        return sessionStorage.getItem(storageKey);
+      } catch {
+        return null;
+      }
+    },
+    () => null,
+  );
+  const [startOver, setStartOver] = useState(false);
+  const found = useMemo(() => readSaved(raw), [raw]);
+  return [startOver ? null : found, () => setStartOver(true)];
+}
+
+/** The free interview: fixed questions and a recorded officer. Answers are checked in the browser. */
+export function FreeInterviewRunner({
+  used,
+  plans,
+  civics,
+  storageKey,
+}: {
+  /** This account has had its interview. */
+  used: boolean;
+  plans: Record<CivicsVersion, InterviewPlan>;
+  civics: Record<CivicsVersion, FreeCivicsQuestion[]>;
+  storageKey: string;
+}) {
+  const t = useT();
+  const [active, setActive] = useState<InterviewState | null>(null);
+  const [test, setTest] = useState<CivicsVersion | null>(null);
+  const [found, forget] = useSaved(storageKey);
+  const canDictate = useCanDictate();
+  /** Only tests with all their questions in the bank. */
+  const ready = VERSIONS.filter((v) => civics[v].length === FREE_CIVICS[v].length);
+  const saved = found && ready.includes(found.plan.test) ? found : null;
+
+  if (active)
+    return <Interview initial={active} previous={null} storageKey={storageKey} civics={civics[active.plan.test]} />;
+
+  if (used || ready.length === 0)
+    return (
+      <main className="page flex flex-1 flex-col items-center justify-center gap-8 py-16 text-center">
+        <div>
+          <h1 className="text-title-1 text-foreground">{t("Mock interview")}</h1>
+          <p className="mx-auto mt-2 max-w-prose text-body text-muted">
+            {used
+              ? t("You have had your free interview. With full access you can practice as often as you like: new questions each time, an AI officer who checks every answer, and questions about your own form.")
+              : t("The official questions aren't loaded yet. Check back soon.")}
+          </p>
+        </div>
+        <div className="flex flex-wrap justify-center gap-3">
+          <LinkButton href="/pricing" size="lg">
+            {t("Get full access")}
+          </LinkButton>
+          <LinkButton href="/interview" size="lg" variant="secondary">
+            {used ? t("Your result") : t("Not now")}
+          </LinkButton>
+        </div>
+      </main>
+    );
+
+  function begin(state: InterviewState) {
+    unlockOfficer();
+    setActive(state);
+  }
+
+  return (
+    <main className="page flex flex-1 flex-col items-center justify-center gap-8 py-16 text-center">
+      <div>
+        <h1 className="text-title-1 text-foreground">
+          {saved ? t("Your interview is still open") : t("Ready for your free interview?")}
+        </h1>
+        <p className="mx-auto mt-2 max-w-prose text-body text-muted">
+          {canDictate
+            ? t("Turn your sound on and find a quiet place. Your browser will ask to use the microphone. The officer is a recording, not USCIS.")
+            : t("Turn your sound on and find a quiet place. This browser can't listen, so you type your answers. The officer is a recording, not USCIS.")}
+        </p>
+      </div>
+      {!saved && <TestChoice versions={ready} value={test} onPick={setTest} />}
+      <div className="flex flex-wrap justify-center gap-3">
+        <Button
+          type="button"
+          size="lg"
+          disabled={!saved && !test}
+          onClick={() => (saved ? begin(saved) : test && begin(startState(plans[test])))}
+        >
+          {saved ? t("Go on") : t("Start the interview")}
+        </Button>
+        {saved ? (
+          <Button type="button" size="lg" variant="secondary" onClick={forget}>
+            {t("Start a new one")}
+          </Button>
+        ) : (
+          <LinkButton href="/interview" size="lg" variant="secondary">
+            {t("Not now")}
+          </LinkButton>
+        )}
+      </div>
+    </main>
+  );
+}
+
+const VERSIONS: readonly CivicsVersion[] = ["2025", "2008"];
+
+function TestChoice({
+  versions = VERSIONS,
+  value,
+  onPick,
+}: {
+  versions?: readonly CivicsVersion[];
+  value: CivicsVersion | null;
+  onPick: (version: CivicsVersion) => void;
+}) {
+  const t = useT();
+  return (
+    <Choices legend={t("Civics questions from")}>
+      {versions.map((version) => (
+        <Choice
+          key={version}
+          group="test"
+          value={version}
+          checked={value === version}
+          onPick={() => onPick(version)}
+          name={testByVersion(version).name}
+          detail={testByVersion(version).filed}
+        />
+      ))}
+    </Choices>
   );
 }
 
@@ -229,10 +387,16 @@ function Interview({
   initial,
   previous,
   storageKey,
+  form,
+  civics,
 }: {
   initial: InterviewState;
   previous: InterviewScores | null;
   storageKey: string;
+  /** The learner's own form. Each answer takes along only what it says about that question. */
+  form?: MyForm;
+  /** The free interview: its civics questions, with their answers. */
+  civics?: readonly FreeCivicsQuestion[];
 }) {
   const t = useT();
   const [state, dispatch] = useReducer(step, initial);
@@ -270,6 +434,7 @@ function Interview({
     );
 
   const question = phase === "speaking" ? speakingQuestion(plan.speaking[index]) : undefined;
+  const freeQuestion = phase === "civics" ? civics?.[index] : undefined;
   const turnKey = `${phase}-${index}-${repeated}`;
   const again = repeated > 0 && said.length > 0;
   const lead = again ? said : [...said, ...introduction(state)];
@@ -314,8 +479,14 @@ function Interview({
               lead={lead}
               question={again ? undefined : line(question.text)}
               heard={heard}
-              request={{ stage: "speaking", item: plan.speaking[index], repeated }}
+              request={{
+                stage: "speaking",
+                item: plan.speaking[index],
+                repeated,
+                form: plan.own ? form?.[plan.speaking[index]] : undefined,
+              }}
               typing={typing}
+              civics={civics}
               onEvent={dispatch}
             />
           )}
@@ -327,6 +498,7 @@ function Interview({
               heard={heard}
               request={{ stage: "reading", item: plan.reading[index], repeated }}
               typing={typing}
+              civics={civics}
               onEvent={dispatch}
             />
           )}
@@ -339,7 +511,19 @@ function Interview({
               onEvent={dispatch}
             />
           )}
-          {phase === "civics" && (
+          {freeQuestion && (
+            <VoiceStep
+              key={turnKey}
+              lead={lead}
+              question={again ? undefined : questionLine(freeQuestion.id, freeQuestion.stem)}
+              heard={heard}
+              request={{ stage: "civics", item: freeQuestion.id, repeated }}
+              typing={typing}
+              civics={civics}
+              onEvent={dispatch}
+            />
+          )}
+          {phase === "civics" && !civics && (
             <CivicsStep
               key={index}
               state={state}
@@ -355,7 +539,7 @@ function Interview({
 }
 
 type Typing = [typed: boolean, setTyped: (typed: boolean) => void];
-type Request = { stage: "speaking" | "reading" | "civics"; item: string; repeated: number; sessionId?: string };
+type Request = { stage: "speaking" | "reading" | "civics"; item: string; repeated: number; sessionId?: string; form?: string };
 
 async function sendTurn(request: Request, answer: { audio: Blob } | { text: string } | "skip"): Promise<TurnReply> {
   const body = new FormData();
@@ -383,6 +567,7 @@ function VoiceStep({
   heard,
   request,
   typing: [typed, setTyped],
+  civics,
   onEvent,
   onConflict,
 }: {
@@ -393,6 +578,8 @@ function VoiceStep({
   heard: string;
   request: Request;
   typing: Typing;
+  /** Set in the free interview, where nothing goes to the server. */
+  civics?: readonly FreeCivicsQuestion[];
   onEvent: (event: InterviewEvent) => void;
   /** The server already has an answer to this question. */
   onConflict?: () => void;
@@ -400,7 +587,17 @@ function VoiceStep({
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const recorder = useRecorder({ onAudio: (audio) => void send({ audio }), onError: setError });
+  const audio = useRecorder({ onAudio: (audio) => void send({ audio }), onError: setError });
+  const dictation = useDictation({ onText: answerFree, onError: setError });
+  const canRecord = useCanRecord();
+  const canDictate = useCanDictate();
+
+  function answerFree(text: string) {
+    stopOfficer();
+    setError(null);
+    const reply = freeTurn(request, text, civics ?? [], t("Missing or different:"));
+    if (reply.type !== "silent") onEvent(reply);
+  }
 
   async function send(answer: Parameters<typeof sendTurn>[1]) {
     stopOfficer();
@@ -408,6 +605,8 @@ function VoiceStep({
     setError(null);
     try {
       const reply = await sendTurn(request, answer);
+      if (reply.type === "answered" && reply.turn.mismatch)
+        return onEvent({ ...reply, turn: { ...reply.turn, form: request.form } });
       if (reply.type !== "silent") return onEvent(reply);
       setError("We didn’t hear anything. Tap to record and speak a little louder.");
     } catch (err) {
@@ -430,7 +629,7 @@ function VoiceStep({
         lead={lead}
         main={question}
         heard={heard}
-        quiet={busy || recorder.status !== "idle"}
+        quiet={busy || audio.status !== "idle" || dictation.status !== "idle"}
         takeFocus={!typed}
       />
       {sentence && (
@@ -441,14 +640,15 @@ function VoiceStep({
       <AnswerPanel
         busy={busy}
         error={error}
-        recorder={recorder}
+        recorder={civics ? dictation : audio}
+        canRecord={civics ? canDictate : canRecord}
         typed={typed}
         onTyped={(next) => {
           setError(null);
           setTyped(next);
         }}
-        onText={(text) => void send({ text })}
-        onSkip={sentence ? undefined : () => void send("skip")}
+        onText={(text) => (civics ? answerFree(text) : void send({ text }))}
+        onSkip={sentence ? undefined : () => (civics ? answerFree("") : void send("skip"))}
         typing={
           sentence && (
             <div className="flex flex-col gap-3 border-t border-border pt-8">

@@ -127,7 +127,14 @@ export default async function PracticeExamsPage() {
         {!paid && (
           <>
             <p className="mt-2 max-w-prose text-body text-foreground">
-              {t("Practice test 1 is free. The other tests and everything else in PassN400 come with full access: ${usd} once, no subscription.", { usd: FULL_ACCESS.usd })}{" "}
+              {t.rich("Practice test 1 and {interview} are free. The other tests and everything else in PassN400 come with full access: ${usd} once, no subscription.", {
+                usd: FULL_ACCESS.usd,
+                interview: (
+                  <Link href="/interview" className="text-brand-text underline underline-offset-4">
+                    {t("one mock interview")}
+                  </Link>
+                ),
+              })}{" "}
               <Link href="/pricing" className="text-brand-text underline underline-offset-4">
                 {t("See what you get")}
               </Link>

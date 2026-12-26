@@ -39,14 +39,17 @@ function writtenSentence({ passed, tries }: Sentence, t: T): string {
     : t("Sentence not written correctly yet");
 }
 
-function summary(part: InterviewPart, s: InterviewScores, t: T): string {
+export function summary(part: InterviewPart, s: InterviewScores, t: T): string {
   switch (part) {
     case "speaking": {
       const { clear, asked, unchecked = 0, oath } = s.speaking;
       return [
         oath === false && t("Without the oath no officer can go on."),
         t("{clear} of {asked} answers understood, {need} needed", { clear, asked, need: speakingNeeded(asked) }),
-        unchecked > 0 && t("{unchecked} could not be checked today", { unchecked }),
+        unchecked > 0 &&
+          (s.free
+            ? t("{unchecked} not checked, because the free interview has no AI", { unchecked })
+            : t("{unchecked} could not be checked today", { unchecked })),
       ]
         .filter(Boolean)
         .join("\n");
@@ -93,7 +96,7 @@ export function Scorecard({
   const news = since && goodNews(since, t);
   const { plan, sessionId, turns, said } = state;
   const closing = [...said, line(PHRASES.closing)];
-  const [saved, setSaved] = useState<"saving" | "saved" | "error">("saving");
+  const [saved, setSaved] = useState<"saving" | "saved" | "used" | "error">("saving");
   const [finished, setFinished] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [reopening, setReopening] = useState<"no" | "yes" | "error">("no");
@@ -104,10 +107,10 @@ export function Scorecard({
   useEffect(() => {
     let current = true;
     saveInterview({ id: plan.id, sessionId, test: plan.test, scores: JSON.parse(json) })
-      .catch(() => ({ ok: false, finished: false }))
+      .catch(() => ({ ok: false, finished: false, used: false }))
       .then((result) => {
         if (!current) return;
-        setSaved(result.ok ? "saved" : "error");
+        setSaved(result.ok ? "saved" : result.used ? "used" : "error");
         if (result.finished) setFinished(true);
       });
     return () => {
@@ -139,7 +142,10 @@ export function Scorecard({
               : t("Passed: {length} of 4 parts. On the real interview you need all of them, and you get one more try at the parts you failed.", { length: PARTS.filter((p) => parts[p]).length })}
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <LinkButton href="/interview">{t("Done")}</LinkButton>
+            {plan.free && <LinkButton href="/pricing">{t("Get full access")}</LinkButton>}
+            <LinkButton href="/interview" variant={plan.free ? "secondary" : "primary"}>
+              {t("Done")}
+            </LinkButton>
             {sessionId && finished && (
               <LinkButton href={`/exam/sessions/${sessionId}/results`} variant="secondary">
                 {t("Civics by topic")}
@@ -151,7 +157,9 @@ export function Scorecard({
               ? t("Scores saved. What you said about yourself was not.")
               : saved === "error"
                 ? t("We couldn't save your scores.")
-                : ""}
+                : saved === "used"
+                  ? t("Not saved: this account has already had its free interview.")
+                  : ""}
           </p>
           {saved === "error" && (
             <Button
@@ -227,6 +235,7 @@ export function Scorecard({
                   <TurnRow
                     key={turn.questionId ?? i}
                     turn={turn}
+                    free={plan.free}
                     onAccept={async () => {
                       if (turn.part === "civics" && sessionId && turn.questionId)
                         await postAccept(sessionId, turn.questionId);
@@ -239,7 +248,9 @@ export function Scorecard({
         ))}
 
         <p className="max-w-prose text-small text-muted">
-          {plan.full
+          {plan.free
+            ? t("The real interview is longer: the oath, more questions about your form, up to 20 civics questions, and three tries each for reading and writing. With full access you can practice all of that. ")
+            : plan.full
             ? t("On the real interview the officer has your file and can ask more about your own case. ")
             : t("The real interview is longer: the oath, more questions about your form, up to 20 civics questions, and three tries each for reading and writing. Choose full length to practice that. ")}
           {t("If the true answer to a form question is yes, for example about an arrest or taxes, talk to an immigration lawyer or accredited representative first. This is practice, not legal advice.")}
@@ -249,16 +260,28 @@ export function Scorecard({
   );
 }
 
-function TurnRow({ turn, onAccept }: { turn: TurnResult; onAccept: () => Promise<void> }) {
+function TurnRow({
+  turn,
+  free = false,
+  onAccept,
+}: {
+  turn: TurnResult;
+  free?: boolean;
+  onAccept: () => Promise<void>;
+}) {
   const t = useT();
-  const { part, question, passed, heard, feedback, official, unchecked } = turn;
+  const { part, question, passed, heard, feedback, official, unchecked, mismatch, form } = turn;
   return (
     <li className="flex flex-col gap-3 py-6">
       <div className="flex items-start justify-between gap-4">
         <h3 lang="en" className="min-w-0 text-title-3 text-foreground">{question}</h3>
         <Mark
           passed={passed}
-          words={part === "speaking" && !official ? [t("Clear"), t("Not clear")] : [t("Right"), t("Not yet")]}
+          words={
+            part === "speaking" && !official
+              ? [t("Clear"), mismatch ? t("Not what your form says") : t("Not clear")]
+              : [t("Right"), t("Not yet")]
+          }
         />
       </div>
       {heard && (
@@ -267,9 +290,25 @@ function TurnRow({ turn, onAccept }: { turn: TurnResult; onAccept: () => Promise
           <span lang="en" className="wrap-anywhere text-foreground">{heard}</span>
         </p>
       )}
+      {mismatch && !passed && (
+        <p className="text-body text-muted">
+          {form && (
+            <>
+              {t("Your form: ")}
+              <span lang="en" className="wrap-anywhere text-foreground">{form}</span>
+              <br />
+            </>
+          )}
+          {t("Know what you wrote on your form. If something on it is wrong or has changed, tell the officer: your answers at the interview become part of the record.")}
+        </p>
+      )}
       {(unchecked || feedback) && (
         <p className="text-body text-muted">
-          {unchecked ? t("The AI was not available, so nobody checked this answer.") : t(feedback ?? "")}
+          {unchecked
+            ? free
+              ? t("Nobody checked this answer. With full access the AI officer does.")
+              : t("The AI was not available, so nobody checked this answer.")
+            : t(feedback ?? "")}
         </p>
       )}
       {official && !passed && <OfficialAnswers {...official} />}

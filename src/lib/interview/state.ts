@@ -9,6 +9,10 @@ export type InterviewPlan = {
   id: string;
   /** As long as the real interview: the oath, up to three sentences each, the official civics rules. */
   full: boolean;
+  /** The one free interview: fixed questions, no AI. */
+  free?: boolean;
+  /** About the learner's own form, which their browser has. */
+  own?: boolean;
   /** Ids of the questions about the learner and their form. */
   speaking: string[];
   /** One of these has to be right. */
@@ -29,6 +33,10 @@ export type TurnResult = {
   feedback?: string;
   /** Counted as clear although the AI was not available to check. */
   unchecked?: boolean;
+  /** Not what the learner's own form says. */
+  mismatch?: boolean;
+  /** What their form says. Added in the browser, for the scorecard, and never kept. */
+  form?: string;
   /** Civics and words: the official answers. */
   official?: { accepted: string[]; note?: string; need: number };
   questionId?: string;
@@ -157,6 +165,7 @@ export function scoresOf(s: InterviewState): InterviewScores {
   const oath = s.plan.speaking.indexOf(OATH);
   return {
     ...(s.plan.full && { full: true }),
+    ...(s.plan.free && { free: true }),
     speaking: {
       clear: right("speaking"),
       asked: s.plan.speaking.length,
@@ -175,5 +184,5 @@ export const forStorage = (s: InterviewState): InterviewState => ({
   ...s,
   said: [],
   heard: "",
-  turns: s.turns.map((t) => (t.part === "speaking" ? { ...t, heard: undefined, feedback: undefined } : t)),
+  turns: s.turns.map((t) => (t.part === "speaking" ? { ...t, heard: undefined, feedback: undefined, form: undefined } : t)),
 });

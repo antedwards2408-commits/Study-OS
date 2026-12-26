@@ -15,6 +15,8 @@ import {
   PencilLine,
   CreditCard,
   Ellipsis,
+  Headphones,
+  CalendarCheck,
   Languages,
   Lock,
   PartyPopper,
@@ -43,6 +45,8 @@ const EXAMS: NavItem = {
 const INTERVIEW: NavItem = { href: "/interview", label: "Mock interview", icon: Mic };
 const ENGLISH: NavItem = { href: "/english", label: "Reading and writing", icon: PencilLine };
 const WORDS: NavItem = { href: "/words", label: "N-400 words", icon: Languages };
+const LISTEN: NavItem = { href: "/listen", label: "Listen", icon: Headphones };
+const GUIDE: NavItem = { href: "/guide", label: "Interview day", icon: CalendarCheck };
 const STATE: NavItem = { href: "/state", label: "Your state", icon: Landmark };
 const PROGRESS: NavItem = { href: "/progress", label: "Progress", icon: LineChart };
 const TUTOR: NavItem = { href: "/tutor", label: "Tutor", icon: MessageCircle };
@@ -50,15 +54,15 @@ const PASSED: NavItem = { href: "/passed", label: "I passed!", icon: PartyPopper
 const BILLING: NavItem = { href: "/billing", label: "Billing", icon: CreditCard };
 const SETTINGS: NavItem = { href: "/settings", label: "Settings", icon: Settings };
 
-const MAIN = [EXAM, EXAMS, INTERVIEW, QUESTIONS, ENGLISH, WORDS, STATE, TUTOR, PROGRESS];
+const MAIN = [EXAM, EXAMS, INTERVIEW, QUESTIONS, LISTEN, ENGLISH, WORDS, STATE, GUIDE, TUTOR, PROGRESS];
 /** At the bottom of the sidebar on desktop. */
 const ACCOUNT = [PASSED, BILLING, SETTINGS];
 /** Phones have room for four tabs; the rest is in the "More" sheet. */
 const TABS = [EXAM, EXAMS, QUESTIONS, TUTOR];
-const MORE = [INTERVIEW, ENGLISH, WORDS, STATE, PROGRESS, ...ACCOUNT];
+const MORE = [INTERVIEW, LISTEN, ENGLISH, WORDS, STATE, GUIDE, PROGRESS, ...ACCOUNT];
 
-/** Open to everyone. The rest needs full access and leads to the $10 page without it. */
-const FREE = [EXAMS, ...ACCOUNT];
+/** Open to everyone: practice test 1 and one mock interview. The rest needs full access and leads to the $10 page without it. */
+const FREE = [EXAMS, INTERVIEW, ...ACCOUNT];
 
 function isActive(pathname: string, item: NavItem, paid: boolean) {
   // Without full access the only results there are come from the practice tests page.

@@ -103,7 +103,7 @@ export default async function SettingsPage() {
               <p className="text-body font-medium text-foreground">{t("Delete account")}</p>
               <p className="mt-1 text-small text-muted">{t("Your account and everything in it, for good.")}</p>
             </div>
-            <DeleteAccount paid={paid} group={groups.some((g) => !g.closed)} />
+            <DeleteAccount userId={user?.id ?? ""} paid={paid} group={groups.some((g) => !g.closed)} />
           </li>
         </RowList>
       </Section>

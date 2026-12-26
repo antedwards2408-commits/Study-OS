@@ -12,6 +12,7 @@ import { useT } from "@/components/i18n/lang-provider";
 type Recognition = {
   lang: string;
   interimResults: boolean;
+  continuous: boolean;
   onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
   onerror: ((event: { error: string }) => void) | null;
   onend: (() => void) | null;
@@ -44,16 +45,18 @@ export function unlockVoice() {
 }
 
 /** Says something out loud, after stopping what was being said. Does nothing without a voice. */
-export function speak(text: string, { rate = 0.9, onEnd }: { rate?: number; onEnd?: () => void } = {}) {
+export function speak(text: string, { rate = 0.9, onEnd }: { rate?: number; onEnd?: (failed: boolean) => void } = {}) {
   if (!canSpeak()) return;
   window.speechSynthesis.cancel();
   const speech = new SpeechSynthesisUtterance(text);
   speech.lang = "en-US";
   speech.rate = rate;
-  speech.onend = speech.onerror = () => {
+  const end = (failed: boolean) => () => {
     if (speaking === speech) speaking = null;
-    onEnd?.();
+    onEnd?.(failed);
   };
+  speech.onend = end(false);
+  speech.onerror = end(true);
   speaking = speech;
   window.speechSynthesis.speak(speech);
 }
@@ -108,6 +111,50 @@ export function HearButton({
   );
 }
 
+/** Some phones send everything said so far again as the next result. */
+const joined = (parts: string[]) =>
+  parts
+    .filter((part, i) => !parts[i + 1]?.toLowerCase().startsWith(part.toLowerCase()))
+    .join(" ")
+    .trim();
+
+/**
+ * One spoken answer as text, by the browser's own speech service. Null where there is none. It ends
+ * at the first silence; with `untilStopped` people may stop to think, and the text comes at the end.
+ */
+export function listenOnce(
+  on: { text: (text: string) => void; error: (message: string) => void; end: () => void },
+  { untilStopped = false } = {},
+) {
+  const Recognizer = recognitionClass();
+  if (!Recognizer) return null;
+  const next = new Recognizer();
+  next.lang = "en-US";
+  next.interimResults = false;
+  next.continuous = untilStopped;
+  let heard = "";
+  next.onresult = (event) => {
+    heard = joined(Array.from(event.results, (r) => r[0].transcript.trim()));
+    if (heard && !untilStopped) on.text(heard);
+  };
+  next.onerror = (event) => {
+    if (event.error !== "aborted" && !(untilStopped && heard)) on.error(MIC_ERRORS[event.error] ?? "That didn't work. Type your answer instead.");
+  };
+  next.onend = () => {
+    if (untilStopped && heard) on.text(heard);
+    on.end();
+  };
+  next.start();
+  return {
+    /** What was said so far still arrives. */
+    stop: () => next.stop(),
+    cancel: () => {
+      next.onresult = next.onerror = next.onend = null;
+      next.abort();
+    },
+  };
+}
+
 const MIC_ERRORS: Record<string, string> = {
   "not-allowed": "Your browser is blocking the microphone. Allow it for this site, or type your answer.",
   "service-not-allowed": "Your browser is blocking the microphone. Allow it for this site, or type your answer.",
@@ -131,47 +178,30 @@ export function DictateButton({
   const t = useT();
   const supported = useCanDictate();
   const [listening, setListening] = useState(false);
-  const session = useRef<Recognition | null>(null);
+  const session = useRef<ReturnType<typeof listenOnce>>(null);
 
   const stop = useCallback(() => {
-    const current = session.current;
+    session.current?.cancel();
     session.current = null;
-    if (current) {
-      current.onresult = current.onerror = current.onend = null;
-      current.abort();
-    }
   }, []);
   useEffect(() => stop, [stop]);
 
   if (!supported) return null;
 
   function toggle() {
-    if (session.current) {
-      session.current.stop(); // what was said so far still arrives in onresult
-      return;
-    }
-    const Recognizer = recognitionClass();
-    if (!Recognizer) return;
+    if (session.current) return session.current.stop();
     onError(null);
     window.speechSynthesis?.cancel();
-    const next = new Recognizer();
-    next.lang = "en-US";
-    next.interimResults = false;
-    next.onresult = (event) => {
-      const text = Array.from(event.results, (r) => r[0].transcript).join(" ").trim();
-      if (text) onText(text);
-    };
-    next.onerror = (event) => {
-      if (event.error !== "aborted") onError(MIC_ERRORS[event.error] ?? "That didn't work. Type your answer instead.");
-    };
-    next.onend = () => {
-      session.current = null;
-      setListening(false);
-    };
-    session.current = next;
     try {
-      next.start();
-      setListening(true);
+      session.current = listenOnce({
+        text: onText,
+        error: onError,
+        end: () => {
+          session.current = null;
+          setListening(false);
+        },
+      });
+      setListening(session.current !== null);
     } catch {
       session.current = null;
     }

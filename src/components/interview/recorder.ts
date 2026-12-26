@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { listenOnce } from "@/components/exam/speech";
 
 // Records one answer: tap to record, tap to send.
 
@@ -35,7 +36,87 @@ const ERRORS: Record<string, string> = {
 type Recording = { recorder: MediaRecorder; stream: MediaStream };
 const release = (stream: MediaStream) => stream.getTracks().forEach((t) => t.stop());
 
-export type Recorder = ReturnType<typeof useRecorder>;
+export type Recorder = {
+  status: "idle" | "starting" | "recording";
+  seconds: number;
+  start: () => void;
+  stop: () => void;
+  cancel: () => void;
+};
+
+/** Seconds since `status` became "recording". Calls `onLimit` when an answer gets too long. */
+function useSeconds(status: Recorder["status"], onLimit: () => void): [number, (seconds: number) => void] {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    if (status !== "recording") return;
+    const started = Date.now();
+    const timer = setInterval(() => {
+      const passed = Math.floor((Date.now() - started) / 1000);
+      setSeconds(passed);
+      if (passed >= MAX_SECONDS) onLimit();
+    }, 250);
+    return () => clearInterval(timer);
+  }, [status, onLimit]);
+  return [seconds, setSeconds];
+}
+
+/** The free interview: the browser writes the answer down, and nothing is sent to us. */
+export function useDictation({
+  onText,
+  onError,
+}: {
+  onText: (text: string) => void;
+  onError: (message: string) => void;
+}): Recorder {
+  const [status, setStatus] = useState<Recorder["status"]>("idle");
+  const session = useRef<ReturnType<typeof listenOnce>>(null);
+  const stop = useCallback(() => session.current?.stop(), []);
+  const [seconds, setSeconds] = useSeconds(status, stop);
+  const discard = useCallback(() => {
+    session.current?.cancel();
+    session.current = null;
+  }, []);
+  useEffect(() => discard, [discard]);
+
+  function start() {
+    if (session.current) return;
+    setSeconds(0);
+    let answered = false;
+    try {
+      session.current = listenOnce({
+        text: (text) => {
+          answered = true;
+          onText(text);
+        },
+        error: (message) => {
+          answered = true;
+          onError(message);
+        },
+        end: () => {
+          session.current = null;
+          setStatus("idle");
+          if (!answered) onError("We didn’t hear anything. Tap to record and speak a little louder.");
+        },
+      }, { untilStopped: true });
+      setStatus(session.current ? "recording" : "idle");
+    } catch {
+      session.current = null;
+      setStatus("idle");
+      onError("The microphone didn’t start. Try again, or type your answer.");
+    }
+  }
+
+  return {
+    status,
+    seconds,
+    start,
+    stop,
+    cancel: () => {
+      discard();
+      setStatus("idle");
+    },
+  };
+}
 
 export function useRecorder({
   onAudio,
@@ -43,9 +124,8 @@ export function useRecorder({
 }: {
   onAudio: (audio: Blob) => void;
   onError: (message: string) => void;
-}) {
-  const [status, setStatus] = useState<"idle" | "starting" | "recording">("idle");
-  const [seconds, setSeconds] = useState(0);
+}): Recorder {
+  const [status, setStatus] = useState<Recorder["status"]>("idle");
   const current = useRef<Recording | null>(null);
   /** Changes when a recording is no longer wanted, also while the browser still asks for permission. */
   const run = useRef(0);
@@ -54,6 +134,8 @@ export function useRecorder({
   const stop = useCallback(() => {
     if (current.current?.recorder.state === "recording") current.current.recorder.stop();
   }, []);
+
+  const [seconds, setSeconds] = useSeconds(status, stop);
 
   const discard = useCallback(() => {
     run.current += 1;
@@ -75,17 +157,6 @@ export function useRecorder({
   useEffect(() => {
     return discard;
   }, [discard]);
-
-  useEffect(() => {
-    if (status !== "recording") return;
-    const started = Date.now();
-    const timer = setInterval(() => {
-      const passed = Math.floor((Date.now() - started) / 1000);
-      setSeconds(passed);
-      if (passed >= MAX_SECONDS) stop();
-    }, 250);
-    return () => clearInterval(timer);
-  }, [status, stop]);
 
   async function start() {
     if (busy.current) return;
