@@ -20,7 +20,6 @@
   "All {bank} official questions of the 2025 US citizenship civics test with every practice test and mock interviews. One payment, no subscription.": "Все {bank} официальных вопросов экзамена по граждановедению 2025 года, все пробные экзамены и пробные собеседования. Один платёж, без подписки.",
   "Practice tests with results by topic": "Пробные экзамены с результатами по темам",
   "Question bank": "Банк вопросов",
-  "Civics tutor": "Репетитор по граждановедению",
   "Reading and writing practice": "Практика чтения и письма",
   "Answers for your state": "Ответы для вашего штата",
   "Daily study plan": "План занятий на каждый день",
@@ -437,7 +436,6 @@
   "See my score": "Узнать результат",
   "We couldn't reach the tutor. Check your connection.": "Нет связи с репетитором. Проверьте подключение.",
   "Conversation": "Разговор",
-  "Ask anything about the civics test: what an answer means, the history behind it, or how to remember it.": "Спросите что угодно об экзамене по граждановедению: что значит ответ, какая за ним история или как его запомнить.",
   "You: ": "Вы: ",
   "Tutor: ": "Репетитор: ",
   "Thinking…": "Думаю…",
@@ -836,7 +834,6 @@
   "Unlimited practice and mistake review": "Практика и работа над ошибками без ограничений",
   "All {count}, as often as you like": "Все ({count}), сколько угодно раз",
   "All {count} questions": "Все вопросы ({count})",
-  "Knows your results, {count} messages a day": "Знает ваши результаты, сообщений в день: {count}",
   "{count} sentences": "Предложений: {count}",
   "This test comes with full access.": "Этот экзамен входит в полный доступ.",
   "This test is already submitted": "Этот экзамен уже отправлен",
@@ -1441,5 +1438,11 @@
   "Choose your language at the top of the page. See what every question, answer and explanation means in it, and ask the tutor in it. You learn the answers in English, because the test is in English.": "Выберите язык вверху страницы. Смотрите на нём, что значит каждый вопрос, ответ и объяснение, и задавайте на нём вопросы репетитору. Ответы вы учите на английском, потому что экзамен проходит на английском.",
   "The microphone understands English.": "Микрофон понимает английский.",
   "You know this one. On the test, say it in English.": "Этот ответ вы знаете. На экзамене скажите его на английском.",
-  "If you are allowed to take the civics test in your language, count it.": "Если вам разрешено сдавать граждановедение на своём языке, засчитайте этот ответ."
+  "If you are allowed to take the civics test in your language, count it.": "Если вам разрешено сдавать граждановедение на своём языке, засчитайте этот ответ.",
+  "Ask anything about Form N-400, the interview or the civics test.": "Спросите что угодно о форме N-400, собеседовании или экзамене по граждановедению.",
+  "How long can I travel outside the United States?": "Как долго я могу находиться за пределами США?",
+  "For Form N-400 it looks in the official USCIS texts.": "По форме N-400 он ищет ответ в официальных текстах USCIS.",
+  "Official sources:": "Официальные источники:",
+  "N-400 and civics tutor": "Репетитор по N-400 и граждановедению",
+  "Looks in the official USCIS texts and knows your results, {count} messages a day": "Ищет в официальных текстах USCIS и знает ваши результаты, сообщений в день: {count}"
 }

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import Link from "next/link";
 import { ArrowUp } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { splitSources } from "@/lib/ai/uscis/sources";
 import { sendChatMessage } from "@/lib/actions/chat";
 import { useT } from "@/components/i18n/lang-provider";
 
@@ -13,7 +14,39 @@ export interface ChatPanelMessage {
   content: string;
 }
 
-/** Conversation with the civics tutor. Fills its parent's height. */
+/** A message, with the official pages it is from as links. */
+function MessageText({ content }: { content: string }) {
+  const { text, label, pages } = splitSources(content);
+  return (
+    <>
+      <span dir="auto" className="block">
+        {text}
+      </span>
+      {pages.length > 0 && (
+        <span className="mt-3 block border-t border-border pt-3 text-small text-muted">
+          <span dir="auto" className="block">
+            {label}
+          </span>
+          {pages.map((page) => (
+            <a
+              key={page.url}
+              href={page.url}
+              target="_blank"
+              rel="noreferrer"
+              lang="en"
+              dir="ltr"
+              className="mt-1 block py-1 text-start text-brand-text underline underline-offset-4"
+            >
+              {page.name}
+            </a>
+          ))}
+        </span>
+      )}
+    </>
+  );
+}
+
+/** Conversation with the tutor. Fills its parent's height. */
 export function ChatPanel({
   initialMessages,
   suggestions,
@@ -97,7 +130,7 @@ export function ChatPanel({
       >
         {messages.length === 0 && (
           <p className="max-w-prose text-body text-muted">
-            {t("Ask anything about the civics test: what an answer means, the history behind it, or how to remember it.")}
+            {t("Ask anything about Form N-400, the interview or the civics test.")}
           </p>
         )}
 
@@ -111,9 +144,7 @@ export function ChatPanel({
             )}
           >
             <span className="sr-only">{m.role === "user" ? t("You: ") : t("Tutor: ")}</span>
-            <span dir="auto" className="block">
-              {m.content}
-            </span>
+            <MessageText content={m.content} />
           </div>
         ))}
 

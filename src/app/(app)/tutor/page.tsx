@@ -36,12 +36,13 @@ export default async function TutorPage({ searchParams }: { searchParams: Promis
       <ChatPanel
         initialMessages={messages}
         suggestions={[
+          t("How long can I travel outside the United States?"),
           t("Explain the questions I missed"),
           t("Quiz me on my weakest topic"),
           t("What should I study today?"),
         ]}
         draft={about ? t("Explain this question to me in easy words: {question}", { question: about }) : ""}
-        plan={<>{t("It knows your weak topics and missed questions. Up to {DAILY_AI_LIMIT} messages a day.", { DAILY_AI_LIMIT })}</>}
+        plan={<>{t("It knows your weak topics and missed questions. Up to {DAILY_AI_LIMIT} messages a day.", { DAILY_AI_LIMIT })} {t("For Form N-400 it looks in the official USCIS texts.")}</>}
       />
     </div>
   );

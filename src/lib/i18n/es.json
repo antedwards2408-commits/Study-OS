@@ -20,7 +20,6 @@
   "All {bank} official questions of the 2025 US citizenship civics test with every practice test and mock interviews. One payment, no subscription.": "Las {bank} preguntas oficiales del examen de educación cívica de 2025, con todos los exámenes de práctica y las entrevistas de práctica. Un solo pago, sin suscripción.",
   "Practice tests with results by topic": "Exámenes de práctica con resultados por tema",
   "Question bank": "Banco de preguntas",
-  "Civics tutor": "Tutor de educación cívica",
   "Reading and writing practice": "Práctica de lectura y escritura",
   "Answers for your state": "Respuestas de tu estado",
   "Daily study plan": "Plan de estudio diario",
@@ -437,7 +436,6 @@
   "See my score": "Ver mi puntuación",
   "We couldn't reach the tutor. Check your connection.": "No pudimos conectar con el tutor. Revisa tu conexión.",
   "Conversation": "Conversación",
-  "Ask anything about the civics test: what an answer means, the history behind it, or how to remember it.": "Pregunta lo que quieras sobre el examen de educación cívica: qué significa una respuesta, la historia detrás de ella o cómo recordarla.",
   "You: ": "Tú: ",
   "Tutor: ": "Tutor: ",
   "Thinking…": "Pensando…",
@@ -836,7 +834,6 @@
   "Unlimited practice and mistake review": "Práctica y repaso de errores sin límite",
   "All {count}, as often as you like": "Los {count}, las veces que quieras",
   "All {count} questions": "Las {count} preguntas",
-  "Knows your results, {count} messages a day": "Conoce tus resultados, {count} mensajes al día",
   "{count} sentences": "{count} oraciones",
   "This test comes with full access.": "Este examen viene con el acceso completo.",
   "This test is already submitted": "Este examen ya se envió",
@@ -1441,5 +1438,11 @@
   "Choose your language at the top of the page. See what every question, answer and explanation means in it, and ask the tutor in it. You learn the answers in English, because the test is in English.": "Elige tu idioma en la parte de arriba de la página. Mira lo que significa cada pregunta, respuesta y explicación en tu idioma, y pregúntale al tutor en ese idioma. Aprendes las respuestas en inglés, porque el examen es en inglés.",
   "The microphone understands English.": "El micrófono entiende inglés.",
   "You know this one. On the test, say it in English.": "Esta la sabes. En el examen, dila en inglés.",
-  "If you are allowed to take the civics test in your language, count it.": "Si te permiten tomar el examen de educación cívica en tu idioma, cuéntala."
+  "If you are allowed to take the civics test in your language, count it.": "Si te permiten tomar el examen de educación cívica en tu idioma, cuéntala.",
+  "Ask anything about Form N-400, the interview or the civics test.": "Pregunta lo que quieras sobre el Formulario N-400, la entrevista o el examen de educación cívica.",
+  "How long can I travel outside the United States?": "¿Cuánto tiempo puedo viajar fuera de los Estados Unidos?",
+  "For Form N-400 it looks in the official USCIS texts.": "Para el Formulario N-400, consulta los textos oficiales de USCIS.",
+  "Official sources:": "Fuentes oficiales:",
+  "N-400 and civics tutor": "Tutor del N-400 y de educación cívica",
+  "Looks in the official USCIS texts and knows your results, {count} messages a day": "Consulta los textos oficiales de USCIS y conoce tus resultados, {count} mensajes al día"
 }

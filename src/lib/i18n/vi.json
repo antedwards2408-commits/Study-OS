@@ -20,7 +20,6 @@
   "All {bank} official questions of the 2025 US citizenship civics test with every practice test and mock interviews. One payment, no subscription.": "Tất cả {bank} câu hỏi chính thức của bài thi kiến thức công dân 2025, cùng mọi bài thi thử và các buổi phỏng vấn thử. Trả một lần, không thu phí định kỳ.",
   "Practice tests with results by topic": "Bài thi thử, có kết quả theo chủ đề",
   "Question bank": "Ngân hàng câu hỏi",
-  "Civics tutor": "Gia sư kiến thức công dân",
   "Reading and writing practice": "Luyện đọc và viết",
   "Answers for your state": "Câu trả lời cho tiểu bang của quý vị",
   "Daily study plan": "Kế hoạch học mỗi ngày",
@@ -437,7 +436,6 @@
   "See my score": "Xem điểm của tôi",
   "We couldn't reach the tutor. Check your connection.": "Chúng tôi không kết nối được với gia sư. Xin kiểm tra kết nối.",
   "Conversation": "Cuộc trò chuyện",
-  "Ask anything about the civics test: what an answer means, the history behind it, or how to remember it.": "Hỏi bất cứ điều gì về bài thi kiến thức công dân: một câu trả lời nghĩa là gì, lịch sử đằng sau, hay cách ghi nhớ.",
   "You: ": "Quý vị: ",
   "Tutor: ": "Gia sư: ",
   "Thinking…": "Đang suy nghĩ…",
@@ -836,7 +834,6 @@
   "Unlimited practice and mistake review": "Luyện tập và ôn lại câu sai không giới hạn",
   "All {count}, as often as you like": "Tất cả {count} bài, làm bao nhiêu lần tùy ý",
   "All {count} questions": "Tất cả {count} câu hỏi",
-  "Knows your results, {count} messages a day": "Biết kết quả của quý vị, {count} tin nhắn mỗi ngày",
   "{count} sentences": "{count} câu",
   "This test comes with full access.": "Bài thi này nằm trong bản đầy đủ.",
   "This test is already submitted": "Bài thi này đã được nộp",
@@ -1441,5 +1438,11 @@
   "Choose your language at the top of the page. See what every question, answer and explanation means in it, and ask the tutor in it. You learn the answers in English, because the test is in English.": "Chọn ngôn ngữ của quý vị ở đầu trang. Xem ý nghĩa của mọi câu hỏi, câu trả lời và phần giải thích bằng ngôn ngữ đó, và hỏi gia sư bằng ngôn ngữ đó. Quý vị học câu trả lời bằng tiếng Anh, vì bài thi bằng tiếng Anh.",
   "The microphone understands English.": "Micrô hiểu tiếng Anh.",
   "You know this one. On the test, say it in English.": "Quý vị biết câu này. Khi thi, hãy nói bằng tiếng Anh.",
-  "If you are allowed to take the civics test in your language, count it.": "Nếu quý vị được phép thi kiến thức công dân bằng ngôn ngữ của mình, hãy tính câu này là đúng."
+  "If you are allowed to take the civics test in your language, count it.": "Nếu quý vị được phép thi kiến thức công dân bằng ngôn ngữ của mình, hãy tính câu này là đúng.",
+  "Ask anything about Form N-400, the interview or the civics test.": "Hỏi bất cứ điều gì về Mẫu đơn N-400, buổi phỏng vấn hay bài thi kiến thức công dân.",
+  "How long can I travel outside the United States?": "Tôi có thể đi ra ngoài Hoa Kỳ trong bao lâu?",
+  "For Form N-400 it looks in the official USCIS texts.": "Về Mẫu đơn N-400, gia sư tra cứu trong các văn bản chính thức của USCIS.",
+  "Official sources:": "Nguồn chính thức:",
+  "N-400 and civics tutor": "Gia sư về N-400 và kiến thức công dân",
+  "Looks in the official USCIS texts and knows your results, {count} messages a day": "Tra cứu văn bản chính thức của USCIS và biết kết quả của quý vị, {count} tin nhắn mỗi ngày"
 }

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { asReference, type Passage } from "@/lib/ai/uscis/search";
 import { LANGUAGES } from "@/lib/i18n/languages";
 import { getLang } from "@/lib/i18n/server";
 import { findHelp, loadHelp } from "@/lib/exam/help";
@@ -14,8 +15,8 @@ import { daysUntil } from "@/lib/exam/planner";
 import { questionsOf } from "@/lib/exam/live-questions";
 import type { Question } from "@/types/exam";
 
-// What the tutor gets to read before it answers: official questions that match what was asked,
-// and the learner's own results.
+// What the tutor gets to read before it answers: official USCIS texts and test questions that match
+// what was asked, and the learner's own results.
 
 const MATCHES = 6;
 const MISSED = 6;
@@ -94,8 +95,15 @@ export async function tutorContext(
   userId: string,
   test: CivicsTest,
   question: string,
+  /** What lookUp() found for it. */
+  uscis: { passages: readonly Passage[]; read: string },
 ): Promise<string> {
   const parts: string[] = [];
+  parts.push(
+    uscis.passages.length > 0
+      ? `Official USCIS texts that may fit what they ask, word for word, read on ${uscis.read}:\n\n${asReference(uscis.passages)}`
+      : "No USCIS text about the form, the rules or the process was found for this question.",
+  );
   const [settings, lang] = await Promise.all([getLearnerSettings().catch(() => null), getLang()]);
   try {
     const all = await questionsOf(test);

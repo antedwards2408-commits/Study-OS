@@ -20,7 +20,6 @@
   "All {bank} official questions of the 2025 US citizenship civics test with every practice test and mock interviews. One payment, no subscription.": "كل الأسئلة الرسمية ({bank}) لاختبار التربية المدنية الأمريكي لعام 2025، مع جميع الاختبارات التدريبية والمقابلات التدريبية. دفعة واحدة، بلا اشتراك.",
   "Practice tests with results by topic": "اختبارات تدريبية مع نتائج حسب الموضوع",
   "Question bank": "بنك الأسئلة",
-  "Civics tutor": "مدرّس التربية المدنية",
   "Reading and writing practice": "تدريب على القراءة والكتابة",
   "Answers for your state": "إجابات ولايتك",
   "Daily study plan": "خطة دراسة يومية",
@@ -437,7 +436,6 @@
   "See my score": "عرض درجتي",
   "We couldn't reach the tutor. Check your connection.": "تعذّر الاتصال بالمدرّس. تحقّق من اتصالك.",
   "Conversation": "المحادثة",
-  "Ask anything about the civics test: what an answer means, the history behind it, or how to remember it.": "اسأل عن أي شيء في اختبار التربية المدنية: معنى إجابة ما، أو التاريخ وراءها، أو طريقة لتذكّرها.",
   "You: ": "أنت: ",
   "Tutor: ": "المدرّس: ",
   "Thinking…": "جارٍ التفكير…",
@@ -836,7 +834,6 @@
   "Unlimited practice and mistake review": "تدريب ومراجعة أخطاء بلا حدود",
   "All {count}, as often as you like": "كلها ({count})، بلا حد لعدد المرات",
   "All {count} questions": "كل الأسئلة ({count})",
-  "Knows your results, {count} messages a day": "يعرف نتائجك، عدد الرسائل في اليوم: {count}",
   "{count} sentences": "عدد الجمل: {count}",
   "This test comes with full access.": "هذا الاختبار يأتي مع الوصول الكامل.",
   "This test is already submitted": "تم إرسال هذا الاختبار من قبل",
@@ -1441,5 +1438,11 @@
   "Choose your language at the top of the page. See what every question, answer and explanation means in it, and ask the tutor in it. You learn the answers in English, because the test is in English.": "اختر لغتك من أعلى الصفحة. شاهد بها معنى كل سؤال وإجابة وشرح، واسأل المدرّس بها. تتعلم الإجابات بالإنجليزية، لأن الاختبار بالإنجليزية.",
   "The microphone understands English.": "الميكروفون يفهم الإنجليزية.",
   "You know this one. On the test, say it in English.": "أنت تعرف هذه الإجابة. في الاختبار، قلها بالإنجليزية.",
-  "If you are allowed to take the civics test in your language, count it.": "إذا كان مسموحًا لك بإجراء اختبار التربية المدنية بلغتك، فاحتسبها صحيحة."
+  "If you are allowed to take the civics test in your language, count it.": "إذا كان مسموحًا لك بإجراء اختبار التربية المدنية بلغتك، فاحتسبها صحيحة.",
+  "Ask anything about Form N-400, the interview or the civics test.": "اسأل عن أي شيء يخص النموذج N-400 أو المقابلة أو اختبار التربية المدنية.",
+  "How long can I travel outside the United States?": "كم من الوقت يمكنني السفر خارج الولايات المتحدة؟",
+  "For Form N-400 it looks in the official USCIS texts.": "بالنسبة إلى النموذج N-400، يبحث في نصوص USCIS الرسمية.",
+  "Official sources:": "المصادر الرسمية:",
+  "N-400 and civics tutor": "مدرّس N-400 والتربية المدنية",
+  "Looks in the official USCIS texts and knows your results, {count} messages a day": "يبحث في نصوص USCIS الرسمية ويعرف نتائجك، عدد الرسائل في اليوم: {count}"
 }
