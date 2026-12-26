@@ -14,6 +14,7 @@ type Recognition = {
   lang: string;
   interimResults: boolean;
   continuous: boolean;
+  maxAlternatives: number;
   onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
   onerror: ((event: { error: string }) => void) | null;
   onend: (() => void) | null;
@@ -197,12 +198,15 @@ const joined = (parts: string[]) =>
     .join(" ")
     .trim();
 
+/** How many ways to hear an answer the browser may give, the likeliest first. */
+const ALTERNATIVES = 5;
+
 /**
  * One spoken answer as text, by the browser's own speech service. Null where there is none. It ends
  * at the first silence; with `untilStopped` people may stop to think, and the text comes at the end.
  */
 export function listenOnce(
-  on: { text: (text: string) => void; error: (message: string) => void; end: () => void },
+  on: { text: (text: string, others: string[]) => void; error: (message: string) => void; end: () => void },
   { untilStopped = false } = {},
 ) {
   const Recognizer = recognitionClass();
@@ -211,16 +215,22 @@ export function listenOnce(
   next.lang = "en-US";
   next.interimResults = false;
   next.continuous = untilStopped;
+  next.maxAlternatives = ALTERNATIVES;
   let heard = "";
+  let others: string[] = [];
   next.onresult = (event) => {
-    heard = joined(Array.from(event.results, (r) => r[0].transcript.trim()));
-    if (heard && !untilStopped) on.text(heard);
+    const [first, ...rest] = Array.from({ length: ALTERNATIVES }, (_, i) =>
+      joined(Array.from(event.results, (r) => (r[i] ?? r[0]).transcript.trim())),
+    );
+    heard = first;
+    others = [...new Set(rest)].filter((other) => other && other !== first);
+    if (heard && !untilStopped) on.text(heard, others);
   };
   next.onerror = (event) => {
     if (event.error !== "aborted" && !(untilStopped && heard)) on.error(MIC_ERRORS[event.error] ?? "That didn't work. Type your answer instead.");
   };
   next.onend = () => {
-    if (untilStopped && heard) on.text(heard);
+    if (untilStopped && heard) on.text(heard, others);
     on.end();
   };
   next.start();

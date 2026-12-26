@@ -151,21 +151,29 @@ export async function completeJson<T>(messages: ChatMessage[], schema: z.ZodType
   );
 }
 
-const SPEECH_MODELS = ["whisper-large-v3-turbo", "whisper-large-v3"] as const;
+/** The careful one first: it costs about a cent per interview, and learners have many accents. */
+const SPEECH_MODELS = ["whisper-large-v3", "whisper-large-v3-turbo"] as const;
+/** Whisper's own limit: below this it isn't sure what it heard. */
+const UNSURE = -1;
 
 const transcriptSchema = z.object({
   text: z.string(),
   segments: z.array(z.object({ no_speech_prob: z.number(), avg_logprob: z.number() })).optional(),
 });
 
-/** Turns recorded English into text. Empty when nobody spoke. */
-export async function transcribe(file: File): Promise<string> {
+const words = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/**
+ * Turns recorded English into text. Empty when nobody spoke. `unsure` when it is mostly a guess.
+ * `hint` has words that may come up. Whisper leans towards them, so never give it the right answer.
+ */
+export async function transcribe(file: File, hint?: string): Promise<{ text: string; unsure: boolean }> {
   const groq = getGroqClient();
   const raw = await firstWorking(
     SPEECH_MODELS,
     (model) =>
       groq.audio.transcriptions.create(
-        { model, file, language: "en", response_format: "verbose_json", temperature: 0 },
+        { model, file, language: "en", response_format: "verbose_json", temperature: 0, ...(hint && { prompt: hint }) },
         LIVE,
       ),
     LIVE_PATIENCE,
@@ -173,7 +181,12 @@ export async function transcribe(file: File): Promise<string> {
   const { text, segments = [] } = transcriptSchema.parse(raw);
   // Whisper makes up words such as "Thank you." for silence, but says that it isn't sure.
   const silent = segments.length > 0 && segments.every((s) => s.no_speech_prob > 0.6 && s.avg_logprob < -0.4);
-  return silent || !/[a-z0-9]/i.test(text) ? "" : text.trim();
+  // For noise it can also repeat the hint.
+  const said = words(text);
+  const echo = hint !== undefined && said.split(" ").length > 4 && words(hint).includes(said);
+  if (silent || echo || !said) return { text: "", unsure: false };
+  const sure = segments.length === 0 || segments.reduce((sum, s) => sum + s.avg_logprob, 0) / segments.length >= UNSURE;
+  return { text: text.trim(), unsure: !sure };
 }
 
 /**

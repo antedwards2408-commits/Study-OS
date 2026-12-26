@@ -264,6 +264,7 @@
   ", question {n} of {total}": ", 질문 {n}/{total}",
   "Interview progress": "인터뷰 진행률",
   "We didn’t hear anything. Tap to record and speak a little louder.": "아무 소리도 들리지 않았어요. 눌러서 녹음하고 조금 더 크게 말해 주세요.",
+  "We couldn’t hear that clearly. Hold your phone closer and say it again.": "또렷하게 들리지 않았어요. 휴대폰을 더 가까이 대고 다시 말해 주세요.",
   "You checked this one yourself.": "이 답은 직접 확인하셨어요.",
   "{loader2} The officer is choosing a question": "{loader2} 심사관이 질문을 고르고 있어요",
   "Mute the officer": "심사관 음소거",

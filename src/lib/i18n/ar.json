@@ -264,6 +264,7 @@
   ", question {n} of {total}": "، السؤال {n} من {total}",
   "Interview progress": "التقدّم في المقابلة",
   "We didn’t hear anything. Tap to record and speak a little louder.": "لم نسمع شيئًا. اضغط للتسجيل وتحدّث بصوت أعلى قليلًا.",
+  "We couldn’t hear that clearly. Hold your phone closer and say it again.": "لم نسمع ذلك بوضوح. قرّب هاتفك وقل إجابتك مرة أخرى.",
   "You checked this one yourself.": "هذه الإجابة قيّمتها بنفسك.",
   "{loader2} The officer is choosing a question": "{loader2} الموظف يختار سؤالًا",
   "Mute the officer": "كتم صوت الموظف",

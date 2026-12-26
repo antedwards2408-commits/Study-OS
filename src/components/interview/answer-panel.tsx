@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { inputBorder, inputClass } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 import { MAX_SECONDS, type Recorder } from "./recorder";
+import { SoundLevel } from "./sound-level";
 import { stopOfficer } from "./voice";
 import { useT } from "@/components/i18n/lang-provider";
 
@@ -40,7 +41,7 @@ export function AnswerPanel({
   const t = useT();
   const id = useId();
   const [text, setText] = useState("");
-  const { status, seconds, start, stop, cancel } = recorder;
+  const { status, seconds, stream, start, stop, cancel } = recorder;
   const recording = status === "recording";
   const showTyping = typed || !canRecord;
 
@@ -48,29 +49,32 @@ export function AnswerPanel({
     <div className="flex flex-col gap-6">
       {!showTyping && (
         <div className="flex flex-col items-center gap-4 border-t border-border pt-8 text-center">
-          <button
-            type="button"
-            disabled={busy || status === "starting"}
-            onClick={() => {
-              if (recording) return stop();
-              // The officer stops talking when the learner starts.
-              stopOfficer();
-              start();
-            }}
-            className={cn(
-              "press inline-flex h-24 w-24 items-center justify-center rounded-full text-white disabled:pointer-events-none disabled:opacity-50",
-              recording ? "bg-danger" : "bg-brand hover:bg-brand-hover",
-            )}
-          >
-            {busy || status === "starting" ? (
-              <Loader2 className="h-9 w-9 animate-spin" strokeWidth={1.5} aria-hidden />
-            ) : recording ? (
-              <ArrowUp className="h-9 w-9" strokeWidth={1.5} aria-hidden />
-            ) : (
-              <Mic className="h-9 w-9" strokeWidth={1.5} aria-hidden />
-            )}
-            <span className="sr-only">{recording ? t("Tap to send") : t("Tap to record")}</span>
-          </button>
+          <div className="relative">
+            {recording && stream && <SoundLevel stream={stream} />}
+            <button
+              type="button"
+              disabled={busy || status === "starting"}
+              onClick={() => {
+                if (recording) return stop();
+                // The officer stops talking when the learner starts.
+                stopOfficer();
+                start();
+              }}
+              className={cn(
+                "press relative inline-flex h-24 w-24 items-center justify-center rounded-full text-white disabled:pointer-events-none disabled:opacity-50",
+                recording ? "bg-danger" : "bg-brand hover:bg-brand-hover",
+              )}
+            >
+              {busy || status === "starting" ? (
+                <Loader2 className="h-9 w-9 animate-spin" strokeWidth={1.5} aria-hidden />
+              ) : recording ? (
+                <ArrowUp className="h-9 w-9" strokeWidth={1.5} aria-hidden />
+              ) : (
+                <Mic className="h-9 w-9" strokeWidth={1.5} aria-hidden />
+              )}
+              <span className="sr-only">{recording ? t("Tap to send") : t("Tap to record")}</span>
+            </button>
+          </div>
           <div role="status" aria-live="polite">
             <p className="text-title-3 text-foreground">
               {busy

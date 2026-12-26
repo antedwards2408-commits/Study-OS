@@ -28,6 +28,13 @@ const form = (item: string) => `Form N-400, part 11, item ${item}`;
 export const GREETING = "Hello. I’m Officer Taylor. I’ll be conducting your interview today.";
 
 /** What the officer says between the questions. */
+/**
+ * Helps speech recognition with names and hard words. It is the same for every question, so it
+ * doesn't lean towards the right answer. Groq takes about 220 tokens.
+ */
+export const HARD_WORDS =
+  "A naturalization interview. The applicant gives short, simple answers. Words that may come up: Form N-400, Oath of Allegiance, Selective Service, Speaker of the House, Chief Justice, Electoral College, Supreme Court, amendment, legislative, judicial, veto, suffrage, Emancipation Proclamation, Federalist Papers, Publius, James Madison, Alexander Hamilton, John Jay, Thomas Jefferson, Benjamin Franklin, Susan B. Anthony, Woodrow Wilson, Dwight Eisenhower, Louisiana, Missouri, Mississippi, Cherokee, Navajo, Juneteenth.";
+
 export const PHRASES = {
   thanks: "Okay, thank you.",
   goOn: "That’s okay. Let’s go on.",

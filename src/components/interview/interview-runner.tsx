@@ -544,9 +544,14 @@ function Interview({
 type Typing = [typed: boolean, setTyped: (typed: boolean) => void];
 type Request = { stage: "speaking" | "reading" | "civics"; item: string; repeated: number; sessionId?: string; form?: string };
 
-async function sendTurn(request: Request, answer: { audio: Blob } | { text: string } | "skip"): Promise<TurnReply> {
+async function sendTurn(
+  request: Request,
+  answer: { audio: Blob } | { text: string } | "skip",
+  insist = false,
+): Promise<TurnReply> {
   const body = new FormData();
   for (const [key, value] of Object.entries(request)) if (value !== undefined) body.set(key, String(value));
+  if (insist) body.set("insist", "1");
   if (answer === "skip") body.set("skip", "1");
   else if ("text" in answer) body.set("text", answer.text);
   else body.set("audio", answer.audio, "answer");
@@ -594,11 +599,16 @@ function VoiceStep({
   const dictation = useDictation({ onText: answerFree, onError: setError });
   const canRecord = useCanRecord();
   const canDictate = useCanDictate();
+  const unclear = useRef(false);
 
-  function answerFree(text: string) {
+  function answerFree(text: string, others: string[] = []) {
     stopOfficer();
     setError(null);
-    const reply = freeTurn(request, text, civics ?? [], t("Missing or different:"));
+    const turn = (heard: string) => freeTurn(request, heard, civics ?? [], t("Missing or different:"));
+    const passes = (r: ReturnType<typeof turn>) => r.type === "answered" && r.turn.passed;
+    let reply = turn(text);
+    // The browser's first guess can be a word that only sounds like the right one.
+    if (!passes(reply)) reply = others.map(turn).find(passes) ?? reply;
     if (reply.type !== "silent") onEvent(reply);
   }
 
@@ -607,11 +617,16 @@ function VoiceStep({
     setBusy(true);
     setError(null);
     try {
-      const reply = await sendTurn(request, answer);
+      const reply = await sendTurn(request, answer, unclear.current);
       if (reply.type === "answered" && reply.turn.mismatch)
         return onEvent({ ...reply, turn: { ...reply.turn, form: request.form } });
       if (reply.type !== "silent") return onEvent(reply);
-      setError("We didn’t hear anything. Tap to record and speak a little louder.");
+      unclear.current = reply.unclear === true;
+      setError(
+        reply.unclear
+          ? "We couldn’t hear that clearly. Hold your phone closer and say it again."
+          : "We didn’t hear anything. Tap to record and speak a little louder.",
+      );
     } catch (err) {
       if ((err as { status?: number }).status === 409 && onConflict) return onConflict();
       setError((err as Error).message);

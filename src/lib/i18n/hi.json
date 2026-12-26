@@ -264,6 +264,7 @@
   ", question {n} of {total}": ", सवाल {n}, कुल {total}",
   "Interview progress": "इंटरव्यू कहाँ तक पहुँचा",
   "We didn’t hear anything. Tap to record and speak a little louder.": "हमें कुछ सुनाई नहीं दिया। रिकॉर्ड करने के लिए दबाएँ और थोड़ा ज़ोर से बोलें।",
+  "We couldn’t hear that clearly. Hold your phone closer and say it again.": "हमें साफ़ सुनाई नहीं दिया। फ़ोन को पास रखें और फिर से बोलें।",
   "You checked this one yourself.": "इसे आपने खुद जाँचा।",
   "{loader2} The officer is choosing a question": "{loader2} ऑफ़िसर सवाल चुन रहा है",
   "Mute the officer": "ऑफ़िसर की आवाज़ बंद करें",
