@@ -31,3 +31,15 @@ All texts are official (USCIS lists, Form N-400, USCIS interview video and textb
 - **People in office** come from senate.gov, clerk.house.gov and nga.org, cached for a day. If a site can't be read, the page links to the official one instead of showing a name.
 - **Before migration 0010 has run** everything opens, but the state, the language, reminders and interview scores are not remembered.
 - **Checks:** `npx tsx scripts/interview-selftest.ts`
+
+## The tutor and Form N-400
+
+The tutor is not a trained model. Before each answer it looks things up in official USCIS texts and may state facts about the form, the rules and the process only from those.
+
+- `src/lib/ai/uscis/library.json`: Form N-400, its instructions, six uscis.gov pages and the USCIS Policy Manual, Volume 12 (without parts H and L), word for word, in short passages.
+- `lookup.ts` lets a small model put the question, in any language, into USCIS's words; `search.ts` finds the passages. If the small model fails, it searches with the question itself.
+- The AI marks facts with the number of a passage. `sources.ts` turns the numbers into links, so the AI can't invent a source.
+- It explains rules in general and sends people with an arrest, a long trip and the like to a lawyer. It never says whether someone qualifies.
+- Fees are not in the library, because USCIS keeps them on a separate page (G-1055).
+
+**Update it** when USCIS changes the form or the rules, at least every few months: `python3 scripts/build-uscis-library.py`, read the diff, then `npx tsx scripts/tutor-selftest.ts`.

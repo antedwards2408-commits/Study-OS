@@ -122,11 +122,19 @@ const LIVE = { timeout: 9_000, maxRetries: 0 };
 /** Listening and answering together stay well under the 60 seconds a request may take. */
 const LIVE_PATIENCE = 12_000;
 
+/** For small jobs: quick, cheap, and it leaves the better model's allowance to the answers. */
+const SMALL_FIRST = [...new Set(["openai/gpt-oss-20b", "llama-3.1-8b-instant", ...MODEL_CHAIN])];
+
 /** Like `complete`, for an answer in JSON that has to fit `schema`. The prompt must ask for JSON. */
-export async function completeJson<T>(messages: ChatMessage[], schema: z.ZodType<T>): Promise<T> {
+export async function completeJson<T>(
+  messages: ChatMessage[],
+  schema: z.ZodType<T>,
+  /** A small job that is not worth waiting for: one that fails is left out. */
+  { small = false }: { small?: boolean } = {},
+): Promise<T> {
   const groq = getGroqClient();
   return firstWorking(
-    MODEL_CHAIN,
+    small ? SMALL_FIRST : MODEL_CHAIN,
     async (model) => {
       const response = await groq.chat.completions.create(
         {
@@ -138,7 +146,7 @@ export async function completeJson<T>(messages: ChatMessage[], schema: z.ZodType
           response_format: { type: "json_object" },
           ...(model.startsWith("openai/gpt-oss") && { reasoning_effort: "low" as const }),
         },
-        LIVE,
+        small ? { ...LIVE, timeout: 5_000 } : LIVE,
       );
       const text = response.choices[0]?.message?.content ?? "";
       try {
@@ -147,7 +155,7 @@ export async function completeJson<T>(messages: ChatMessage[], schema: z.ZodType
         throw new AIError("The AI's answer could not be read.");
       }
     },
-    LIVE_PATIENCE,
+    small ? 3_000 : LIVE_PATIENCE,
   );
 }
 

@@ -71,7 +71,7 @@ const COMPARISON: { label: string; free: Text | boolean; paid: Text | boolean }[
   { label: "Interview about your own form", free: false, paid: true },
   { label: "Listen mode, hands-free", free: false, paid: true },
   { label: "Interview day guide", free: false, paid: true },
-  { label: "Civics tutor", free: false, paid: ["Knows your results, {count} messages a day", { count: DAILY_AI_LIMIT }] },
+  { label: "N-400 and civics tutor", free: false, paid: ["Looks in the official USCIS texts and knows your results, {count} messages a day", { count: DAILY_AI_LIMIT }] },
   {
     label: "Reading and writing practice",
     free: false,

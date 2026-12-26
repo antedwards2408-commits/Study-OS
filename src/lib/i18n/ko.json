@@ -20,7 +20,6 @@
   "All {bank} official questions of the 2025 US citizenship civics test with every practice test and mock interviews. One payment, no subscription.": "2025년 미국 시민권 시험 공식 문제 {bank}개 전부와 모든 모의시험, 모의 인터뷰까지. 한 번만 결제하고, 구독은 없어요.",
   "Practice tests with results by topic": "주제별 결과를 보여주는 모의시험",
   "Question bank": "문제은행",
-  "Civics tutor": "시민권 시험 튜터",
   "Reading and writing practice": "읽기·쓰기 연습",
   "Answers for your state": "내가 사는 주의 정답",
   "Daily study plan": "매일 학습 계획",
@@ -437,7 +436,6 @@
   "See my score": "내 점수 보기",
   "We couldn't reach the tutor. Check your connection.": "튜터에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.",
   "Conversation": "대화",
-  "Ask anything about the civics test: what an answer means, the history behind it, or how to remember it.": "시민권 시험에 대해 무엇이든 물어보세요. 답의 뜻, 그 뒤에 있는 역사, 외우는 방법까지 알려드려요.",
   "You: ": "나: ",
   "Tutor: ": "튜터: ",
   "Thinking…": "생각하는 중…",
@@ -836,7 +834,6 @@
   "Unlimited practice and mistake review": "횟수 제한 없는 연습과 오답 복습",
   "All {count}, as often as you like": "{count}회 전부, 원하는 만큼",
   "All {count} questions": "{count}문제 전부",
-  "Knows your results, {count} messages a day": "내 결과를 아는 튜터, 하루 메시지 {count}개",
   "{count} sentences": "{count}문장",
   "This test comes with full access.": "이 시험은 전체 이용권에 들어 있어요.",
   "This test is already submitted": "이미 제출한 시험이에요",
@@ -1441,5 +1438,11 @@
   "Choose your language at the top of the page. See what every question, answer and explanation means in it, and ask the tutor in it. You learn the answers in English, because the test is in English.": "페이지 위쪽에서 언어를 고르세요. 모든 문제, 정답, 설명의 뜻을 그 언어로 볼 수 있고, 튜터에게도 그 언어로 물어볼 수 있어요. 시험은 영어로 진행되기 때문에 정답은 영어로 배워요.",
   "The microphone understands English.": "마이크는 영어를 알아들어요.",
   "You know this one. On the test, say it in English.": "이 문제는 알고 계시네요. 시험에서는 영어로 말하세요.",
-  "If you are allowed to take the civics test in your language, count it.": "시민권 시험(civics test)을 내 언어로 볼 수 있는 분이라면 정답으로 바꾸세요."
+  "If you are allowed to take the civics test in your language, count it.": "시민권 시험(civics test)을 내 언어로 볼 수 있는 분이라면 정답으로 바꾸세요.",
+  "Ask anything about Form N-400, the interview or the civics test.": "N-400 양식, 인터뷰, 시민권 시험에 대해 무엇이든 물어보세요.",
+  "How long can I travel outside the United States?": "미국 밖으로 얼마나 오래 여행할 수 있나요?",
+  "For Form N-400 it looks in the official USCIS texts.": "N-400 양식에 대해서는 USCIS 공식 문서에서 찾아봅니다.",
+  "Official sources:": "공식 출처:",
+  "N-400 and civics tutor": "N-400 및 시민권 시험 튜터",
+  "Looks in the official USCIS texts and knows your results, {count} messages a day": "USCIS 공식 문서를 찾아보고 내 결과를 아는 튜터, 하루 메시지 {count}개"
 }

@@ -20,7 +20,6 @@
   "All {bank} official questions of the 2025 US citizenship civics test with every practice test and mock interviews. One payment, no subscription.": "2025 年美国入籍公民考试的全部 {bank} 道官方题目，外加所有模拟考试和模拟面谈。一次付款，不是订阅。",
   "Practice tests with results by topic": "模拟考试，按主题显示成绩",
   "Question bank": "题库",
-  "Civics tutor": "公民考试助教",
   "Reading and writing practice": "阅读和书写练习",
   "Answers for your state": "您所在州的答案",
   "Daily study plan": "每日学习计划",
@@ -437,7 +436,6 @@
   "See my score": "查看我的成绩",
   "We couldn't reach the tutor. Check your connection.": "无法连接助教。请检查网络连接。",
   "Conversation": "对话",
-  "Ask anything about the civics test: what an answer means, the history behind it, or how to remember it.": "关于公民考试，什么都可以问：答案的意思、背后的历史，或者怎样记住它。",
   "You: ": "您： ",
   "Tutor: ": "助教： ",
   "Thinking…": "正在思考…",
@@ -836,7 +834,6 @@
   "Unlimited practice and mistake review": "练习和错题复习不限次数",
   "All {count}, as often as you like": "全部 {count} 套，不限次数",
   "All {count} questions": "全部 {count} 道题",
-  "Knows your results, {count} messages a day": "了解您的成绩，每天 {count} 条消息",
   "{count} sentences": "{count} 个句子",
   "This test comes with full access.": "这套考试包含在完整版中。",
   "This test is already submitted": "这次考试已经提交",
@@ -1441,5 +1438,11 @@
   "Choose your language at the top of the page. See what every question, answer and explanation means in it, and ask the tutor in it. You learn the answers in English, because the test is in English.": "在页面顶部选择您的语言。您可以用这种语言看到每道题目、每个答案和每段讲解的意思，也可以用它向助教提问。答案要用英语学习，因为考试使用英语。",
   "The microphone understands English.": "麦克风能听懂英语。",
   "You know this one. On the test, say it in English.": "这道题您会。考试时请用英语说出答案。",
-  "If you are allowed to take the civics test in your language, count it.": "如果您获准用自己的语言参加公民考试，可以把它算作答对。"
+  "If you are allowed to take the civics test in your language, count it.": "如果您获准用自己的语言参加公民考试，可以把它算作答对。",
+  "Ask anything about Form N-400, the interview or the civics test.": "关于 N-400 表格、面试或公民考试，什么都可以问。",
+  "How long can I travel outside the United States?": "我可以离开美国多长时间？",
+  "For Form N-400 it looks in the official USCIS texts.": "关于 N-400 表格，它会查阅 USCIS 的官方文本。",
+  "Official sources:": "官方来源：",
+  "N-400 and civics tutor": "N-400 和公民考试助教",
+  "Looks in the official USCIS texts and knows your results, {count} messages a day": "查阅 USCIS 官方文本，了解您的成绩，每天 {count} 条消息"
 }

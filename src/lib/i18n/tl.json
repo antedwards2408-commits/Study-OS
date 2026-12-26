@@ -20,7 +20,6 @@
   "All {bank} official questions of the 2025 US citizenship civics test with every practice test and mock interviews. One payment, no subscription.": "Lahat ng {bank} opisyal na tanong ng 2025 US citizenship civics test, kasama ang bawat practice test at mga mock interview. Isang bayad lang, walang subscription.",
   "Practice tests with results by topic": "Mga practice test na may resulta sa bawat topic",
   "Question bank": "Question bank",
-  "Civics tutor": "Civics tutor",
   "Reading and writing practice": "Practice sa reading at writing",
   "Answers for your state": "Mga sagot para sa state mo",
   "Daily study plan": "Araw-araw na study plan",
@@ -437,7 +436,6 @@
   "See my score": "Tingnan ang score ko",
   "We couldn't reach the tutor. Check your connection.": "Hindi kami makakonekta sa tutor. I-check ang connection mo.",
   "Conversation": "Usapan",
-  "Ask anything about the civics test: what an answer means, the history behind it, or how to remember it.": "Magtanong ng kahit ano tungkol sa civics test: kung ano ang ibig sabihin ng sagot, ang kasaysayan sa likod nito, o kung paano ito matatandaan.",
   "You: ": "Ikaw: ",
   "Tutor: ": "Tutor: ",
   "Thinking…": "Nag-iisip…",
@@ -836,7 +834,6 @@
   "Unlimited practice and mistake review": "Walang limit na practice at balik-aral sa mga mali",
   "All {count}, as often as you like": "Lahat ng {count}, kahit ilang beses",
   "All {count} questions": "Lahat ng {count} tanong",
-  "Knows your results, {count} messages a day": "Alam ang mga resulta mo, {count} message bawat araw",
   "{count} sentences": "{count} sentence",
   "This test comes with full access.": "Kasama ang test na ito sa full access.",
   "This test is already submitted": "Na-submit na ang test na ito",
@@ -1441,5 +1438,11 @@
   "Choose your language at the top of the page. See what every question, answer and explanation means in it, and ask the tutor in it. You learn the answers in English, because the test is in English.": "Piliin ang wika mo sa itaas ng page. Tingnan ang ibig sabihin ng bawat tanong, sagot, at paliwanag sa wikang iyon, at doon ka rin magtanong sa tutor. Pag-aaralan mo ang mga sagot sa English, dahil English ang test.",
   "The microphone understands English.": "English ang naiintindihan ng microphone.",
   "You know this one. On the test, say it in English.": "Alam mo na ito. Sa test, sabihin ito sa English.",
-  "If you are allowed to take the civics test in your language, count it.": "Kung pinapayagan kang kumuha ng civics test sa wika mo, bilangin mo na."
+  "If you are allowed to take the civics test in your language, count it.": "Kung pinapayagan kang kumuha ng civics test sa wika mo, bilangin mo na.",
+  "Ask anything about Form N-400, the interview or the civics test.": "Magtanong ng kahit ano tungkol sa Form N-400, sa interview, o sa civics test.",
+  "How long can I travel outside the United States?": "Gaano katagal ako puwedeng maglakbay sa labas ng United States?",
+  "For Form N-400 it looks in the official USCIS texts.": "Para sa Form N-400, tumitingin ito sa mga opisyal na teksto ng USCIS.",
+  "Official sources:": "Mga opisyal na pinagmulan:",
+  "N-400 and civics tutor": "N-400 at civics tutor",
+  "Looks in the official USCIS texts and knows your results, {count} messages a day": "Tumitingin sa mga opisyal na teksto ng USCIS at alam ang mga resulta mo, {count} message bawat araw"
 }

@@ -20,7 +20,6 @@
   "All {bank} official questions of the 2025 US citizenship civics test with every practice test and mock interviews. One payment, no subscription.": "Tout {bank} kesyon ofisyèl tès edikasyon sivik 2025 lan, ak tout tès pratik yo ak entèvyou pratik. Yon sèl peman, san abònman.",
   "Practice tests with results by topic": "Tès pratik ak rezilta pou chak sijè",
   "Question bank": "Bank kesyon",
-  "Civics tutor": "Titè edikasyon sivik",
   "Reading and writing practice": "Pratik lekti ak ekriti",
   "Answers for your state": "Repons pou eta ou a",
   "Daily study plan": "Plan etid pou chak jou",
@@ -437,7 +436,6 @@
   "See my score": "Gade nòt mwen",
   "We couldn't reach the tutor. Check your connection.": "Nou pa rive konekte ak titè a. Verifye koneksyon ou.",
   "Conversation": "Konvèsasyon",
-  "Ask anything about the civics test: what an answer means, the history behind it, or how to remember it.": "Mande sa ou vle sou tès edikasyon sivik la: sa yon repons vle di, istwa ki dèyè li, oswa kijan pou ou sonje li.",
   "You: ": "Ou menm: ",
   "Tutor: ": "Titè: ",
   "Thinking…": "Ap reflechi…",
@@ -836,7 +834,6 @@
   "Unlimited practice and mistake review": "Pratik ak revizyon erè san limit",
   "All {count}, as often as you like": "Tout {count} yo, otan fwa ou vle",
   "All {count} questions": "Tout {count} kesyon yo",
-  "Knows your results, {count} messages a day": "Li konnen rezilta ou yo, {count} mesaj pa jou",
   "{count} sentences": "{count} fraz",
   "This test comes with full access.": "Tès sa a vini ak aksè konplè a.",
   "This test is already submitted": "Tès sa a soumèt deja",
@@ -1441,5 +1438,11 @@
   "Choose your language at the top of the page. See what every question, answer and explanation means in it, and ask the tutor in it. You learn the answers in English, because the test is in English.": "Chwazi lang ou anwo paj la. Gade sa chak kesyon, repons ak eksplikasyon vle di nan lang sa a, epi poze titè a kesyon ladan li. Ou aprann repons yo an anglè, paske tès la an anglè.",
   "The microphone understands English.": "Mikwo a konprann anglè.",
   "You know this one. On the test, say it in English.": "Ou konnen sa a. Nan tès la, di li an anglè.",
-  "If you are allowed to take the civics test in your language, count it.": "Si ou gen dwa fè tès edikasyon sivik la nan lang ou, konte li kòm bon."
+  "If you are allowed to take the civics test in your language, count it.": "Si ou gen dwa fè tès edikasyon sivik la nan lang ou, konte li kòm bon.",
+  "Ask anything about Form N-400, the interview or the civics test.": "Mande sa ou vle sou Fòm N-400 la, entèvyou a oswa tès edikasyon sivik la.",
+  "How long can I travel outside the United States?": "Konbyen tan mwen ka vwayaje andeyò Etazini?",
+  "For Form N-400 it looks in the official USCIS texts.": "Pou Fòm N-400 la, li gade nan tèks ofisyèl USCIS yo.",
+  "Official sources:": "Sous ofisyèl:",
+  "N-400 and civics tutor": "Titè N-400 ak edikasyon sivik",
+  "Looks in the official USCIS texts and knows your results, {count} messages a day": "Li gade nan tèks ofisyèl USCIS yo epi li konnen rezilta ou yo, {count} mesaj pa jou"
 }

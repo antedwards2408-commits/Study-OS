@@ -20,7 +20,6 @@
   "All {bank} official questions of the 2025 US citizenship civics test with every practice test and mock interviews. One payment, no subscription.": "2025 के अमेरिकी नागरिकता सिविक्स टेस्ट के सभी {bank} आधिकारिक सवाल, साथ में सारे प्रैक्टिस टेस्ट और मॉक इंटरव्यू। एक बार पैसे दें, कोई सब्सक्रिप्शन नहीं।",
   "Practice tests with results by topic": "प्रैक्टिस टेस्ट, हर विषय के नतीजों के साथ",
   "Question bank": "प्रश्न बैंक",
-  "Civics tutor": "सिविक्स ट्यूटर",
   "Reading and writing practice": "पढ़ने और लिखने की प्रैक्टिस",
   "Answers for your state": "आपके राज्य के जवाब",
   "Daily study plan": "रोज़ का पढ़ाई का प्लान",
@@ -437,7 +436,6 @@
   "See my score": "मेरा स्कोर देखें",
   "We couldn't reach the tutor. Check your connection.": "ट्यूटर से संपर्क नहीं हो पाया। अपना इंटरनेट देखें।",
   "Conversation": "बातचीत",
-  "Ask anything about the civics test: what an answer means, the history behind it, or how to remember it.": "सिविक्स टेस्ट के बारे में कुछ भी पूछें: किसी जवाब का मतलब, उसके पीछे का इतिहास, या उसे याद रखने का तरीका।",
   "You: ": "आप: ",
   "Tutor: ": "ट्यूटर: ",
   "Thinking…": "सोच रहा है…",
@@ -836,7 +834,6 @@
   "Unlimited practice and mistake review": "प्रैक्टिस और गलतियों का रिवीज़न, बिना किसी सीमा के",
   "All {count}, as often as you like": "सभी {count}, जितनी बार चाहें",
   "All {count} questions": "सभी {count} सवाल",
-  "Knows your results, {count} messages a day": "आपके नतीजे जानता है, रोज़ {count} मैसेज",
   "{count} sentences": "{count} वाक्य",
   "This test comes with full access.": "यह टेस्ट पूरे एक्सेस के साथ मिलता है।",
   "This test is already submitted": "यह टेस्ट पहले ही जमा हो चुका है",
@@ -1441,5 +1438,11 @@
   "Choose your language at the top of the page. See what every question, answer and explanation means in it, and ask the tutor in it. You learn the answers in English, because the test is in English.": "पेज के ऊपर अपनी भाषा चुनें। हर सवाल, जवाब और समझाइश का मतलब उसी भाषा में देखें, और ट्यूटर से भी उसी में पूछें। जवाब आप इंग्लिश में सीखते हैं, क्योंकि टेस्ट इंग्लिश में होता है।",
   "The microphone understands English.": "माइक्रोफ़ोन इंग्लिश समझता है।",
   "You know this one. On the test, say it in English.": "यह जवाब आपको आता है। टेस्ट में इसे इंग्लिश में बोलें।",
-  "If you are allowed to take the civics test in your language, count it.": "अगर आपको सिविक्स टेस्ट अपनी भाषा में देने की इजाज़त है, तो इसे सही गिनें।"
+  "If you are allowed to take the civics test in your language, count it.": "अगर आपको सिविक्स टेस्ट अपनी भाषा में देने की इजाज़त है, तो इसे सही गिनें।",
+  "Ask anything about Form N-400, the interview or the civics test.": "फ़ॉर्म N-400, इंटरव्यू या सिविक्स टेस्ट के बारे में कुछ भी पूछें।",
+  "How long can I travel outside the United States?": "मैं अमेरिका से बाहर कितने समय तक यात्रा कर सकता/सकती हूँ?",
+  "For Form N-400 it looks in the official USCIS texts.": "फ़ॉर्म N-400 के लिए यह USCIS के आधिकारिक टेक्स्ट में देखता है।",
+  "Official sources:": "आधिकारिक स्रोत:",
+  "N-400 and civics tutor": "N-400 और सिविक्स ट्यूटर",
+  "Looks in the official USCIS texts and knows your results, {count} messages a day": "USCIS के आधिकारिक टेक्स्ट में देखता है और आपके नतीजे जानता है, रोज़ {count} मैसेज"
 }

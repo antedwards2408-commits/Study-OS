@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { askTutor, type TutorMessage } from "@/lib/ai/tutor";
 import { AIError } from "@/lib/ai/groq";
 import { takeAiUse } from "@/lib/ai/limit";
+import { lookUp } from "@/lib/ai/uscis/lookup";
+import { splitSources, withSources } from "@/lib/ai/uscis/sources";
 import { tutorContext } from "@/lib/ai/tutor-context";
 import { getPaidWindow } from "@/lib/billing/access";
 import { getActiveTest } from "@/lib/exam/queries";
@@ -15,7 +17,7 @@ const MAX_QUESTION_CHARS = 4000;
 export type SendChatMessageResult = { answer: string } | { error: string; /** Full access would help. */ upgrade?: boolean };
 
 /**
- * Asks the civics tutor and saves the question and its answer to
+ * Asks the tutor and saves the question and its answer to
  * `chat_messages`. Tutor messages have no course; rows with a `course_id` are
  * from the retired coursework chats and are left alone.
  */
@@ -60,7 +62,8 @@ export async function sendChatMessage(question: string): Promise<SendChatMessage
 
   const history: TutorMessage[] = (historyRows ?? []).reverse().map((row) => ({
     role: row.role,
-    content: row.content.slice(0, MAX_QUESTION_CHARS),
+    // Without the pages under it, or the AI starts to write such a list itself.
+    content: splitSources(row.content).text.slice(0, MAX_QUESTION_CHARS),
   }));
 
   let answer: string;
@@ -69,8 +72,13 @@ export async function sendChatMessage(question: string): Promise<SendChatMessage
     // The last question gives a follow-up such as "why?" something to match on.
     const last = history.findLast((m) => m.role === "user")?.content ?? "";
     const about = trimmed.split(/\s+/).length < 6 ? `${trimmed} ${last}` : trimmed;
-    const context = await tutorContext(supabase, user.id, test, about);
-    answer = await askTutor({ history, question: trimmed, context });
+    const uscis = await lookUp(trimmed, last);
+    const context = await tutorContext(supabase, user.id, test, about, uscis);
+    answer = withSources(
+      await askTutor({ history, question: trimmed, context }),
+      uscis.passages,
+      (await getT())("Official sources:"),
+    );
   } catch (err) {
     console.error("[chat] askTutor failed", err);
     return {
