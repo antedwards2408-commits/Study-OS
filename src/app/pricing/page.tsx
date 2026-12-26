@@ -79,7 +79,11 @@ const COMPARISON: { label: string; free: Text | boolean; paid: Text | boolean }[
   },
   { label: "N-400 words with their meanings", free: false, paid: ["{count} words", { count: WORD_COUNT }] },
   { label: "Answers for your state", free: false, paid: true },
-  { label: "Official Spanish text", free: false, paid: true },
+  {
+    label: "Questions, answers and explanations in your language",
+    free: ["Practice test {number}", { number: 1 }],
+    paid: true,
+  },
   { label: "Daily study plan", free: false, paid: true },
   { label: "Readiness score", free: false, paid: true },
   { label: "Mistake review", free: false, paid: true },
@@ -109,8 +113,8 @@ const FAQ: FaqItem[] = [
   {
     q: "Can I use PassN400 in my language?",
     a: [
-      "Yes, in {count} languages: choose yours at the top. The questions stay in English, like the real test, and the tutor can explain them in your language. USCIS also has official Spanish text for all {old} questions of the 2008 test. It has none for the new 2025 list, so there we show it only where a question is the same on both lists, about a third of them.",
-      { count: LANGS.length, old: CIVICS_2008.bank },
+      "Yes, in {count} languages: choose yours at the top. The test is in English, so you learn the questions and answers in English, and next to them you see what they mean in your language. The explanations and the tutor are in your language too. Where USCIS has its own translation we use it. The others are ours, and we say so.",
+      { count: LANGS.length },
     ],
   },
   {

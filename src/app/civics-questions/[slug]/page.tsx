@@ -1,9 +1,11 @@
+import { OwnWords } from "@/components/questions/own-words";
+import { findNoteHelp, loadHelp, type Help } from "@/lib/exam/help";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { connection } from "next/server";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { HearButton } from "@/components/exam/speech";
+import { HearButton, HearIcon } from "@/components/exam/speech";
 import { EnglishNote } from "@/components/i18n/english-note";
 import { PublicPage } from "@/components/public/public-page";
 import { LinkButton } from "@/components/ui/button";
@@ -42,6 +44,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CivicsQuestionPage({ params }: Props) {
   await connection();
   const [t, { test, questions, index, question }] = await Promise.all([getT(), find((await params).slug)]);
+  const help = await loadHelp(t.lang);
+  const ownNote = question.note ? findNoteHelp(help, question.note, t) : null;
   const topic = topicById(question.topicId);
   const list = test === CIVICS_2008 ? "/civics-questions/2008" : "/civics-questions";
   const local = test.local.includes(question.number);
@@ -59,9 +63,10 @@ export default async function CivicsQuestionPage({ params }: Props) {
             {t("Question {number} of {count} on the {version} test", { number: question.number, count: test.bank, version: test.version })}
             {topic && ` · ${t(topic.name)}`}
           </p>
-          <h1 lang="en" dir="ltr" className="mt-2 text-title-1 text-balance text-foreground rtl:text-right">
+          <h1 lang="en" dir="ltr" className="mt-2 text-title-1 text-balance text-foreground">
             {question.stem}
           </h1>
+          <OwnWords help={help} text={question.stem} source className="mt-2 text-title-3 text-foreground" />
           <div className="mt-4">
             <HearButton text={question.stem} />
           </div>
@@ -77,19 +82,28 @@ export default async function CivicsQuestionPage({ params }: Props) {
                     {question.need === 1 ? t("Say any one of these.") : t("Say {count} of these.", { count: question.need })}
                   </p>
                 )}
-                <ul lang="en" dir="ltr" className="mt-4 divide-y divide-border border-t border-border rtl:text-right">
+                <ul className="mt-4 divide-y divide-border border-t border-border">
                   {question.accepted.map((answer) => (
-                    <li key={answer} className="py-3 text-reading text-foreground last:pb-0">
-                      {answer}
+                    <li key={answer} className="flex items-start gap-2 py-3 text-reading text-foreground last:pb-0">
+                      <span className="min-w-0 flex-1">
+                        <span lang="en" dir="ltr" className="block">
+                          {answer}
+                        </span>
+                        <OwnWords help={help} text={answer} className="text-body text-muted" />
+                      </span>
+                      <HearIcon text={answer.replace(/[()]/g, "")} />
                     </li>
                   ))}
                 </ul>
               </>
             )}
             {question.note && (
-              <p lang="en" dir="ltr" className="mt-4 text-body wrap-anywhere text-muted rtl:text-right">
-                {question.note}
-              </p>
+              <div className="mt-4 text-body wrap-anywhere text-muted">
+                <p lang="en" dir="ltr" >
+                  {question.note}
+                </p>
+                {ownNote && <p className="mt-1">{ownNote.text}</p>}
+              </div>
             )}
             {local && (
               <p className="mt-4 text-body text-foreground">
@@ -103,7 +117,7 @@ export default async function CivicsQuestionPage({ params }: Props) {
               {t("This question is on the short list for people 65 or older who have been permanent residents for at least 20 years.")}
             </p>
           )}
-          <Neighbours previous={questions[index - 1]} next={questions[index + 1]} />
+          <Neighbours help={help} previous={questions[index - 1]} next={questions[index + 1]} />
         </article>
 
         <aside aria-labelledby="practice-title" className="border-t border-border pt-6 lg:sticky lg:top-24">
@@ -125,7 +139,7 @@ export default async function CivicsQuestionPage({ params }: Props) {
   );
 }
 
-async function Neighbours({ previous, next }: { previous?: QuestionPage; next?: QuestionPage }) {
+async function Neighbours({ help, previous, next }: { help: Help | null; previous?: QuestionPage; next?: QuestionPage }) {
   const t = await getT();
   const row = "press group flex min-h-14 items-center gap-3 border-t border-border py-4 text-body text-foreground hover:text-brand-text";
   return (
@@ -134,9 +148,10 @@ async function Neighbours({ previous, next }: { previous?: QuestionPage; next?: 
         <Link href={`/civics-questions/${next.slug}`} className={row}>
           <span className="flex-1">
             <span className="block text-small text-muted">{t("Next question")}</span>
-            <span lang="en" dir="ltr" className="mt-1 block rtl:text-right">
+            <span lang="en" dir="ltr" className="mt-1 block">
               {next.stem}
             </span>
+            <OwnWords help={help} text={next.stem} className="mt-1 text-small text-muted" />
           </span>
           <ChevronRight className="nudge h-5 w-5 shrink-0 text-muted rtl:rotate-180" strokeWidth={1.5} aria-hidden />
         </Link>
@@ -146,9 +161,10 @@ async function Neighbours({ previous, next }: { previous?: QuestionPage; next?: 
           <ChevronLeft className="h-5 w-5 shrink-0 text-muted rtl:rotate-180" strokeWidth={1.5} aria-hidden />
           <span className="flex-1">
             <span className="block text-small text-muted">{t("Previous question")}</span>
-            <span lang="en" dir="ltr" className="mt-1 block rtl:text-right">
+            <span lang="en" dir="ltr" className="mt-1 block">
               {previous.stem}
             </span>
+            <OwnWords help={help} text={previous.stem} className="mt-1 text-small text-muted" />
           </span>
         </Link>
       )}

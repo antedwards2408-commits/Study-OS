@@ -1,91 +1,216 @@
 "use client";
 
-import { Suspense, createContext, use, useEffect, useState, type ReactNode } from "react";
-import { Languages } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { createContext, use, useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { ChevronDown, Languages } from "lucide-react";
 import { useT } from "@/components/i18n/lang-provider";
+import { HearIcon } from "@/components/exam/speech";
+import { Button } from "@/components/ui/button";
+import { findHelp, loadHelp, splitSource, type Help, type HelpText } from "@/lib/exam/help";
+import { LANGUAGES, direction, type Lang } from "@/lib/i18n/languages";
+import { cn } from "@/lib/utils";
 
-type HelpLanguage = "en" | "es";
-type SpanishText = Record<string, { q: string; a: string[] }>;
+const EnglishContext = createContext(false);
 
-const ENGLISH = Promise.resolve<HelpLanguage>("en");
-const LanguageContext = createContext<Promise<HelpLanguage>>(ENGLISH);
-
-/** Passes on the learner's help language without holding up the page. */
-export function HelpLanguageProvider({ language, children }: { language: Promise<HelpLanguage>; children: ReactNode }) {
-  return <LanguageContext value={language}>{children}</LanguageContext>;
-}
-
-/** Practice tests and the mock interview are in English only, like the real thing. */
+/** A running practice test or mock interview: English only, like the real thing. */
 export function EnglishOnly({ children }: { children: ReactNode }) {
-  return <LanguageContext value={ENGLISH}>{children}</LanguageContext>;
+  return <EnglishContext value={true}>{children}</EnglishContext>;
+}
+/** The result after it: from here on the learner's language helps again. */
+export function HelpAgain({ children }: { children: ReactNode }) {
+  return <EnglishContext value={false}>{children}</EnglishContext>;
 }
 
-/** The official Spanish text of a question, or of its answers, for people who chose Spanish. */
-export function SpanishHelp({ questionId, part }: { questionId: string; part: "question" | "answers" }) {
-  return (
-    <Suspense>
-      <Spanish key={questionId} questionId={questionId} part={part} />
-    </Suspense>
+// The texts are one file per language, loaded once by people who read in that language.
+const files = new Map<Lang, Help | "loading" | "error">();
+const listeners = new Set<() => void>();
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+};
+function store(lang: Lang, value: Help | "loading" | "error") {
+  files.set(lang, value);
+  listeners.forEach((l) => l());
+}
+function request(lang: Lang) {
+  const now = files.get(lang);
+  if (now && now !== "error") return;
+  store(lang, "loading");
+  loadHelp(lang).then(
+    (help) => store(lang, help ?? "error"),
+    () => store(lang, "error"),
   );
 }
 
-function Spanish({ questionId, part }: { questionId: string; part: "question" | "answers" }) {
-  const t = useT();
-  const language = use(use(LanguageContext));
-  const [open, setOpen] = useState(false);
-  const [text, setText] = useState<SpanishText[string] | null | "error">();
-  const wanted = language === "es" && (open || part === "answers");
-
-  // The Spanish list is only loaded by people who use it.
+/** The texts in the learner's language. `off` in English and during a test. */
+export function useHelp(): { help: Help | null; state: "off" | "loading" | "error" | "ready" } {
+  const { lang } = useT();
+  const off = use(EnglishContext) || lang === "en";
+  const file = useSyncExternalStore(subscribe, () => (off ? undefined : files.get(lang)), () => undefined);
   useEffect(() => {
-    if (!wanted) return;
-    let current = true;
-    import("@/lib/exam/spanish.json").then(
-      (m) => current && setText((m.default as SpanishText)[questionId] ?? null),
-      () => current && setText("error"),
-    );
-    return () => {
-      current = false;
-    };
-  }, [wanted, questionId]);
+    if (!off) request(lang);
+  }, [off, lang]);
+  if (off) return { help: null, state: "off" };
+  if (file === "error") return { help: null, state: "error" };
+  return typeof file === "object" ? { help: file, state: "ready" } : { help: null, state: "loading" };
+}
 
-  if (language !== "es") return null;
-
-  if (part === "answers") {
-    if (!text || text === "error" || text.a.length === 0) return null;
-    return (
-      <div lang="es">
-        <h2 className="text-small font-medium text-muted">{t("En español")}</h2>
-        <ul className={cn("mt-1 max-w-[68ch] text-body text-muted", text.a.length > 1 && "list-disc ps-5")}>
-          {text.a.map((a) => (
-            <li key={a}>{a}</li>
-          ))}
-        </ul>
-      </div>
-    );
-  }
+/** Who translated it. People must be able to tell USCIS's words from ours. */
+function Source({ official }: { official: boolean }) {
+  const t = useT();
   return (
-    <div className="flex flex-col items-start gap-1">
+    <span className="text-caption font-normal text-muted">
+      {official ? t("Official USCIS translation") : t("Our translation, not official")}
+    </span>
+  );
+}
+
+/** One translated text, with its language and direction. */
+export function OwnText({ text, className }: { text: string; className?: string }) {
+  const { lang } = useT();
+  return (
+    <span lang={LANGUAGES[lang].tag} dir={direction(lang)} className={cn("block whitespace-pre-line", className)}>
+      {text}
+    </span>
+  );
+}
+
+/** The meaning of an official English text, right under it. Nothing in English or without a translation. */
+export function Meaning({ text, source = true, className }: { text: string; source?: boolean; className?: string }) {
+  const { help } = useHelp();
+  const found = findHelp(help, text);
+  if (!found || found.text === text) return null;
+  return (
+    <span className={cn("block", className)}>
+      <OwnText text={found.text} className="max-w-[68ch] text-body text-foreground" />
+      {source && <Source official={found.official} />}
+    </span>
+  );
+}
+
+/** One word of a vocabulary list, quieter than a sentence. */
+export function WordMeaning({ text }: { text: string }) {
+  const { help } = useHelp();
+  const found = findHelp(help, text);
+  return found && found.text !== text ? <OwnText text={found.text} className="text-small text-muted" /> : null;
+}
+
+const OPEN = "help-open";
+function wasOpen() {
+  try {
+    return localStorage.getItem(OPEN) === "1";
+  } catch {
+    return false;
+  }
+}
+let open: boolean | undefined;
+function setOpen(next: boolean) {
+  open = next;
+  try {
+    localStorage.setItem(OPEN, next ? "1" : "0");
+  } catch {
+    // Private mode: it stays open until the page is closed.
+  }
+  listeners.forEach((l) => l());
+}
+
+/**
+ * The question in the learner's language, one tap away, so they can try the English first. Once
+ * opened it stays open for the next questions, until they close it. Goes into a wrapping flex row.
+ */
+export function QuestionHelp({ text }: { text: string }) {
+  const t = useT();
+  const { help, state } = useHelp();
+  const shown = useSyncExternalStore(subscribe, () => (open ??= wasOpen()), () => false);
+  const found = findHelp(help, text);
+  if (state === "off" || (state === "ready" && !found)) return null;
+  const { name, tag } = LANGUAGES[t.lang];
+
+  return (
+    <>
       <Button
         type="button"
         variant="ghost"
         size="sm"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
+        aria-expanded={shown}
+        onClick={() => {
+          if (state === "error") request(t.lang);
+          setOpen(!shown);
+        }}
         className="-ms-4 text-brand-text"
       >
         <Languages className="h-5 w-5" strokeWidth={1.5} aria-hidden />
-        <span lang="es">{open ? t("Ocultar español") : t("En español")}</span>
+        <span className="sr-only">{t("What it means")}: </span>
+        <bdi lang={tag}>{name}</bdi>
+        <ChevronDown
+          className={cn("h-4 w-4 transition-transform duration-(--dur-fast) motion-reduce:transition-none", shown && "rotate-180")}
+          strokeWidth={1.5}
+          aria-hidden
+        />
       </Button>
-      {open && text !== undefined && (
-        <p role="status" className="max-w-[68ch] text-body text-muted" lang={text && text !== "error" ? "es" : undefined}>
-          {text === "error"
-            ? t("The Spanish text didn't load. Check your connection.")
-            : (text?.q ?? t("USCIS has no Spanish text for this question. The tutor can explain it in Spanish."))}
-        </p>
+      {shown && (
+        <div className="basis-full py-2">
+          {found ? (
+            <div className="flex items-start gap-2">
+              <div className="min-w-0 flex-1">
+                <OwnText text={found.text} className="max-w-[68ch] text-reading text-foreground" />
+                <Source official={found.official} />
+              </div>
+              <HearIcon text={found.text} lang={t.lang} />
+            </div>
+          ) : (
+            <p role="status" className="text-small text-muted">
+              {state === "error" ? t("The translation didn't load. Check your connection.") : t("Loading…")}
+            </p>
+          )}
+        </div>
       )}
+    </>
+  );
+}
+
+/** One line for a whole list of answers: only "official" when every one of them is. */
+export function ListSource({ texts }: { texts: readonly (HelpText | null)[] }) {
+  const found = texts.filter((x) => x !== null);
+  return found.length > 0 ? (
+    <p>
+      <Source official={found.every((x) => x.official)} />
+    </p>
+  ) : null;
+}
+
+/** Why the answer is right: in the learner's language first, with the English one tap away. */
+export function Explanation({ text, className }: { text: string; className?: string }) {
+  const t = useT();
+  const { help } = useHelp();
+  const { body, source } = splitSource(text);
+  const found = findHelp(help, body);
+  const english = (
+    <p lang="en" className={cn("max-w-[68ch] whitespace-pre-line text-foreground", className)}>
+      {text}
+    </p>
+  );
+  if (!found) return <div className="mt-1">{english}</div>;
+  return (
+    <div className="mt-1 flex flex-col gap-2">
+      <div className="flex items-start gap-2">
+        <OwnText text={found.text} className={cn("min-w-0 max-w-[68ch] flex-1 text-foreground", className)} />
+        <HearIcon text={found.text} lang={t.lang} />
+      </div>
+      <p className="flex flex-col">
+        <Source official={found.official} />
+        {source && <span lang="en" className="text-caption font-normal text-muted">{source}</span>}
+      </p>
+      <details className="group/english">
+        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 text-small text-brand-text [&::-webkit-details-marker]:hidden">
+          {t("Read it in English")}
+          <ChevronDown
+            className="h-4 w-4 transition-transform duration-(--dur-fast) group-open/english:rotate-180 motion-reduce:transition-none"
+            strokeWidth={1.5}
+            aria-hidden
+          />
+        </summary>
+        {english}
+      </details>
     </div>
   );
 }

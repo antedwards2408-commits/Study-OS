@@ -1,4 +1,5 @@
 import { speak, unlockVoice } from "@/components/exam/speech";
+import type { Lang } from "@/lib/i18n/languages";
 import type { ListenItem } from "@/lib/exam/listen";
 import type { Line } from "@/lib/interview/lines";
 import { makeTrack, type Track } from "./track";
@@ -7,7 +8,7 @@ import { makeTrack, type Track } from "./track";
 // that it goes on without a gap, also in a tunnel. Without recordings the voice of the device
 // reads, which only works while the screen is on.
 
-export type Phase = "question" | "pause" | "answer";
+export type Phase = "question" | "pause" | "answer" | "meaning";
 export type PlayerState = {
   index: number;
   status: "stopped" | "loading" | "playing" | "paused";
@@ -18,7 +19,15 @@ export type PlayerState = {
   silent: boolean;
 };
 
-export type Options = { pause: number; slow: boolean };
+export type Options = {
+  pause: number;
+  slow: boolean;
+  /** What a question and its answer mean, to say after them in the learner's language. Null when they don't want it. */
+  meaning?: { lang: Lang; of: (item: ListenItem) => string | null } | null;
+};
+
+/** A phone that locks in the middle of a sentence never says that it has finished. */
+const MEANING_MS = 45_000;
 
 const AHEAD = 2;
 /** Tracks kept in memory: the one before, this one and the ones ahead. */
@@ -87,7 +96,7 @@ export class ListenPlayer {
   }
 
   pause() {
-    if (this.state.device || this.state.status === "loading") {
+    if (this.state.device || this.state.status === "loading" || this.state.phase === "meaning") {
       // Read by the device: it starts the question again.
       this.halt();
       if (this.audio) delete this.audio.dataset.track;
@@ -172,7 +181,7 @@ export class ListenPlayer {
     }
     const { audio } = this;
     if (this.run !== mine || !audio) return;
-    audio.onended = () => this.run === mine && void this.start((index + 1) % this.items.length);
+    audio.onended = () => this.run === mine && this.sayMeaning(index, mine);
     audio.onerror = () => this.run === mine && this.readAloud(index, mine);
     audio.ontimeupdate = () => {
       if (this.run !== mine) return;
@@ -186,7 +195,9 @@ export class ListenPlayer {
     audio.src = track.url;
     audio.dataset.track = String(index);
     audio.playbackRate = this.options.slow ? SLOW : 1;
-    this.release();
+    // The meaning is read by the device, which needs the screen on.
+    if (this.options.meaning) void this.keepAwake();
+    else this.release();
     this.set({ status: "playing", device: false });
     try {
       await audio.play();
@@ -199,6 +210,37 @@ export class ListenPlayer {
     if (this.run !== mine) return;
     for (let i = 1; i <= AHEAD && i < this.items.length; i++)
       this.track((index + i) % this.items.length).catch(() => undefined);
+  }
+
+  /** The meaning in the learner's language, by the device, then the next question. Locked phones can't speak: there it is left out. */
+  private sayMeaning(index: number, mine: number) {
+    const { meaning, slow } = this.options;
+    const text = meaning?.of(this.items[index]);
+    let gone = false;
+    const next = () => {
+      document.removeEventListener("visibilitychange", locked);
+      if (gone || this.run !== mine) return;
+      gone = true;
+      void this.start((index + 1) % this.items.length);
+    };
+    const locked = () => {
+      if (document.hidden || this.run !== mine) next();
+    };
+    if (!meaning || !text || document.hidden) return next();
+    this.set({ phase: "meaning" });
+    // Locked in the middle of it: on with the next recording at once, while the phone still lets us.
+    document.addEventListener("visibilitychange", locked);
+    this.timer = setTimeout(next, MEANING_MS);
+    speak(text, {
+      lang: meaning.lang,
+      rate: slow ? 0.75 : 0.95,
+      // A short breath before the next question.
+      onEnd: () => {
+        if (this.run !== mine) return;
+        clearTimeout(this.timer);
+        this.timer = setTimeout(next, 800);
+      },
+    });
   }
 
   /** Without a recording. Needs the screen on, so it asks the phone for that. */
@@ -231,7 +273,7 @@ export class ListenPlayer {
             onEnd: (failed) => {
               if (this.run !== mine) return;
               if (failed) return giveUp();
-              wait(1.5, () => void this.start((index + 1) % this.items.length));
+              wait(1.5, () => this.sayMeaning(index, mine));
             },
           });
         });

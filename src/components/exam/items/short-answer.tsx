@@ -1,10 +1,12 @@
 "use client";
 
 import { useId, useState } from "react";
-import { DictateButton, HearButton, useCanDictate } from "@/components/exam/speech";
-import { SpanishHelp } from "@/components/exam/help-language";
+import { DictateButton, HearButton, HearIcon, useCanDictate } from "@/components/exam/speech";
+import { ListSource, OwnText, QuestionHelp, useHelp } from "@/components/exam/help-language";
 import { AcceptAnswer } from "@/components/exam/accept-answer";
 import { inputBorder, inputClass } from "@/components/ui/field";
+import { findHelp, findNoteHelp } from "@/lib/exam/help";
+import { countInOwnLanguage } from "@/lib/exam/help/own-language";
 import { isBlank } from "@/lib/exam/short-answer";
 import { cn } from "@/lib/utils";
 import { ItemStem, RevealPanel, scoreRevealed } from "./item-shell";
@@ -37,7 +39,7 @@ export function ShortAnswerItem({ question, value, onChange, disabled, reveal }:
         />
         <div className="flex flex-wrap gap-x-6">
           <HearButton text={question.stem} />
-          <SpanishHelp questionId={question.id} part="question" />
+          <QuestionHelp text={question.stem} />
         </div>
       </div>
 
@@ -78,6 +80,7 @@ export function ShortAnswerItem({ question, value, onChange, disabled, reveal }:
               : canDictate
                 ? t("Type it, or tap the microphone and say it. Your browser may send the recording to its speech service.")
                 : t("Spelling doesn't have to be perfect.")}
+            {micError === null && canDictate && t.lang !== "en" && ` ${t("The microphone understands English.")}`}
           </p>
         )}
       </div>
@@ -96,12 +99,32 @@ function Result({ question, reveal, value }: Pick<ShortAnswerItemProps, "questio
   const score = reveal.accepted ? { correct: true, partialScore: 1 } : scoreRevealed(question, reveal, response);
   const { accepted, note } = reveal.answer;
   const selfCheck = accepted.length === 0;
+  const { help } = useHelp();
+  const { need } = question.options;
+  // They know the answer, only not in English yet. It isn't counted, but it isn't "wrong" either.
+  const known =
+    score.correct || blank
+      ? 0
+      : countInOwnLanguage(
+          response.answers,
+          accepted.flatMap((english) => {
+            const found = findHelp(help, english);
+            return found ? [{ english, text: found.text }] : [];
+          }),
+          t.lang,
+        );
+  // Questions that ask for two or three need all of them, in either language.
+  const right = known > 0 && known + Math.round(score.partialScore * need) >= need;
 
   return (
     <RevealPanel
       score={score}
       title={score.correct
           ? undefined
+          : right
+            ? t("Right, but not in English yet")
+            : known > 0
+              ? t("Partly correct")
           : selfCheck && !blank
             ? t("Check this one yourself")
             : blank
@@ -109,11 +132,16 @@ function Result({ question, reveal, value }: Pick<ShortAnswerItemProps, "questio
               : score.partialScore > 0
                 ? undefined
                 : t("No match with the official answers")}
-      neutral={selfCheck && !blank && !score.correct}
+      neutral={(selfCheck || known > 0) && !blank && !score.correct}
       rationale={reveal.rationale}
     >
-      <OfficialAnswers accepted={accepted} note={note} need={question.options.need} />
-      <SpanishHelp questionId={question.id} part="answers" />
+      <OfficialAnswers accepted={accepted} note={note} need={need} />
+      {right && (
+        <p className="max-w-[68ch] text-body text-foreground">
+          {t("You know this one. On the test, say it in English.")}
+          {reveal.onAccept && ` ${t("If you are allowed to take the civics test in your language, count it.")}`}
+        </p>
+      )}
       {!score.correct && !blank && reveal.onAccept && (
         <AcceptAnswer selfCheck={selfCheck} onAccept={reveal.onAccept} />
       )}
@@ -121,9 +149,12 @@ function Result({ question, reveal, value }: Pick<ShortAnswerItemProps, "questio
   );
 }
 
-/** The answers on the official list, with the note USCIS adds to some of them. */
+/** The answers on the official list with their meaning, and the note USCIS adds to some of them. */
 export function OfficialAnswers({ accepted, note, need }: { accepted: string[]; note?: string; need: number }) {
   const t = useT();
+  const { help } = useHelp();
+  const own = accepted.map((a) => findHelp(help, a));
+  const ownNote = note ? findNoteHelp(help, note, t) : null;
   return (
     <div>
       <h2 className="text-small font-medium text-muted">
@@ -134,16 +165,24 @@ export function OfficialAnswers({ accepted, note, need }: { accepted: string[]; 
             : t("Official answer")}
       </h2>
       {accepted.length > 0 && (
-        <ul lang="en" className={cn("mt-1 max-w-[68ch] text-reading text-foreground", accepted.length > 1 && "list-disc ps-5")}>
-          {accepted.map((a) => (
-            <li key={a}>{a}</li>
+        <ul className={cn("mt-1 max-w-[68ch] text-reading text-foreground", accepted.length > 1 && "divide-y divide-border")}>
+          {accepted.map((a, i) => (
+            <li key={a} className={cn("flex items-start gap-2", accepted.length > 1 && "py-2")}>
+              <span className="min-w-0 flex-1">
+                <span lang="en" className="block">{a}</span>
+                {own[i] && own[i].text !== a && <OwnText text={own[i].text} className="text-body text-muted" />}
+              </span>
+              <HearIcon text={a.replace(/[()]/g, "")} />
+            </li>
           ))}
         </ul>
       )}
+      <ListSource texts={own.filter((o, i) => o?.text !== accepted[i])} />
       {note && (
-        <p lang="en" className={cn("mt-1 max-w-[68ch]", accepted.length > 0 ? "text-small text-muted" : "text-reading text-foreground")}>
-          {note}
-        </p>
+        <div className={cn("mt-1 max-w-[68ch]", accepted.length > 0 ? "text-small text-muted" : "text-reading text-foreground")}>
+          <p lang="en" >{note}</p>
+          {ownNote && <OwnText text={ownNote.text} className="mt-1" />}
+        </div>
       )}
     </div>
   );

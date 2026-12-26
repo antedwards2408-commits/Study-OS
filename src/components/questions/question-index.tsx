@@ -2,13 +2,17 @@ import Link from "next/link";
 import { PublicPage, linkClass } from "@/components/public/public-page";
 import { LinkButton } from "@/components/ui/button";
 import { EnglishNote } from "@/components/i18n/english-note";
+import { OwnLanguageRule } from "@/components/exam/own-language-rule";
+import { OwnWords } from "@/components/questions/own-words";
 import { CIVICS_2008, CIVICS_2025, type CivicsTest } from "@/lib/exam/civics";
+import { loadHelp } from "@/lib/exam/help";
 import { getQuestionPages } from "@/lib/exam/question-pages";
 import { getT } from "@/lib/i18n/server";
 
 /** All official questions of one test by topic, each with its own page. */
 export async function QuestionIndex({ test }: { test: CivicsTest }) {
   const [t, questions] = await Promise.all([getT(), getQuestionPages(test)]);
+  const help = await loadHelp(t.lang);
   const other = test === CIVICS_2025 ? CIVICS_2008 : CIVICS_2025;
   return (
     <PublicPage>
@@ -52,8 +56,11 @@ export async function QuestionIndex({ test }: { test: CivicsTest }) {
                         className="press group flex min-h-14 items-baseline gap-4 py-4 text-body text-foreground hover:text-brand-text"
                       >
                         <span className="w-8 shrink-0 text-end font-mono text-small tabular-nums text-muted">{q.number}</span>
-                        <span lang="en" dir="ltr">
-                          {q.stem}
+                        <span className="min-w-0">
+                          <span lang="en" dir="ltr" className="block">
+                            {q.stem}
+                          </span>
+                          <OwnWords help={help} text={q.stem} className="mt-1 text-muted" />
                         </span>
                       </Link>
                     </li>
@@ -63,8 +70,10 @@ export async function QuestionIndex({ test }: { test: CivicsTest }) {
             );
           })}
         </div>
+      <OwnLanguageRule className="mt-12 max-w-[720px]" />
       <p className="mt-12 max-w-prose text-small text-muted">
         {t("The questions and answers are from USCIS, word for word. Answers about people in office can change: check uscis.gov/citizenship/testupdates before your interview.")}
+        {t.lang !== "en" && ` ${t("Translations of the 2008 questions are from USCIS where it has them. The others are ours and not official.")}`}
       </p>
     </PublicPage>
   );

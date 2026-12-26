@@ -1,3 +1,4 @@
+import { Meaning } from "@/components/exam/help-language";
 import { StatePicker } from "@/components/settings/learner-choices";
 import { requireFullAccess } from "@/lib/billing/gate";
 import { questionId } from "@/lib/exam/civics";
@@ -62,11 +63,13 @@ export default async function StatePage({
     }),
   );
   const note = (kind: keyof typeof LOCAL) => {
-    const text = questions.get(ids[kind])?.answer.note?.replace(/^Answers will vary\.\s*/, "");
-    return text ? (
-      <p lang="en" className="text-body text-muted">
-        {text}
-      </p>
+    const full = questions.get(ids[kind])?.answer.note;
+    const text = full?.replace(/^Answers will vary\.\s*/, "");
+    return full && text ? (
+      <div className="text-body text-muted">
+        <p lang="en">{text}</p>
+        <Meaning text={full} className="mt-1" />
+      </div>
     ) : null;
   };
   const big = "text-title-3 text-foreground";
@@ -152,7 +155,10 @@ export default async function StatePage({
         <dl className="border-b border-border">
           {answers.map(([kind, answer]) => (
             <div key={kind} className="border-t border-border py-5">
-              <dt lang="en" className="mb-2 text-body text-muted">{questions.get(ids[kind])?.stem ?? kind}</dt>
+              <dt className="mb-2">
+                <span lang="en" className="block text-body text-muted">{questions.get(ids[kind])?.stem ?? kind}</span>
+                <Meaning text={questions.get(ids[kind])?.stem ?? kind} source={false} />
+              </dt>
               <dd>{answer}</dd>
             </div>
           ))}

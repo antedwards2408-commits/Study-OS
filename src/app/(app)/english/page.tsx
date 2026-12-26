@@ -1,3 +1,6 @@
+import { OwnLanguageRule } from "@/components/exam/own-language-rule";
+import { WordMeaning } from "@/components/exam/help-language";
+import { HearIcon } from "@/components/exam/speech";
 import { LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Section } from "@/components/ui/list";
@@ -21,7 +24,23 @@ async function WordList({ groups }: { groups: readonly WordGroup[] }) {
       {groups.map((g) => (
         <div key={g.name} className="grid gap-1 border-t border-border py-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
           <dt className="text-small text-muted">{t(g.name)}</dt>
-          <dd lang="en" className="text-body text-foreground">{g.words.join(", ")}</dd>
+          <dd className="text-body text-foreground">
+            {t.lang === "en" ? (
+              g.words.join(", ")
+            ) : (
+              <ul className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
+                {g.words.map((word) => (
+                  <li key={word} className="flex items-start gap-1">
+                    <span className="min-w-0 flex-1">
+                      <span lang="en" className="block">{word}</span>
+                      <WordMeaning text={word} />
+                    </span>
+                    <HearIcon text={word.replace("/", ", ")} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </dd>
         </div>
       ))}
     </dl>
@@ -77,6 +96,8 @@ export default async function EnglishPage() {
           </Card>
         ))}
       </div>
+      <OwnLanguageRule className="max-w-[720px]" />
+
       <Section title={t("What passes")} className="max-w-[720px]">
         <ul className="list-disc space-y-2 ps-5 text-body text-foreground">
           <li>{t("Reading: say every important word without long stops. An accent is fine.")}</li>

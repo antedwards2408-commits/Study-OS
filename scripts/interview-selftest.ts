@@ -1,11 +1,10 @@
-// Checks the mock interview, the English test, the state answers and the Spanish text.
+// Checks the mock interview, the English test and the state answers.
 //   npx tsx scripts/interview-selftest.ts
 // With the three official lists saved in a folder (senators.xml, house.xml, governors.html),
 // give that folder to check those too:  npx tsx scripts/interview-selftest.ts <folder>
 import { readFileSync } from "node:fs";
 import { CIVICS_2008, CIVICS_2025, questionId } from "../src/lib/exam/civics";
 import { READING, READING_WORDS, WRITING, WRITING_WORDS, checkReading, checkWriting } from "../src/lib/exam/english-test";
-import spanish from "../src/lib/exam/spanish.json";
 import { HOME_STATES } from "../src/lib/gov/states";
 import { parseGovernors, parseRepresentatives, parseSenators } from "../src/lib/gov/parse";
 import { GREETING, PHRASES, SPEAKING_QUESTIONS, asksForHelp, asksToRepeat, civicsIntro, fullSpeakingPlan, givesUp, isPlainYesNo, ownSpeakingPlan, refuses, speakingPlan, withoutQuestion } from "../src/lib/interview/script";
@@ -275,14 +274,6 @@ const clip = (n: number) => bytes(joinWav([wav(Array.from({ length: n }, (_, i) 
 const track = makeTrack(clip(48000), clip(24000), 5);
 check("question, silence, answer in one file", track?.questionEnds === 1 && track.answerStarts === 6 && track.file.size === 44 + 48000 + 5 * 48000 + 24000 + 1.5 * 48000);
 check("other files are refused", makeTrack(new ArrayBuffer(10), clip(10), 3) === null && makeTrack(clip(10), bytes(Buffer.alloc(100)), 3) === null);
-
-console.log("\n== Spanish ==");
-const es = spanish as Record<string, { q: string; a: string[] }>;
-const ids = new Set(rows.map((r) => r.id));
-check("every Spanish text belongs to a question", Object.keys(es).every((id) => ids.has(id)));
-check("the whole 2008 list is there", Array.from({ length: 100 }, (_, i) => questionId("2008", i + 1)).every((id) => es[id]?.q));
-check("no names of people in office", [28, 29, 40, 43, 46, 47].every((n) => es[questionId("2008", n)].a.length === 0));
-check("clean text", Object.values(es).every((t) => !/\*|\s{2}|_/.test(t.q) && t.q.length > 8));
 
 console.log("\n== States ==");
 check("50 states, D.C. and 5 territories", HOME_STATES.length === 56 && new Set(HOME_STATES.map((s) => s.code)).size === 56);

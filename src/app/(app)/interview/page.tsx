@@ -4,7 +4,7 @@ import { Lock } from "lucide-react";
 import { SessionIntro } from "@/components/exam/session-intro";
 import { LinkButton } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { RowList, Section } from "@/components/ui/list";
+import { RowLink, RowList, Section } from "@/components/ui/list";
 import { InterviewProgress } from "@/components/interview/progress";
 import { OwnFormCard } from "@/components/interview/own-form-card";
 import { hasFullAccess } from "@/lib/billing/gate";
@@ -135,6 +135,14 @@ async function FullInterviews({ past, userId }: { past: PastInterview[]; userId:
         ]}
         actions={<LinkButton href="/interview/run">{t("Start the interview")}</LinkButton>}
       />
+
+      <RowList className="max-w-[720px]">
+        <RowLink
+          href="/interview/officer"
+          title={t("What the officer says")}
+          meta={t("Every question and sentence, to hear and understand before you start")}
+        />
+      </RowList>
 
       <OwnFormCard userId={userId} />
 

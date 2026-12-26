@@ -1,4 +1,4 @@
-# Mock interview, English practice, state answers, Spanish and tutor
+# Mock interview, English practice, state answers and tutor
 
 All texts are official (USCIS lists, Form N-400, USCIS interview video and textbook). Nothing is made up; keep it that way. All of it comes with full access (`docs/billing.md`), except one free mock interview.
 
@@ -11,7 +11,8 @@ All texts are official (USCIS lists, Form N-400, USCIS interview video and textb
 | Interview day | `/guide` | `src/lib/guide.ts` |
 | Reading and writing | `/english` | `src/lib/exam/english-test.ts`, `src/components/english/` |
 | Your state | `/state` | `src/lib/gov/`, `src/lib/exam/local-answers.ts` |
-| Spanish | Settings | `src/lib/exam/spanish.json`, `src/components/exam/help-language.tsx` |
+| What the officer says | `/interview/officer` | `OFFICER_LINES` in `src/lib/interview/script.ts` |
+| Learning in one's own language | everywhere | [languages.md](languages.md) |
 | Tutor | `/tutor` | `src/lib/ai/tutor.ts`, `src/lib/ai/tutor-context.ts` |
 
 - **The mock interview** has four parts in two lengths. Short: 3 questions about the learner, their Form N-400 and a word on it; 1 sentence to read; 1 to write; 5 civics questions. Full: how are you, the oath and 13 more questions; up to 3 sentences to read and 3 to write (one right is enough); civics with the official rules of the chosen list (2025: up to 20, 12 right; 2008: up to 10, 6 right), and like a real officer it stops when the result is clear. If the learner then counts a wrong answer as right, the scorecard offers to go on. Without the oath the first part is not passed. Rules and order: `src/lib/interview/scores.ts`, `script.ts` and `state.ts`.
@@ -28,6 +29,5 @@ All texts are official (USCIS lists, Form N-400, USCIS interview video and textb
 - **Without the AI** people can type. Yes/no and civics answers are checked against the official list, other answers count as understood, and the scorecard says which ones nobody checked.
 - **Marking:** civics 3 of 5 in the short one, the official share (12 of 20, 6 of 10). Reading and writing: all content words. About the learner: two thirds understood; USCIS gives no number for that, this one is ours.
 - **People in office** come from senate.gov, clerk.house.gov and nga.org, cached for a day. If a site can't be read, the page links to the official one instead of showing a name.
-- **Spanish:** `python3 scripts/build-spanish.py <docx from uscis.gov>`. USCIS has all 100 questions of the 2008 test and nothing for the 2025 test, so only questions that are the same on both lists have Spanish text there (45 of 128).
 - **Before migration 0010 has run** everything opens, but the state, the language, reminders and interview scores are not remembered.
 - **Checks:** `npx tsx scripts/interview-selftest.ts`

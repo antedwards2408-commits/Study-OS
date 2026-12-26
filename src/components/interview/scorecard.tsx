@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { AcceptAnswer, postAccept } from "@/components/exam/accept-answer";
+import { Meaning } from "@/components/exam/help-language";
 import { OfficialAnswers } from "@/components/exam/items";
 import { Button, LinkButton } from "@/components/ui/button";
 import { reopenCivics, saveInterview } from "@/lib/actions/interview";
@@ -132,6 +133,7 @@ export function Scorecard({
           <p className="mb-6 text-body text-foreground">
             <span className="mb-1 block text-small font-medium text-muted">{t("Officer Taylor")}</span>
             <span lang="en">{textOf(closing)}</span>
+            <Meaning text={textOf(closing)} source={false} />
           </p>
           <h1 ref={heading} tabIndex={-1} className="text-title-1 text-foreground outline-none">
             {passed ? t("You passed this interview") : t("Not passed yet")}
@@ -274,7 +276,10 @@ function TurnRow({
   return (
     <li className="flex flex-col gap-3 py-6">
       <div className="flex items-start justify-between gap-4">
-        <h3 lang="en" className="min-w-0 text-title-3 text-foreground">{question}</h3>
+        <div className="min-w-0">
+          <h3 lang="en" className="text-title-3 text-foreground">{question}</h3>
+          <Meaning text={question} className="mt-1" />
+        </div>
         <Mark
           passed={passed}
           words={

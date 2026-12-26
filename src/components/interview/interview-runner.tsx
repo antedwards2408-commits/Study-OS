@@ -1,5 +1,6 @@
 "use client";
 
+import { HelpAgain } from "@/components/exam/help-language";
 import Link from "next/link";
 import {
   useCallback,
@@ -425,12 +426,14 @@ function Interview({
 
   if (phase === "done")
     return (
-      <Scorecard
-        state={state}
-        previous={previous}
-        onAccept={(turn) => dispatch({ type: "accept", turn })}
-        onGoOn={() => dispatch({ type: "resume" })}
-      />
+      <HelpAgain>
+        <Scorecard
+          state={state}
+          previous={previous}
+          onAccept={(turn) => dispatch({ type: "accept", turn })}
+          onGoOn={() => dispatch({ type: "resume" })}
+        />
+      </HelpAgain>
     );
 
   const question = phase === "speaking" ? speakingQuestion(plan.speaking[index]) : undefined;

@@ -11,7 +11,7 @@ export async function switchLanguage(form: FormData): Promise<void> {
   if (!isLang(lang)) return;
   // The new cookie also makes Next send the page again in the new language.
   (await cookies()).set(LANG_COOKIE, lang, { maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
-  // The official USCIS text next to a question exists in Spanish only.
+  // Reminder emails are in English or Spanish.
   // Does nothing for visitors. If it fails, the page still changes.
   await saveLearnerSettings({ language: lang === "es" ? "es" : "en" });
 }

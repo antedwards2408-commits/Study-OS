@@ -20,7 +20,7 @@ const REASONS = [
   },
   {
     title: "In your language",
-    body: "Choose your language at the top of the page. The tutor explains in it too. If you read Spanish, you can also see the official USCIS Spanish text where there is one. The test itself stays in English.",
+    body: "Choose your language at the top of the page. See what every question, answer and explanation means in it, and ask the tutor in it. You learn the answers in English, because the test is in English.",
   },
   {
     title: "Short sessions on your phone",

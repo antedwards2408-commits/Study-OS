@@ -2,9 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
-import { HelpLanguageProvider } from "@/components/exam/help-language";
 import { hasFullAccess } from "@/lib/billing/gate";
-import { getLearnerSettings } from "@/lib/learner/settings";
 import { Sidebar, MobileTabBar } from "@/components/app-shell/sidebar";
 import { SignOutButton } from "@/components/app-shell/sign-out-button";
 import { getT } from "@/lib/i18n/server";
@@ -45,7 +43,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         </header>
 
         <main id="content" tabIndex={-1} className="page flex-1 pt-6 pb-28 outline-none md:pt-8 lg:pb-16">
-          <HelpLanguageProvider language={helpLanguage()}>{children}</HelpLanguageProvider>
+          {children}
         </main>
       </div>
 
@@ -63,10 +61,3 @@ async function DisplayName() {
   const { data: profile } = await supabase.from("profiles").select("full_name, email").eq("id", user.id).single();
   return profile?.full_name || profile?.email || user.email;
 }
-
-/** Not awaited: questions show at once, and the Spanish button when the answer is there. */
-const helpLanguage = () =>
-  getLearnerSettings().then(
-    (s) => s.language,
-    () => "en" as const,
-  );

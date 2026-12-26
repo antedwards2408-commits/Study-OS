@@ -19,7 +19,7 @@ const files = (readdirSync(SRC, { recursive: true }) as string[])
 const TEXT = /^(title|label|shortLabel|body|detail|term|hint|word|text|q|a|name|lead|domain|message|error|feedback|upgrade|when)$/;
 /** English on purpose: what the officer says, the test itself, names and emails. */
 const ENGLISH =
-  /lib\/(interview\/(script|lines)|exam\/(words|english-test|short-answer|spanish|local-answers|engine)|gov|ai\/(tutor|officer|tutor-context|wav|groq))|app\/api|global-error/;
+  /lib\/(interview\/(script|lines)|exam\/(words|english-test|short-answer|local-answers|engine)|gov|ai\/(tutor|officer|tutor-context|wav|groq))|app\/api|global-error/;
 
 const wanted = new Map<string, string>();
 const literals = new Set<string>();
