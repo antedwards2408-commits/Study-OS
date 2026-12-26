@@ -13,6 +13,10 @@ The menu (`src/components/i18n/language-menu.tsx`) is in the header of every pag
 - The translations were made by AI. Have a native speaker read a language before advertising in it.
 - Every page reads the cookie, so no page is static any more.
 
+## Browser translators
+
+Chrome's own translator replaces the texts on a page, which crashes React. Pages in any language but English say `translate="no"`, picking a language on a page that a browser has translated loads it again, and `lib/browser-translator.ts` keeps React going on English pages.
+
 ## Learning in one's own language
 
 The test is in English, so the English is always there. Next to it people see what it means in the language they read the site in: every question, answer, note and explanation, the reading and writing sentences, the examples on the word cards, and what the officer says.

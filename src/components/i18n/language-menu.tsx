@@ -4,7 +4,9 @@ import { useEffect, useRef } from "react";
 import { Check, ChevronDown, Languages } from "lucide-react";
 import { useFormStatus } from "react-dom";
 import { switchLanguage } from "@/lib/actions/language";
+import { isTranslatedByBrowser } from "@/lib/browser-translator";
 import { LANGS, LANGUAGES, type Lang } from "@/lib/i18n/languages";
+import { LANG_COOKIE } from "@/lib/i18n/translate";
 import { cn } from "@/lib/utils";
 import { loadTexts, useT } from "./lang-provider";
 
@@ -100,8 +102,17 @@ function Options({ current, onDone }: { current: Lang; onDone: () => void }) {
             type="submit"
             name="lang"
             value={lang}
-            // The texts and the page then arrive side by side.
-            onClick={() => void loadTexts(lang).catch(() => undefined)}
+            onClick={(event) => {
+              if (isTranslatedByBrowser()) {
+                // Texts the browser has replaced can't be changed any more: get a clean page.
+                event.preventDefault();
+                document.cookie = `${LANG_COOKIE}=${lang}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
+                window.location.reload();
+                return;
+              }
+              // The texts and the page then arrive side by side.
+              void loadTexts(lang).catch(() => undefined);
+            }}
             aria-current={lang === current ? "true" : undefined}
             className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 text-body text-foreground hover:bg-fill aria-[current=true]:font-medium aria-[current=true]:text-brand-text"
           >
