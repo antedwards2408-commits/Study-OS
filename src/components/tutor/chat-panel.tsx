@@ -18,16 +18,19 @@ export function ChatPanel({
   initialMessages,
   suggestions,
   plan,
+  draft = "",
 }: {
   initialMessages: ChatPanelMessage[];
   /** One-tap questions. */
   suggestions: readonly string[];
   /** What the learner's plan gives them, in one line. */
   plan: React.ReactNode;
+  /** Already in the box, for the learner to send or change. */
+  draft?: string;
 }) {
   const t = useT();
   const [messages, setMessages] = useState<ChatPanelMessage[]>(initialMessages);
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(draft);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<{ message: string; upgrade: boolean } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);

@@ -7,6 +7,9 @@
 // The words and their meanings are from the USCIS practice test "Vocabulary for the Naturalization
 // Interview: Self-Test 2"; the officer asks "What does ... mean?".
 
+import { CIVICS_2008, CIVICS_2025 } from "@/lib/exam/civics";
+import { CIVICS_RULES } from "./scores";
+
 export type SpeakingQuestion = {
   id: string;
   text: string;
@@ -209,6 +212,30 @@ export const SPEAKING_QUESTIONS: readonly SpeakingQuestion[] = [
   ...FORM,
   ...ALLEGIANCE,
   ...WORDS,
+];
+
+export type OfficerPart = "beginning" | "about-you" | "your-form" | "words" | "tests" | "between";
+/** Everything the officer can say, in the order of an interview, to study beforehand. */
+export const OFFICER_LINES: readonly { id: OfficerPart; lines: readonly { text: string; meaning?: string }[] }[] = [
+  {
+    id: "beginning",
+    lines: [{ text: GREETING }, ...OPENING.flatMap((q) => [...(q.intro ? [{ text: q.intro }] : []), { text: q.text }]), { text: PHRASES.seated }],
+  },
+  { id: "about-you", lines: [...ABOUT_YOU, TIMES_MARRIED] },
+  { id: "your-form", lines: [...FORM, ...ALLEGIANCE] },
+  { id: "words", lines: WORDS },
+  {
+    id: "tests",
+    lines: [
+      ...[PHRASES.reading, PHRASES.readAnother, PHRASES.writing, PHRASES.writeAnother],
+      ...[civicsIntro(CIVICS_RULES.asked, false), civicsIntro(CIVICS_2025.asked, true), civicsIntro(CIVICS_2008.asked, true)],
+      PHRASES.closing,
+    ].map((text) => ({ text })),
+  },
+  {
+    id: "between",
+    lines: [PHRASES.thanks, PHRASES.good, PHRASES.correct, PHRASES.goOn, PHRASES.ofCourse, PHRASES.sayAgain, PHRASES.different].map((text) => ({ text })),
+  },
 ];
 
 const BY_ID = new Map(SPEAKING_QUESTIONS.map((q) => [q.id, q]));

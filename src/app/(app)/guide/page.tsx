@@ -1,3 +1,4 @@
+import { Meaning } from "@/components/exam/help-language";
 import { HearButton } from "@/components/exam/speech";
 import { BringList } from "@/components/guide/bring-list";
 import { Sources } from "@/components/guide/sources";
@@ -27,7 +28,8 @@ async function Steps({ steps, numbered = false }: { steps: readonly GuideStep[];
               {step.says && (
                 <div className="mt-3 border-s-2 border-border ps-4">
                   <p className="text-small text-muted">{t("The officer says")}</p>
-                  <p lang="en" dir="ltr" className="text-body text-foreground rtl:text-end">{step.says}</p>
+                  <p lang="en" dir="ltr" className="text-body text-foreground">{step.says}</p>
+                  <Meaning text={step.says} className="mt-1" />
                   <HearButton text={step.says} label={t("Hear it")} />
                 </div>
               )}

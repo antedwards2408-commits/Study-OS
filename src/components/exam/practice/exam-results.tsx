@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Check, ChevronDown, X } from "lucide-react";
 import { AcceptAnswer, postAccept } from "@/components/exam/accept-answer";
+import { Explanation, Meaning } from "@/components/exam/help-language";
 import { OfficialAnswers } from "@/components/exam/items/short-answer";
 import { isBlank } from "@/lib/exam/short-answer";
 import { cn } from "@/lib/utils";
@@ -83,6 +84,7 @@ export function ExamAnswers({
                     <span className="mt-0.5 w-6 shrink-0 font-mono text-small tabular-nums text-muted">{item.number}</span>
                     <span className="min-w-0 flex-1">
                       <span lang="en" className="block text-body text-foreground">{item.stem}</span>
+                      <Meaning text={item.stem} source={false} />
                       <span
                         className={cn(
                           "mt-1 flex items-center gap-1 text-small",
@@ -105,6 +107,7 @@ export function ExamAnswers({
                     />
                   </summary>
                   <div className="flex flex-col gap-4 pb-6 ps-9">
+                    <Meaning text={item.stem} />
                     {!blank && (
                       <div>
                         <h3 className="text-small font-medium text-muted">{t("Your answer")}</h3>
@@ -117,7 +120,7 @@ export function ExamAnswers({
                     {item.explanation && (
                       <div>
                         <h3 className="text-small font-medium text-muted">{t("Explanation")}</h3>
-                        <p lang="en" className="mt-1 max-w-[68ch] whitespace-pre-line text-body text-foreground">{item.explanation}</p>
+                        <Explanation text={item.explanation} className="text-body" />
                       </div>
                     )}
                     {!item.correct && !blank && <AcceptAnswer onAccept={() => onAccept(item.questionId)} />}

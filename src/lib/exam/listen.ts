@@ -8,7 +8,15 @@ import { safeParseQuestion } from "./schemas";
 import type { AuthedContext } from "./session-service";
 
 /** One question to listen to, and the official answer as it is read out. */
-export type ListenItem = { id: string; question: Line; answer: Line; missed: boolean; senior: boolean };
+export type ListenItem = {
+  id: string;
+  question: Line;
+  answer: Line;
+  /** The answers that are read out, as they are on the official list. */
+  answers: string[];
+  missed: boolean;
+  senior: boolean;
+};
 
 /** The whole list in the official order. `left` counts the questions without an answer yet: they depend on the state. */
 export async function getListenItems(
@@ -34,6 +42,7 @@ export async function getListenItems(
         id: q.id,
         question: questionLine(q.id, q.stem),
         answer: answerLine(q.id, said),
+        answers: q.answer.accepted.slice(0, Math.max(1, q.options.need)),
         missed: results.get(q.id) === false,
         senior: test.senior.includes(questionNumber(q.id)),
       },

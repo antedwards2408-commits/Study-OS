@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, CheckCircle2, RotateCcw } from "lucide-react";
+import { Meaning } from "@/components/exam/help-language";
 import { HearButton } from "@/components/exam/speech";
 import { useT } from "@/components/i18n/lang-provider";
 import { Button } from "@/components/ui/button";
@@ -129,7 +130,7 @@ export function WordCards({ initialKnown }: { initialKnown: string[] }) {
                 )}
               </dt>
               <dd className="text-body text-muted">
-                <Meaning text={c.meaning} />
+                <WordMeaning text={c.meaning} />
               </dd>
             </div>
           ))}
@@ -140,12 +141,12 @@ export function WordCards({ initialKnown }: { initialKnown: string[] }) {
 }
 
 /** The official English meaning, and ours in the reader's language under it. */
-function Meaning({ text, className }: { text: string; className?: string }) {
+function WordMeaning({ text, className }: { text: string; className?: string }) {
   const t = useT();
   const translated = t(text);
   return (
     <>
-      <span lang="en" dir="ltr" className={cn("block rtl:text-right", className)}>
+      <span lang="en" dir="ltr" className={cn("block", className)}>
         {text}
       </span>
       {translated !== text && <span className="mt-1 block text-foreground">{translated}</span>}
@@ -182,7 +183,7 @@ function Flashcard({
   // Form N-400 explains some words in brackets right in the question. Those wait for the meaning.
   const givesAway = card.example.includes(`(${card.meaning})`);
   const example = (
-    <p lang="en" dir="ltr" className="mt-4 text-reading text-muted rtl:text-right">
+    <p lang="en" dir="ltr" className="mt-4 text-reading text-muted">
       “{card.example}”
     </p>
   );
@@ -192,7 +193,7 @@ function Flashcard({
       <p className="mt-4 text-small text-muted">
         {left === 1 ? t("Last word in this round") : t("{count} words left in this round", { count: left })}
       </p>
-      <h2 ref={word} tabIndex={-1} lang="en" dir="ltr" className="mt-6 text-title-1 text-balance text-foreground outline-none rtl:text-right">
+      <h2 ref={word} tabIndex={-1} lang="en" dir="ltr" className="mt-6 text-title-1 text-balance text-foreground outline-none">
         {card.word}
       </h2>
       <div className="mt-2">
@@ -203,9 +204,10 @@ function Flashcard({
         <div ref={meaning} tabIndex={-1} className="enter mt-6 border-t border-border pt-6 text-reading outline-none">
           <p className="text-small text-muted">{t("Meaning")}</p>
           <div className="mt-1">
-            <Meaning text={card.meaning} className="font-medium text-foreground" />
+            <WordMeaning text={card.meaning} className="font-medium text-foreground" />
           </div>
           {givesAway && example}
+          <Meaning text={card.example} source={false} className="mt-4" />
         </div>
       )}
       <div className="mt-auto flex flex-wrap gap-3 pt-8">

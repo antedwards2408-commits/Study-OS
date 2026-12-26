@@ -2,6 +2,7 @@ import "server-only";
 
 import { LANGUAGES } from "@/lib/i18n/languages";
 import { getLang } from "@/lib/i18n/server";
+import { findHelp, loadHelp } from "@/lib/exam/help";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 import { trustedClient } from "@/lib/supabase/admin";
@@ -28,24 +29,38 @@ const COMMON = new Set(
   ),
 );
 
+/** Chinese has no spaces, and Korean joins endings to a word: there every two characters count as one. */
+const pairs = (word: string): string[] =>
+  /^[\p{Script=Han}\p{Script=Hangul}]{3,}$/u.test(word)
+    ? Array.from({ length: [...word].length - 1 }, (_, i) => [...word].slice(i, i + 2).join(""))
+    : [word];
+
 function keywords(text: string): Set<string> {
   const words = text
     .normalize("NFD")
     .replace(/[\u0300-\u036f’']/g, "")
+    .normalize("NFC")
     .toLowerCase()
-    .split(/[^a-z0-9]+/);
+    .split(/[^\p{L}\p{M}\p{N}]+/u)
+    .flatMap(pairs);
   // A plain "s" at the end is dropped, so "senators" finds "senator".
   return new Set(words.filter((w) => w.length > 1 && !COMMON.has(w)).map((w) => w.replace(/(?<=[a-z]{3})s$/, "")));
 }
 
 /** Questions that share the most telling words with `text`; rare words count more. */
-export function findQuestions(questions: readonly Question[], text: string, limit = MATCHES): Question[] {
+export function findQuestions(
+  questions: readonly Question[],
+  text: string,
+  limit = MATCHES,
+  /** The same text in the learner's language. */
+  translate: (english: string) => string = () => "",
+): Question[] {
   const wanted = keywords(text);
   if (wanted.size === 0) return [];
   const docs = questions.map((q) => ({
     q,
-    stem: keywords(q.stem),
-    answer: keywords(q.type === "short_answer" ? q.answer.accepted.join(" ") : ""),
+    stem: keywords(`${q.stem} ${translate(q.stem)}`),
+    answer: keywords(q.type === "short_answer" ? q.answer.accepted.map((a) => `${a} ${translate(a)}`).join(" ") : ""),
   }));
   const weight = new Map(
     [...wanted].map((w) => [
@@ -82,7 +97,7 @@ export async function tutorContext(
   question: string,
 ): Promise<string> {
   const parts: string[] = [];
-  const settings = await getLearnerSettings().catch(() => null);
+  const [settings, lang] = await Promise.all([getLearnerSettings().catch(() => null), getLang()]);
   try {
     const [first, last] = questionRange(test);
     const { data, error } = await trustedClient(supabase)
@@ -99,7 +114,9 @@ export async function tutorContext(
 
     parts.push(`The learner takes the ${test.name}: up to ${test.asked} questions, ${test.need} right to pass.`);
 
-    const matches = findQuestions(all, question);
+    // They may ask in the language they read the site in.
+    const help = await loadHelp(lang).catch(() => null);
+    const matches = findQuestions(all, question, MATCHES, (english) => findHelp(help, english)?.text ?? "");
     if (matches.length > 0) {
       parts.push(
         `Official questions that may fit what they ask (from the USCIS list, more reliable than your memory):\n${matches.map(line).join("\n")}`,
@@ -122,9 +139,7 @@ export async function tutorContext(
   } catch (err) {
     console.error("[tutor] context failed", err instanceof Error ? err.message : err);
   }
-  // The language they read the site in, or Spanish when they turned that on in Settings.
-  const lang = await getLang();
-  const spoken = settings?.language === "es" ? "Spanish" : LANGUAGES[lang].english;
+  const spoken = LANGUAGES[lang].english;
   if (spoken !== "English") {
     parts.push(
       `Explain in simple ${spoken}. Always give the test question and its official answer in English too, because the interview is in English.`,

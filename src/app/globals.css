@@ -106,6 +106,10 @@
     direction: ltr;
     unicode-bidi: isolate;
   }
+  /* ...but on the same side as the text around it. */
+  [dir="rtl"] [lang="en"]:not(input, textarea) {
+    text-align: right;
+  }
   /* The tight tracking is made for Latin letters. It breaks joined and stacked scripts. */
   :root:is(:lang(ar), :lang(hi), :lang(zh), :lang(ko)) {
     --text-display--letter-spacing: 0;

@@ -1,5 +1,6 @@
 "use client";
 
+import { AskTutor } from "@/components/tutor/ask-tutor";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -422,9 +423,9 @@ export function SessionRunner({
         const withModifier = event.metaKey || event.ctrlKey;
         // In a one-line answer box plain Enter submits; in anything longer it doesn't.
         if (typing && !withModifier && (event.target as HTMLElement).tagName !== "INPUT") return;
-        // Let focused buttons/links handle plain Enter natively (avoids double actions).
+        // Let focused buttons, links and fold-outs handle plain Enter natively (avoids double actions).
         const target = event.target as HTMLElement | null;
-        if (!withModifier && target && (target.tagName === "BUTTON" || target.tagName === "A")) return;
+        if (!withModifier && target?.closest?.("button, a, summary")) return;
         if (phase === "answering") {
           event.preventDefault();
           void submit();
@@ -585,6 +586,11 @@ export function SessionRunner({
                     : undefined
                 }
               />
+              {showFeedback && result?.reveal && (
+                <div className="mt-4">
+                  <AskTutor question={question.stem} />
+                </div>
+              )}
             </div>
           </div>
         )}

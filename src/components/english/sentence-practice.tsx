@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, XCircle } from "lucide-react";
+import { Meaning } from "@/components/exam/help-language";
 import { HearButton } from "@/components/exam/speech";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -147,7 +148,10 @@ export function SentenceResult({
       <dl className="flex flex-col gap-4 text-body">
         <div>
           <dt className="text-small font-medium text-muted">{t("The sentence")}</dt>
-          <dd lang="en" className="mt-1 text-reading text-foreground">{sentence}</dd>
+          <dd className="mt-1">
+            <span lang="en" className="block text-reading text-foreground">{sentence}</span>
+            <Meaning text={sentence} className="mt-1" />
+          </dd>
         </div>
         {heard && (
           <div>

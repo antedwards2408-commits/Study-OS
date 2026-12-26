@@ -2,10 +2,14 @@
 
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Loader2, Pause, Play, SkipBack, SkipForward } from "lucide-react";
+import { OwnText, Meaning, useHelp } from "@/components/exam/help-language";
+import { useHasVoice } from "@/components/exam/speech";
 import { useT } from "@/components/i18n/lang-provider";
 import { Card } from "@/components/ui/card";
 import { questionNumber } from "@/lib/exam/civics";
+import { findHelp } from "@/lib/exam/help";
 import type { ListenItem } from "@/lib/exam/listen";
+import { LANGUAGES } from "@/lib/i18n/languages";
 import { cn } from "@/lib/utils";
 import { ListenPlayer, type Phase } from "./player";
 
@@ -15,12 +19,13 @@ const PHASES: Record<Phase, string> = {
   question: "Listen to the question",
   pause: "Your turn: say the answer",
   answer: "The official answer",
+  meaning: "What it means",
 };
 
 const roundButton =
   "press inline-flex h-14 w-14 items-center justify-center rounded-full bg-fill text-foreground hover:bg-fill-strong";
 
-type Remembered = { list?: ListId; pause?: number; slow?: boolean; at?: Partial<Record<ListId, string>> };
+type Remembered = { list?: ListId; pause?: number; slow?: boolean; explain?: boolean; at?: Partial<Record<ListId, string>> };
 function remembered(key: string): Remembered {
   try {
     const data: unknown = JSON.parse(localStorage.getItem(key) ?? "null");
@@ -60,6 +65,10 @@ function Player({ items, storageKey }: { items: ListenItem[]; storageKey: string
   const [list, setList] = useState<ListId>(start.list && lists[start.list]?.length > 0 ? start.list : "all");
   const [pause, setPause] = useState<number>(PAUSES.find((p) => p === start.pause) ?? 5);
   const [slow, setSlow] = useState(start.slow ?? false);
+  const [explain, setExplain] = useState(start.explain ?? true);
+  const { help } = useHelp();
+  const hasVoice = useHasVoice(t.lang);
+  const canExplain = help !== null && hasVoice;
   const [player] = useState(() => {
     const p = new ListenPlayer();
     p.setOptions({ pause, slow });
@@ -76,6 +85,25 @@ function Player({ items, storageKey }: { items: ListenItem[]; storageKey: string
   }
 
   useEffect(() => () => player.stop(), [player]);
+
+  // The translations and the voices of the device come a moment later than the page.
+  useEffect(() => {
+    player.setOptions({
+      pause,
+      slow,
+      meaning:
+        explain && canExplain
+          ? {
+              lang: t.lang,
+              of: (item) => {
+                // "Seis (6) años" says the number once. The names of people in office have no translation.
+                const own = [item.question.text, ...item.answers].map((text) => findHelp(help, text)?.text.replace(/\s*[(（][\d,.]+[)）]/g, ""));
+                return own[0] ? own.filter(Boolean).join(". ").replace(/([?？؟।.])\. /g, "$1 ") : null;
+              },
+            }
+          : null,
+    });
+  }, [player, pause, slow, explain, canExplain, help, t.lang]);
 
   useEffect(() => {
     if (current) remember(storageKey, { at: { ...remembered(storageKey).at, [list]: current.id } });
@@ -104,18 +132,22 @@ function Player({ items, storageKey }: { items: ListenItem[]; storageKey: string
   }, [stem]);
 
   if (!current) return null;
+  const ownAnswers = current.answers.flatMap((a) => {
+    const own = findHelp(help, a)?.text;
+    return own && own !== a ? [own] : [];
+  });
 
   function choose(id: ListId) {
     setList(id);
     remember(storageKey, { list: id });
     player.open(lists[id], position(id));
   }
-  function change(next: { pause?: number; slow?: boolean }) {
-    const options = { pause, slow, ...next };
+  function change(next: { pause?: number; slow?: boolean; explain?: boolean }) {
+    const options = { pause, slow, explain, ...next };
     setPause(options.pause);
     setSlow(options.slow);
+    setExplain(options.explain);
     remember(storageKey, options);
-    player.setOptions(options);
   }
 
   return (
@@ -133,11 +165,15 @@ function Player({ items, storageKey }: { items: ListenItem[]; storageKey: string
           <h2 lang="en" dir="ltr" className="text-title-1 text-balance text-foreground">
             {current.question.text}
           </h2>
+          <Meaning text={current.question.text} />
           {on || status === "paused" ? (
             <div>
               <p className="text-body font-medium text-brand-text">{t(PHASES[phase])}</p>
-              {phase === "answer" && (
-                <p lang="en" dir="ltr" className="mt-1 text-reading text-foreground">{current.answer.text}</p>
+              {(phase === "answer" || phase === "meaning") && (
+                <>
+                  <p lang="en" dir="ltr" className="mt-1 text-reading text-foreground">{current.answer.text}</p>
+                  {ownAnswers.length > 0 && <OwnText text={t.list(ownAnswers)} className="text-body text-foreground" />}
+                </>
               )}
             </div>
           ) : (
@@ -204,6 +240,21 @@ function Player({ items, storageKey }: { items: ListenItem[]; storageKey: string
             {t("Slow")}
           </Option>
         </Options>
+        {canExplain && (
+          <div>
+            <Options legend={t("Say the meaning after each answer")}>
+              <Option name="explain" checked={explain} onPick={() => change({ explain: true })}>
+                <bdi lang={LANGUAGES[t.lang].tag}>{LANGUAGES[t.lang].name}</bdi>
+              </Option>
+              <Option name="explain" checked={!explain} onPick={() => change({ explain: false })}>
+                {t("English only")}
+              </Option>
+            </Options>
+            <p className="mt-2 text-small text-muted">
+              {t("Your device reads the meaning, so you hear it only while the screen is on.")}
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );

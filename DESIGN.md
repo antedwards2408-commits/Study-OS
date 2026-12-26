@@ -4,7 +4,7 @@
 
 **Product:** PassN400, a calm, focused workspace for people preparing for the US citizenship (naturalization) civics test. Many study on a phone around work and family, in their second or third language. Clarity beats cleverness.
 
-**Languages:** English and ten others, picked in the menu in the header ([docs/languages.md](docs/languages.md)). Texts in other languages run up to 40% longer, and Arabic runs from right to left: use `ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-` and `text-start` instead of left and right, and check new layouts in Spanish, Russian and Arabic.
+**Languages:** English and ten others, picked in the menu in the header ([docs/languages.md](docs/languages.md)). English test texts always stand first, with their meaning in the learner's language under them and who translated it (`Meaning`, `QuestionHelp`, `Explanation`). Texts in other languages run up to 40% longer, and Arabic runs from right to left: use `ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-` and `text-start` instead of left and right, and check new layouts in Spanish, Russian and Arabic.
 
 ---
 

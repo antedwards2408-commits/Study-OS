@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
 import { RowLink, RowList, Section } from "@/components/ui/list";
 import { SignOutButton } from "@/components/app-shell/sign-out-button";
-import { EmailReminders, LanguageChoice } from "@/components/settings/learner-choices";
+import { EmailReminders } from "@/components/settings/learner-choices";
 import { hasFullAccess } from "@/lib/billing/gate";
 import { getOwnGroups } from "@/lib/groups";
 import { getLearnerSettings } from "@/lib/learner/settings";
@@ -48,18 +48,7 @@ export default async function SettingsPage() {
         </div>
       </Section>
 
-      {/* Spanish help and the daily plan the reminders lead to come with full access. */}
-      {paid && (
-        <Section
-          title={t("Extra help in Spanish")}
-          description={t("The test is in English. With this on, questions get a button with the official USCIS Spanish text, and the tutor explains in Spanish. Practice tests stay in English.")}
-        >
-          <div className="border-t border-border pt-6">
-            <LanguageChoice value={settings.language} />
-          </div>
-        </Section>
-      )}
-
+      {/* The daily plan the reminders lead to comes with full access. */}
       {paid && (
         <Section title={t("Reminders")} description={t("A study slot every day until your interview.")}>
           <div className="flex flex-col items-start gap-4 border-t border-border pt-6">

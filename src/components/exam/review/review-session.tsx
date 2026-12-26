@@ -1,5 +1,6 @@
 "use client";
 
+import { AskTutor } from "@/components/tutor/ask-tutor";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { AlertTriangle, X } from "lucide-react";
@@ -257,7 +258,8 @@ export function ReviewSession({
               }
             />
             {revealed && (
-              <div className="mt-4 flex flex-col gap-1 text-small text-muted">
+              <div className="mt-4 flex flex-col items-start gap-1 text-small text-muted">
+                <AskTutor question={q.stem} />
                 {!browsing && !attempt && current.lastResponse && (
                   <p>{t("Marked against an earlier answer you gave to this question.")}</p>
                 )}

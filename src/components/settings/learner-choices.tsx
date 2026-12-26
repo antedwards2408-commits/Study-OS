@@ -74,44 +74,6 @@ export function StatePicker({ value }: { value: string | null }) {
   );
 }
 
-/** Language of the extra help. */
-export function LanguageChoice({ value }: { value: "en" | "es" }) {
-  const t = useT();
-  const id = useId();
-  const [pending, start] = useTransition();
-  const [status, setStatus] = useState<Status>({ kind: "idle" });
-  return (
-    <div className="max-w-sm">
-      <label htmlFor={id} className="mb-2 block text-small font-medium text-foreground">
-        {t("Extra help in")}
-      </label>
-      <select
-        id={id}
-        // The language button at the top changes this too.
-        key={t.lang}
-        defaultValue={value}
-        onChange={(e) => {
-          const language = e.target.value as "en" | "es";
-          start(async () => {
-            const result = await saveLearnerSettings({ language }).catch(() => ({
-              ok: false as const,
-              error: "That didn't save. Try again.",
-            }));
-            setStatus(result.ok ? { kind: "saved" } : { kind: "error", message: result.error });
-          });
-        }}
-        className={cn(inputClass, inputBorder(false))}
-      >
-        <option value="en">{t("English only")}</option>
-        <option value="es" lang="es">
-          {t("Español")}
-        </option>
-      </select>
-      <StatusLine pending={pending} status={status} />
-    </div>
-  );
-}
-
 /** Daily email on or off. */
 export function EmailReminders({ value }: { value: boolean }) {
   const t = useT();

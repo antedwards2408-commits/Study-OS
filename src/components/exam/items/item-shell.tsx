@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import type { DeliverableQuestion, Question, QuestionResponse, ScoreResult } from "@/types/exam";
 import type { ItemReveal } from "./types";
 import { useT } from "@/components/i18n/lang-provider";
+import { Explanation } from "@/components/exam/help-language";
 
 // Shared building blocks for the exam item components (mcq, sata, matrix, highlight).
 
@@ -218,9 +219,7 @@ export function RevealPanel({
       {rationale && (
         <div>
           <h2 className="text-small font-medium text-muted">{t("Explanation")}</h2>
-          <p lang="en" className="mt-1 max-w-[68ch] whitespace-pre-line text-reading text-foreground">
-            {rationale}
-          </p>
+          <Explanation text={rationale} className="text-reading" />
         </div>
       )}
     </section>

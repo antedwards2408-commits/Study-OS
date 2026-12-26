@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { Meaning } from "@/components/exam/help-language";
+import { HearIcon } from "@/components/exam/speech";
 import { useT } from "@/components/i18n/lang-provider";
 import { Button, LinkButton } from "@/components/ui/button";
 import { inputBorder, inputClass } from "@/components/ui/field";
@@ -171,7 +173,15 @@ function YesNo({
   const name = useId();
   return (
     <fieldset>
-      <legend lang="en" dir="ltr" className="text-body text-foreground">{question}</legend>
+      <legend className="text-body text-foreground">
+        <span className="flex items-start gap-2">
+          <span className="min-w-0 flex-1">
+            <span lang="en" className="block">{question}</span>
+            <Meaning text={question} source={false} />
+          </span>
+          <HearIcon text={question} />
+        </span>
+      </legend>
       <div className="mt-2 flex flex-wrap gap-x-6">
         {(["No", "Yes", ""] as const).map((choice) => (
           <label key={choice} className="flex min-h-11 cursor-pointer items-center gap-2 text-body text-foreground">

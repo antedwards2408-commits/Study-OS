@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { Meaning, QuestionHelp } from "@/components/exam/help-language";
 import { DictateButton, HearButton, useCanDictate, useCanSpeak, type Voice } from "@/components/exam/speech";
 import { Button } from "@/components/ui/button";
 import { inputBorder, inputClass } from "@/components/ui/field";
@@ -26,7 +27,12 @@ export function ReadingTask({ sentence, onResult }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <p lang="en" className="text-title-1 text-balance text-foreground">{sentence}</p>
+      <div>
+        <p lang="en" className="text-title-1 text-balance text-foreground">{sentence}</p>
+        <div className="mt-2 flex flex-wrap gap-x-6">
+          <QuestionHelp text={sentence} />
+        </div>
+      </div>
       {canDictate && (
         <div className="flex items-center gap-4">
           <DictateButton
@@ -90,7 +96,12 @@ export function WritingTask({
             <HearButton text={sentence} label={t("Slower")} rate={0.6} voice={voice} />
           </div>
         )}
-        {shown && <p lang="en" className="text-title-3 text-foreground">{sentence}</p>}
+        {shown && (
+          <div>
+            <p lang="en" className="text-title-3 text-foreground">{sentence}</p>
+            <Meaning text={sentence} className="mt-2" />
+          </div>
+        )}
         <Button
           type="button"
           variant={canSpeak ? "ghost" : "secondary"}

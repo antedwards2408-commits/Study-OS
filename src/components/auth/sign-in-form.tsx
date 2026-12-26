@@ -43,7 +43,7 @@ export function SignInForm({ next = DEFAULT_AFTER_AUTH }: { next?: string }) {
       return;
     }
 
-    // The Spanish help follows the language they signed in with.
+    // The emails follow the language they signed in with.
     if (t.lang === "es") await saveLearnerSettings({ language: "es" }).catch(() => {});
     router.push(next);
     router.refresh();

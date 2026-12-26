@@ -5,6 +5,7 @@ import { Mic, Square, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useT } from "@/components/i18n/lang-provider";
+import { LANGUAGES, type Lang } from "@/lib/i18n/languages";
 
 // Hearing the question and saying the answer, as on the real test. Both use what the browser
 // has built in; where it has nothing, the buttons don't appear and typing still works.
@@ -37,7 +38,7 @@ export const useCanDictate = () => useSupported(canListen);
 export const useCanSpeak = () => useSupported(canSpeak);
 
 /** Kept while it is spoken: Chrome can drop it otherwise, and then never says that it ended. */
-let speaking: SpeechSynthesisUtterance | null = null;
+let speaking: SpeechSynthesisUtterance[] = [];
 
 /** iPhones only speak after a tap. Call this in the tap that starts something which speaks later. */
 export function unlockVoice() {
@@ -45,20 +46,98 @@ export function unlockVoice() {
 }
 
 /** Says something out loud, after stopping what was being said. Does nothing without a voice. */
-export function speak(text: string, { rate = 0.9, onEnd }: { rate?: number; onEnd?: (failed: boolean) => void } = {}) {
+export function speak(
+  text: string,
+  { rate = 0.9, lang = "en", onEnd }: { rate?: number; lang?: Lang; onEnd?: (failed: boolean) => void } = {},
+) {
   if (!canSpeak()) return;
   window.speechSynthesis.cancel();
-  const speech = new SpeechSynthesisUtterance(text);
-  speech.lang = "en-US";
-  speech.rate = rate;
-  const end = (failed: boolean) => () => {
-    if (speaking === speech) speaking = null;
+  const own = lang === "en" ? undefined : findVoice(lang);
+  // Chrome stops its online voices after about 15 seconds, so those read one sentence at a time.
+  const parts = own && !own.localService ? (text.match(/[^.!?。！？؟।\n]+[.!?。！？؟।]*/g) ?? [text]).filter((p) => p.trim()) : [text];
+  let over = false;
+  const end = (failed: boolean) => {
+    if (over) return;
+    over = true;
     onEnd?.(failed);
   };
-  speech.onend = end(false);
-  speech.onerror = end(true);
-  speaking = speech;
-  window.speechSynthesis.speak(speech);
+  const all = parts.map((part, i) => {
+    const speech = new SpeechSynthesisUtterance(part);
+    speech.lang = own?.lang.replace("_", "-") ?? (lang === "en" ? "en-US" : LANGUAGES[lang].tag);
+    if (own) speech.voice = own;
+    speech.rate = rate;
+    if (i === parts.length - 1) speech.onend = () => end(false);
+    speech.onerror = () => end(true);
+    return speech;
+  });
+  speaking = all;
+  for (const speech of speaking) window.speechSynthesis.speak(speech);
+}
+
+/** What devices call the language, where that isn't our own code. */
+const VOICE_CODES: Partial<Record<Lang, RegExp>> = { tl: /^(tl|fil)\b/i, zh: /^(zh|cmn)[-_](cn|hans)/i };
+const NEAR: Partial<Record<Lang, RegExp>> = { pt: /[-_]br/i, es: /[-_](us|mx|419)/i };
+/** A voice of the device in this language. Many devices have none for Haitian Creole or Tagalog. */
+export function findVoice(lang: Lang): SpeechSynthesisVoice | undefined {
+  if (!canSpeak()) return undefined;
+  const code = VOICE_CODES[lang] ?? new RegExp(`^${lang}([-_]|$)`, "i");
+  const voices = window.speechSynthesis.getVoices().filter((v) => code.test(v.lang));
+  // Our translations are written for these countries.
+  const near = voices.filter((v) => NEAR[lang]?.test(v.lang));
+  return near.find((v) => v.localService) ?? near[0] ?? voices.find((v) => v.localService) ?? voices[0];
+}
+function onVoices(listener: () => void) {
+  if (!canSpeak()) return () => {};
+  // Chrome only knows its voices a moment after the page has loaded.
+  window.speechSynthesis.addEventListener?.("voiceschanged", listener);
+  return () => window.speechSynthesis.removeEventListener?.("voiceschanged", listener);
+}
+/** English is always tried; another language only with a voice that can say it. */
+export const useHasVoice = (lang: Lang) =>
+  useSyncExternalStore(onVoices, () => (lang === "en" ? canSpeak() : findVoice(lang) !== undefined), () => false);
+
+/** A small button at the end of a line that reads the line aloud. */
+export function HearIcon({ text, lang = "en" }: { text: string; lang?: Lang }) {
+  const t = useT();
+  const supported = useHasVoice(lang);
+  const [on, setOn] = useState(false);
+  // Leaving the page stops the voice, but only if this button started it.
+  const playing = useRef(false);
+  useEffect(
+    () => () => {
+      if (playing.current) window.speechSynthesis?.cancel();
+    },
+    [],
+  );
+  if (!supported) return null;
+
+  function toggle() {
+    if (on) window.speechSynthesis.cancel();
+    else
+      speak(text, {
+        lang,
+        onEnd: () => {
+          playing.current = false;
+          setOn(false);
+        },
+      });
+    playing.current = !on;
+    setOn(!on);
+  }
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label={on ? t("Stop") : t("Hear: {text}", { text: text.length > 60 ? `${text.slice(0, 60)}…` : text })}
+      className="press -my-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-brand-text hover:bg-fill"
+    >
+      {on ? (
+        <Square className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+      ) : (
+        <Volume2 className="h-5 w-5" strokeWidth={1.5} aria-hidden />
+      )}
+    </button>
+  );
 }
 
 /** Something that can read text aloud. */
