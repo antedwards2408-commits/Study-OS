@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { trustedClient } from "@/lib/supabase/admin";
+import { verifiedClaims } from "@/lib/supabase/claims";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { getPaidWindow } from "@/lib/billing/access";
@@ -44,6 +45,7 @@ import {
 } from "./civics";
 import { CIVICS_RULES } from "@/lib/interview/scores";
 import { EXAM_FORMATS, withoutLocal, type PoolItem } from "./exam-sets";
+import { liveQuestions, questionsOf } from "./live-questions";
 import { withLocalAnswer } from "./local-answers";
 import { parseResponse, toDeliverable } from "./schemas";
 import { isBlank } from "./short-answer";
@@ -106,11 +108,9 @@ export async function withAuth(
   let res: NextResponse;
   try {
     const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) throw new ApiError(401, "Not signed in");
-    res = await fn({ supabase, trusted: trustedClient(supabase), user });
+    const claims = await verifiedClaims(supabase);
+    if (!claims) throw new ApiError(401, "Not signed in");
+    res = await fn({ supabase, trusted: trustedClient(supabase), user: { id: claims.sub } });
   } catch (err) {
     if (err instanceof ApiError) {
       res = NextResponse.json({ error: err.message }, { status: err.status });
@@ -247,17 +247,8 @@ function progressOf(state: SessionState) {
 // ============================================================================
 
 /** Item metadata (no keys) of the live questions on a civics test's official list. */
-export async function loadPool(supabase: Client, test: CivicsTest): Promise<PoolItem[]> {
-  const rows = await fetchAll((from, to) =>
-    supabase
-      .from("questions")
-      .select("id, category_id, difficulty, discrimination, case_study_id, case_position")
-      .eq("exam_id", test.examId)
-      .eq("status", "live")
-      .order("id")
-      .range(from, to),
-  );
-  return rows.map((r) => ({
+export async function loadPool(test: CivicsTest): Promise<PoolItem[]> {
+  return (await questionsOf(test)).map((r) => ({
     id: r.id,
     categoryId: r.category_id,
     difficulty: Number(r.difficulty),
@@ -267,14 +258,9 @@ export async function loadPool(supabase: Client, test: CivicsTest): Promise<Pool
   }));
 }
 
-/** IRT parameters of one question (any status the user can read), or null. */
-async function getItemParams(supabase: Client, questionId: string): Promise<ItemParams | null> {
-  const { data, error } = await supabase
-    .from("questions")
-    .select("id, category_id, difficulty, discrimination")
-    .eq("id", questionId)
-    .maybeSingle();
-  if (error) throw new Error(`getItemParams: ${error.message}`);
+/** IRT parameters of one live question, or null. */
+async function getItemParams(questionId: string): Promise<ItemParams | null> {
+  const data = await getLiveQuestion(questionId);
   return data
     ? {
         id: data.id,
@@ -442,6 +428,9 @@ export async function createSession(
     throw new ApiError(400, "show and senior are only supported for practice sessions");
   }
 
+  // Asked for together with the test, and looked at below.
+  const paid = getPaidWindow(ctx.supabase, ctx.user.id);
+  paid.catch(() => undefined);
   const test = input.interview ? testByVersion(input.interview) : await getActiveTest(ctx.supabase, ctx.user.id);
   if (input.categoryId && !test.topics.some((t) => t.id === input.categoryId)) {
     throw new ApiError(400, "Unknown categoryId");
@@ -449,8 +438,8 @@ export async function createSession(
   if (input.interview && input.mode !== "practice") {
     throw new ApiError(400, "interview is only supported for practice sessions");
   }
-  if (!(await getPaidWindow(ctx.supabase, ctx.user.id)).isPaid) throw new ApiError(402, NEEDS_FULL_ACCESS);
-  const pool = await loadPool(ctx.supabase, test);
+  const [{ isPaid }, pool] = await Promise.all([paid, loadPool(test)]);
+  if (!isPaid) throw new ApiError(402, NEEDS_FULL_ACCESS);
   const weights = topicWeights(test);
   let planned: string[];
 
@@ -589,8 +578,10 @@ async function applyAttempt(
   // Another request already applied this attempt (and owns the mastery/review writes).
   if (!savedRows || savedRows.length === 0) return;
 
-  await refreshMastery(ctx, [item.categoryId]);
-  if (!score.correct) await scheduleReview(ctx, [item.id]);
+  await Promise.all([
+    refreshMastery(ctx, [item.categoryId]),
+    score.correct ? undefined : scheduleReview(ctx, [item.id]),
+  ]);
 }
 
 /**
@@ -599,15 +590,10 @@ async function applyAttempt(
  * outweigh getting it right since. Running it twice gives the same result.
  */
 export async function refreshMastery(ctx: AuthedContext, categoryIds: string[]): Promise<void> {
-  for (const categoryId of new Set(categoryIds)) {
-    const { data: questions, error } = await ctx.supabase
-      .from("questions")
-      .select("id, difficulty, discrimination")
-      .eq("category_id", categoryId)
-      .eq("status", "live");
-    if (error) throw new Error(`refreshMastery questions: ${error.message}`);
-    const params = new Map((questions ?? []).map((q) => [q.id, q]));
-    if (params.size === 0) continue;
+  const all = [...(await liveQuestions()).values()];
+  const refresh = async (categoryId: string) => {
+    const params = new Map(all.filter((q) => q.category_id === categoryId).map((q) => [q.id, q]));
+    if (params.size === 0) return;
     const attempts = await fetchAll(
       (from, to) =>
         ctx.supabase
@@ -636,7 +622,8 @@ export async function refreshMastery(ctx: AuthedContext, categoryIds: string[]):
       uncertainty: Math.max(0, ability.se),
       attemptsCount: latest.size,
     });
-  }
+  };
+  await Promise.all([...new Set(categoryIds)].map(refresh));
 }
 
 /** Brings missed questions back tomorrow. */
@@ -655,8 +642,16 @@ export async function scheduleReview(ctx: AuthedContext, questionIds: string[]):
  * Repairs state left behind by an interrupted /answer. If the current (or claimed) item already
  * has an attempt in this session, the answered entry is rebuilt from that row; if a claim has no
  * attempt, the item is handed back as the current item. Mutates and persists `state`.
+ *
+ * `known` is the attempt for one question if it was read together with the session. It is only
+ * used for a current item: a claimed one may have been answered a moment ago, so that is read again.
  */
-async function reconcile(ctx: AuthedContext, sessionId: string, state: SessionState): Promise<void> {
+async function reconcile(
+  ctx: AuthedContext,
+  sessionId: string,
+  state: SessionState,
+  known?: { questionId: string; attempt: Awaited<ReturnType<typeof findSessionAttempt>> },
+): Promise<void> {
   const candidate = state.pendingItemId ?? state.currentItemId;
   if (!candidate) return;
 
@@ -667,9 +662,12 @@ async function reconcile(ctx: AuthedContext, sessionId: string, state: SessionSt
     return;
   }
 
-  const attempt = await findSessionAttempt(ctx, sessionId, candidate);
+  const attempt =
+    known?.questionId === candidate && !state.pendingItemId
+      ? known.attempt
+      : await findSessionAttempt(ctx, sessionId, candidate);
   if (attempt) {
-    const item = await getItemParams(ctx.supabase, candidate);
+    const item = await getItemParams(candidate);
     if (item) {
       const guard = state.pendingItemId ? "pendingItemId" : "currentItemId";
       await applyAttempt(ctx, sessionId, state, item, attempt, guard);
@@ -739,7 +737,7 @@ export async function nextItem(ctx: AuthedContext, sessionId: string): Promise<N
   for (let attempt = 0; attempt < 25; attempt++) {
     if (!questionId) questionId = chooseNextId(state, skip);
     if (!questionId) break;
-    const question = await getLiveQuestion(ctx.trusted, questionId);
+    const question = await getLiveQuestion(questionId);
     if (question) {
       if (state.currentItemId !== question.id) {
         state.currentItemId = question.id;
@@ -786,11 +784,17 @@ export async function answerItem(
   const response = parseResponse(input.response);
   if (!response) throw new ApiError(400, "Invalid response");
 
-  const { row, state } = await loadSession(ctx, sessionId);
+  const [{ row, state }, { isPaid }, attempt, found] = await Promise.all([
+    loadSession(ctx, sessionId),
+    getPaidWindow(ctx.supabase, ctx.user.id),
+    // Anything but an id fails in the database, and the session check says it better.
+    findSessionAttempt(ctx, sessionId, input.questionId).catch(() => undefined),
+    getLiveQuestion(input.questionId),
+  ]);
   if (row.finished_at) throw new ApiError(409, "Session is already finished");
   if (row.mode === "simulation") throw new ApiError(409, "This is a practice test");
 
-  await reconcile(ctx, sessionId, state);
+  await reconcile(ctx, sessionId, state, attempt === undefined ? undefined : { questionId: input.questionId, attempt });
   if (state.answered.some((a) => a.q === input.questionId)) {
     throw new ApiError(409, "Question already answered");
   }
@@ -798,9 +802,7 @@ export async function answerItem(
     throw new ApiError(409, "Question is not the session's current item");
   }
 
-  if (!(await getPaidWindow(ctx.supabase, ctx.user.id)).isPaid) throw new ApiError(402, NEEDS_FULL_ACCESS);
-
-  const found = await getLiveQuestion(ctx.trusted, input.questionId);
+  if (!isPaid) throw new ApiError(402, NEEDS_FULL_ACCESS);
   if (!found) throw new ApiError(404, "Question not found");
   const question = await withLocalAnswer(found);
 
@@ -901,16 +903,7 @@ async function computeFinish(
   if (error) throw new Error(`finishSession attempts: ${error.message}`);
   const rows = attempts ?? [];
 
-  const ids = [...new Set(rows.map((a) => a.question_id))];
-  const meta = new Map<string, { category_id: string; difficulty: number; discrimination: number }>();
-  if (ids.length > 0) {
-    const { data: questions, error: qError } = await ctx.supabase
-      .from("questions")
-      .select("id, category_id, difficulty, discrimination")
-      .in("id", ids);
-    if (qError) throw new Error(`finishSession questions: ${qError.message}`);
-    for (const q of questions ?? []) meta.set(q.id, q);
-  }
+  const meta = await liveQuestions();
 
   const tally = new Map(test.topics.map((t) => [t.id, { correct: 0, total: 0 }]));
   const responses: { difficulty: number; discrimination: number; score: number }[] = [];
@@ -958,7 +951,10 @@ export async function finishSession(ctx: AuthedContext, sessionId: string): Prom
   // Land any attempt left half-applied so mastery and the summary agree.
   await reconcile(ctx, sessionId, state);
 
-  const { final, test } = await computeFinish(ctx, row, state);
+  const [{ final, test }, mastery] = await Promise.all([
+    computeFinish(ctx, row, state),
+    getCategoryMastery(ctx.supabase, ctx.user.id),
+  ]);
   const next: SessionState = { ...state, currentItemId: null, pendingItemId: null, final };
   // Conditional on finished_at IS NULL so concurrent finishes write (and snapshot) once.
   const { data: updated, error } = await ctx.trusted
@@ -981,7 +977,6 @@ export async function finishSession(ctx: AuthedContext, sessionId: string): Prom
   }
 
   // Readiness is the learner's overall standing across categories, not just this session.
-  const mastery = await getCategoryMastery(ctx.supabase, ctx.user.id);
   const readiness = computeReadiness({
     mastery: mastery.map((m) => ({
       categoryId: m.category_id,
@@ -1029,11 +1024,8 @@ export async function reopenPractice(ctx: AuthedContext, sessionId: string): Pro
  * answers, once they have seen the official ones, and never for a blank.
  */
 export async function acceptAnswer(ctx: AuthedContext, sessionId: string, id: string): Promise<void> {
-  const { row, state } = await loadSession(ctx, sessionId);
-  if (!row.finished_at && row.mode !== "practice" && row.mode !== "daily") {
-    throw new ApiError(409, "Finish this session first");
-  }
-  const [{ data: attempt, error }, { data: question, error: qError }] = await Promise.all([
+  const [{ row, state }, { data: attempt, error }, question] = await Promise.all([
+    loadSession(ctx, sessionId),
     ctx.supabase
       .from("attempts")
       .select("id, response, correct")
@@ -1041,9 +1033,12 @@ export async function acceptAnswer(ctx: AuthedContext, sessionId: string, id: st
       .eq("session_id", sessionId)
       .eq("question_id", id)
       .maybeSingle(),
-    ctx.supabase.from("questions").select("id, category_id").eq("id", id).maybeSingle(),
+    getLiveQuestion(id),
   ]);
-  if (error || qError) throw new Error(`acceptAnswer: ${(error ?? qError)?.message}`);
+  if (!row.finished_at && row.mode !== "practice" && row.mode !== "daily") {
+    throw new ApiError(409, "Finish this session first");
+  }
+  if (error) throw new Error(`acceptAnswer: ${error.message}`);
   if (!attempt || !question) throw new ApiError(404, "Answer not found");
   if (attempt.response.type !== "short_answer" || isBlank(attempt.response.answers)) {
     throw new ApiError(400, "Only an answer you gave can count as correct");

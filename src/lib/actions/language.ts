@@ -1,6 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { after } from "next/server";
 import { saveLearnerSettings } from "@/lib/actions/learner";
 import { isLang } from "@/lib/i18n/languages";
 import { LANG_COOKIE } from "@/lib/i18n/translate";
@@ -11,7 +12,7 @@ export async function switchLanguage(form: FormData): Promise<void> {
   if (!isLang(lang)) return;
   // The new cookie also makes Next send the page again in the new language.
   (await cookies()).set(LANG_COOKIE, lang, { maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
-  // Reminder emails are in English or Spanish.
-  // Does nothing for visitors. If it fails, the page still changes.
-  await saveLearnerSettings({ language: lang === "es" ? "es" : "en" });
+  // Reminder emails are in English or Spanish. Saved once the new page is on its way, because no
+  // page shows it. Does nothing for visitors.
+  after(() => saveLearnerSettings({ language: lang === "es" ? "es" : "en" }));
 }

@@ -35,15 +35,7 @@ export async function sendChatMessage(question: string): Promise<SendChatMessage
   if (!user) {
     return { error: "You need to be signed in to chat." };
   }
-  // A failed lookup stops here too: the tutor is only for people who paid.
-  const paid = await getPaidWindow(supabase, user.id).catch((err) => {
-    console.error("[chat] access failed", err);
-    return null;
-  });
-  if (!paid) return { error: "Something went wrong - please try again." };
-  if (!paid.isPaid) return { error: "The tutor comes with full access.", upgrade: true };
-
-  const { data: historyRows } = await supabase
+  const reading = supabase
     .from("chat_messages")
     .select("role, content")
     .eq("user_id", user.id)
@@ -54,6 +46,18 @@ export async function sendChatMessage(question: string): Promise<SendChatMessage
     // Only recent turns: resending an ever-growing transcript blows through
     // the free AI tier's per-minute token limit on long conversations.
     .limit(MAX_HISTORY);
+  const [paid, { data: historyRows }, test] = await Promise.all([
+    getPaidWindow(supabase, user.id).catch((err) => {
+      console.error("[chat] access failed", err);
+      return null;
+    }),
+    reading,
+    getActiveTest(supabase, user.id).catch(() => null),
+  ]);
+  // A failed lookup stops here too: the tutor is only for people who paid.
+  if (!paid || !test) return { error: "Something went wrong - please try again." };
+  if (!paid.isPaid) return { error: "The tutor comes with full access.", upgrade: true };
+
   const history: TutorMessage[] = (historyRows ?? []).reverse().map((row) => ({
     role: row.role,
     content: row.content.slice(0, MAX_QUESTION_CHARS),
@@ -62,7 +66,6 @@ export async function sendChatMessage(question: string): Promise<SendChatMessage
   let answer: string;
   try {
     await takeAiUse(supabase);
-    const test = await getActiveTest(supabase, user.id);
     // The last question gives a follow-up such as "why?" something to match on.
     const last = history.findLast((m) => m.role === "user")?.content ?? "";
     const about = trimmed.split(/\s+/).length < 6 ? `${trimmed} ${last}` : trimmed;

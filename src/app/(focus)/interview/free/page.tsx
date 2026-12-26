@@ -3,12 +3,11 @@ import { EnglishOnly } from "@/components/exam/help-language";
 import { FreeInterviewRunner } from "@/components/interview/interview-runner";
 import { hasFullAccess } from "@/lib/billing/gate";
 import { questionId, type CivicsVersion } from "@/lib/exam/civics";
-import { loadQuestions } from "@/lib/exam/practice-exams";
+import { questionsById } from "@/lib/exam/live-questions";
 import { freePlan, type FreeCivicsQuestion } from "@/lib/interview/free";
 import { usedFreeInterview } from "@/lib/interview/history";
 import { FREE_CIVICS } from "@/lib/interview/lines";
 import { pageMeta } from "@/lib/i18n/server";
-import { trustedClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
 
@@ -23,10 +22,7 @@ export default async function FreeInterviewPage() {
   if (paid) redirect("/interview");
 
   const ids = (version: CivicsVersion) => FREE_CIVICS[version].map((n) => questionId(version, n));
-  const questions = await loadQuestions({ supabase, trusted: trustedClient(supabase), user }, [
-    ...ids("2025"),
-    ...ids("2008"),
-  ]);
+  const questions = await questionsById([...ids("2025"), ...ids("2008")]);
   const civics = (version: CivicsVersion): FreeCivicsQuestion[] =>
     ids(version).flatMap((id) => {
       const q = questions.get(id);

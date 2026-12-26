@@ -5,6 +5,7 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { Database } from "@/types/database";
 import { questionNumber, type CivicsTest } from "./civics";
 import { getWithheldQuestionIds } from "./queries";
+import type { Question } from "@/types/exam";
 
 type Client = SupabaseClient<Database>;
 
@@ -52,23 +53,11 @@ export async function loadLatestResults(
 }
 
 /** The live question bank as counts. No stems or answers leave the server. */
-export async function getBankCounts(
-  supabase: Client,
+export function getBankCounts(
+  questions: readonly Question[],
   test: CivicsTest,
-  userId: string,
-): Promise<BankCount[]> {
-  const [questions, results] = await Promise.all([
-    fetchAll((from, to) =>
-      supabase
-        .from("questions")
-        .select("id, category_id")
-        .eq("exam_id", test.examId)
-        .eq("status", "live")
-        .order("id")
-        .range(from, to),
-    ),
-    loadLatestResults(supabase, userId),
-  ]);
+  results: ReadonlyMap<string, boolean | null>,
+): BankCount[] {
   const counts = new Map<string, BankCount>();
   for (const q of questions) {
     // A hidden result shows as answered, never as missed.

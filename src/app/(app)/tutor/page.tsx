@@ -1,6 +1,5 @@
 import { DAILY_AI_LIMIT } from "@/lib/ai/limit";
-import { requireFullAccess } from "@/lib/billing/gate";
-import { createClient } from "@/lib/supabase/server";
+import { readWithFullAccess } from "@/lib/billing/gate";
 import { ChatPanel, type ChatPanelMessage } from "@/components/tutor/chat-panel";
 import { getT, pageMeta } from "@/lib/i18n/server";
 
@@ -13,18 +12,20 @@ export default async function TutorPage({ searchParams }: { searchParams: Promis
   const [t, params] = await Promise.all([getT(), searchParams]);
   // From "Ask the tutor" next to a question. It only fills the box; the learner sends it.
   const about = typeof params.about === "string" ? params.about.trim().slice(0, 300) : "";
-  const user = await requireFullAccess();
-
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("chat_messages")
-    .select("id, role, content")
-    .eq("user_id", user.id)
-    .is("course_id", null)
-    .order("created_at", { ascending: false })
-    // A question and its answer share a timestamp; "assistant" sorts after "user".
-    .order("role", { ascending: false })
-    .limit(MESSAGES_SHOWN);
+  const {
+    data: { data, error },
+  } = await readWithFullAccess(
+    async (user, supabase) =>
+      await supabase
+        .from("chat_messages")
+        .select("id, role, content")
+        .eq("user_id", user.id)
+        .is("course_id", null)
+        .order("created_at", { ascending: false })
+        // A question and its answer share a timestamp; "assistant" sorts after "user".
+        .order("role", { ascending: false })
+        .limit(MESSAGES_SHOWN),
+  );
   if (error) console.error("[tutor] history failed", error.message);
 
   const messages: ChatPanelMessage[] = (data ?? []).reverse();

@@ -10,11 +10,11 @@ import { Section } from "@/components/ui/list";
 import { DomainBreakdown, weakestTopics } from "@/components/exam/practice/domain-breakdown";
 import { SavedExamAnswers, type ExamAnswerView } from "@/components/exam/practice/exam-results";
 import { StartSessionButton } from "@/components/exam/start-session-button";
-import { trustedClient } from "@/lib/supabase/admin";
 import { hasFullAccess } from "@/lib/billing/gate";
 import { FULL_ACCESS } from "@/lib/billing/pricing";
 import { SENIOR_RULES, testByExamId, topicById, type CivicsTest } from "@/lib/exam/civics";
-import { examTitle, loadQuestions } from "@/lib/exam/practice-exams";
+import { questionsById } from "@/lib/exam/live-questions";
+import { examTitle } from "@/lib/exam/practice-exams";
 import { passEstimate, passingAbility } from "@/lib/exam/readiness";
 import { examCount, isFreeTest, type ExamFormat } from "@/lib/exam/exam-sets";
 import type { AttemptRow, ExamSessionMode, ExamSessionRow } from "@/types/exam";
@@ -225,22 +225,25 @@ export default async function ExamSessionResultsPage({
   const user = await getSessionUser();
   if (!user) redirect("/sign-in");
 
-  const { data: session } = await supabase
-    .from("exam_sessions")
-    .select("id, exam_id, mode, started_at, finished_at, score, ability_estimate, result")
-    .eq("id", sessionId)
-    .eq("user_id", user.id)
-    .maybeSingle();
+  const [{ data: session }, { data: attempts, error }, paid] = await Promise.all([
+    supabase
+      .from("exam_sessions")
+      .select("id, exam_id, mode, started_at, finished_at, score, ability_estimate, result")
+      .eq("id", sessionId)
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("attempts")
+      .select("question_id, correct, partial_score, time_ms, response")
+      .eq("session_id", sessionId)
+      .eq("user_id", user.id),
+    hasFullAccess(),
+  ]);
 
   const test = testByExamId(session?.exam_id);
   if (!session || !test) notFound();
   if (!session.finished_at) redirect(`/exam/session/${session.id}`);
 
-  const { data: attempts, error } = await supabase
-    .from("attempts")
-    .select("question_id, correct, partial_score, time_ms, response")
-    .eq("session_id", session.id)
-    .eq("user_id", user.id);
   if (error) throw new Error(`Couldn't load this session's answers: ${error.message}`);
   const attemptList: ResultAttempt[] = attempts ?? [];
 
@@ -252,14 +255,13 @@ export default async function ExamSessionResultsPage({
       : null;
   const topics = storedByTopic(final);
 
-  const paid = await hasFullAccess();
   if (session.mode === "simulation") {
     const exam = result.exam as { format: ExamFormat; number: number; marked: string[] } | undefined;
     const planned = Array.isArray(result.planned) ? (result.planned as string[]) : [];
     if (!exam) notFound();
     if (!paid && !isFreeTest(exam.format, exam.number)) redirect("/pricing");
     // The exam is submitted, so the official answers may be shown.
-    const questions = await loadQuestions({ supabase, trusted: trustedClient(supabase), user }, planned);
+    const questions = await questionsById(planned);
     const byQuestion = new Map(attemptList.map((a) => [a.question_id, a]));
     const items = planned.flatMap((id): ExamAnswerView[] => {
       const attempt = byQuestion.get(id);

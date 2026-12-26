@@ -200,7 +200,7 @@ async function civics(
 ): Promise<TurnReply> {
   const { state } = await loadSession(ctx, sessionId);
   if (state.currentItemId !== questionId) throw new ApiError(409, "Question already answered");
-  const found = await getLiveQuestion(ctx.trusted, questionId);
+  const found = await getLiveQuestion(questionId);
   const question = found && (await withLocalAnswer(found));
   if (question?.type !== "short_answer") throw new ApiError(404, "Question not found");
   const { accepted } = question.answer;

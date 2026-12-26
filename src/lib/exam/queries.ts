@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { Database } from "@/types/database";
@@ -15,6 +16,7 @@ import type {
   ScoreResult,
 } from "@/types/exam";
 import { CIVICS_2025, testByExamId, type CivicsTest } from "./civics";
+import { liveQuestions } from "./live-questions";
 import { safeParseQuestion } from "./schemas";
 import { scoreResponse } from "./scoring";
 
@@ -28,7 +30,7 @@ import { scoreResponse } from "./scoring";
 //
 // RLS applies: user-scoped helpers only see/write the signed-in user's rows,
 // and `userId` must equal auth.uid() or the write is rejected. Helpers that read answer
-// keys or write attempts (getLiveQuestion, getCaseStudy, recordAttempt) need trustedClient()
+// keys or write attempts (getCaseStudy, recordAttempt) need trustedClient()
 // from "@/lib/supabase/admin", which skips RLS.
 //
 // Error convention: "not found" returns null / []; any database error throws.
@@ -48,16 +50,8 @@ function fail(context: string, error: { message: string }): never {
 // ============================================================================
 
 /** One live question by id, or null if missing / not live / invalid. */
-export async function getLiveQuestion(supabase: Client, questionId: string): Promise<Question | null> {
-  const { data, error } = await supabase
-    .from("questions")
-    .select("*")
-    .eq("id", questionId)
-    .eq("status", "live")
-    .maybeSingle();
-  if (error) fail("getLiveQuestion", error);
-  return data ? (parseRows([data])[0] ?? null) : null;
-}
+export const getLiveQuestion = async (questionId: string): Promise<Question | null> =>
+  (await liveQuestions()).get(questionId) ?? null;
 
 /** A case study plus its live questions ordered by case_position. */
 export async function getCaseStudy(
@@ -200,10 +194,8 @@ export async function upsertCategoryMastery(
 // Exam profile (onboarding)
 // ============================================================================
 
-export async function getExamProfile(
-  supabase: Client,
-  userId: string,
-): Promise<ExamProfileRow | null> {
+/** Read once per page, however many components ask. */
+export const getExamProfile = cache(async (supabase: Client, userId: string): Promise<ExamProfileRow | null> => {
   const { data, error } = await supabase
     .from("exam_profiles")
     .select("*")
@@ -211,7 +203,7 @@ export async function getExamProfile(
     .maybeSingle();
   if (error) fail("getExamProfile", error);
   return data;
-}
+});
 
 /** The version of the civics test someone prepares for. The 2025 one until they choose. */
 export async function getActiveTest(supabase: Client, userId: string): Promise<CivicsTest> {

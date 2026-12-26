@@ -1,20 +1,19 @@
 import { WordCards } from "@/components/words/word-cards";
-import { requireFullAccess } from "@/lib/billing/gate";
+import { readWithFullAccess } from "@/lib/billing/gate";
 import { WORD_COUNT, WORD_SOURCES } from "@/lib/exam/words";
 import { getT, pageMeta } from "@/lib/i18n/server";
-import { createClient } from "@/lib/supabase/server";
 
 export const generateMetadata = pageMeta("N-400 words");
 
 export default async function WordsPage() {
   const t = await getT();
-  const user = await requireFullAccess();
   // Before migration 0012 has run nothing is remembered, and the cards still work.
-  const { data, error } = await (await createClient())
-    .from("word_progress")
-    .select("word")
-    .eq("user_id", user.id)
-    .eq("known", true);
+  const {
+    data: { data, error },
+  } = await readWithFullAccess(
+    async (user, supabase) =>
+      await supabase.from("word_progress").select("word").eq("user_id", user.id).eq("known", true),
+  );
   if (error) console.error("[words] read failed", error.message);
 
   return (

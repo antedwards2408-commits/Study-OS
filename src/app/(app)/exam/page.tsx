@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
-import { requireFullAccess } from "@/lib/billing/gate";
+import { readWithFullAccess } from "@/lib/billing/gate";
 import { getCategoryMastery, getExamProfile, getWithheldQuestionIds } from "@/lib/exam/queries";
 import { questionRange, testByExamId, topicWeights } from "@/lib/exam/civics";
 import { computeReadiness, passingAbility, type MasteryInput } from "@/lib/exam/readiness";
@@ -26,11 +25,19 @@ const NO_ID = "00000000-0000-0000-0000-000000000000";
 // here is read fresh on each request (RLS scopes every query to the user).
 export default async function ExamHomePage() {
   const t = await getT();
-  const supabase = await createClient();
-  const user = await requireFullAccess();
+  const {
+    user,
+    supabase,
+    data: [profile, masteryRows, withheld],
+  } = await readWithFullAccess((user, supabase) =>
+    Promise.all([
+      getExamProfile(supabase, user.id),
+      getCategoryMastery(supabase, user.id),
+      getWithheldQuestionIds(supabase, user.id),
+    ]),
+  );
 
   // A profile for an exam the app no longer offers counts as no profile.
-  const profile = await getExamProfile(supabase, user.id);
   const test = testByExamId(profile?.exam_id);
   // Neither does one with only a test version, picked on the practice tests page before paying.
   if (!profile || !test || (profile.exam_date === null && profile.minutes_per_day === null)) {
@@ -48,18 +55,15 @@ export default async function ExamHomePage() {
   }
 
   const [firstId, lastId] = questionRange(test);
-  const [masteryRows, dueCountRes, snapshotsRes, openSessionsRes] = await Promise.all([
-    getCategoryMastery(supabase, user.id),
-    getWithheldQuestionIds(supabase, user.id).then((withheld) =>
-      supabase
-        .from("review_queue")
-        .select("question_id", { count: "exact", head: true })
-        .eq("user_id", user.id)
-        .gte("question_id", firstId)
-        .lte("question_id", lastId)
-        .lte("due_at", new Date().toISOString())
-        .not("question_id", "in", `(${[NO_ID, ...withheld].join(",")})`),
-    ),
+  const [dueCountRes, snapshotsRes, openSessionsRes] = await Promise.all([
+    supabase
+      .from("review_queue")
+      .select("question_id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .gte("question_id", firstId)
+      .lte("question_id", lastId)
+      .lte("due_at", new Date().toISOString())
+      .not("question_id", "in", `(${[NO_ID, ...withheld].join(",")})`),
     supabase
       .from("readiness_snapshots")
       .select("probability, low, high, created_at")

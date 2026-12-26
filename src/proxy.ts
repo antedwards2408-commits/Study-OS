@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { safeNext } from "@/lib/safe-next";
+import { verifiedClaims } from "@/lib/supabase/claims";
 
 const PUBLIC_PATHS = [
   "/",
@@ -71,10 +72,7 @@ export async function proxy(request: NextRequest) {
   // Refreshes an expired session, then checks the token's signature here rather
   // than calling Supabase before every page.
   // A malformed token can throw; treat it as signed out.
-  const user = await supabase.auth.getClaims().then(
-    ({ data }) => data?.claims ?? null,
-    () => null,
-  );
+  const user = await verifiedClaims(supabase).catch(() => null);
 
   const isPublic = PUBLIC_PATHS.includes(pathname) || PUBLIC_FOLDERS.some((folder) => pathname.startsWith(folder));
 
