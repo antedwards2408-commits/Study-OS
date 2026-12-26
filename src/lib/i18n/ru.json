@@ -264,6 +264,7 @@
   ", question {n} of {total}": ", вопрос {n} из {total}",
   "Interview progress": "Ход собеседования",
   "We didn’t hear anything. Tap to record and speak a little louder.": "Мы ничего не услышали. Нажмите, чтобы записать, и говорите чуть громче.",
+  "We couldn’t hear that clearly. Hold your phone closer and say it again.": "Мы не расслышали. Поднесите телефон ближе и скажите ещё раз.",
   "You checked this one yourself.": "Этот ответ вы проверили самостоятельно.",
   "{loader2} The officer is choosing a question": "{loader2} Офицер выбирает вопрос",
   "Mute the officer": "Выключить голос офицера",

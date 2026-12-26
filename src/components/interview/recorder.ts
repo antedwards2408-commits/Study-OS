@@ -20,6 +20,8 @@ const recordingType = (): string | undefined =>
 
 /** A recording is sent by itself after this long. */
 export const MAX_SECONDS = 60;
+/** People tap while they say the last word, so it records a little longer. */
+const TAIL_MS = 400;
 /** Shorter is a double tap, not an answer. */
 const MIN_MS = 400;
 
@@ -39,6 +41,8 @@ const release = (stream: MediaStream) => stream.getTracks().forEach((t) => t.sto
 export type Recorder = {
   status: "idle" | "starting" | "recording";
   seconds: number;
+  /** What the microphone hears now, to show that it does. */
+  stream?: MediaStream | null;
   start: () => void;
   stop: () => void;
   cancel: () => void;
@@ -65,7 +69,8 @@ export function useDictation({
   onText,
   onError,
 }: {
-  onText: (text: string) => void;
+  /** `others` is what it could have been too. */
+  onText: (text: string, others: string[]) => void;
   onError: (message: string) => void;
 }): Recorder {
   const [status, setStatus] = useState<Recorder["status"]>("idle");
@@ -84,9 +89,9 @@ export function useDictation({
     let answered = false;
     try {
       session.current = listenOnce({
-        text: (text) => {
+        text: (text, others) => {
           answered = true;
-          onText(text);
+          onText(text, others);
         },
         error: (message) => {
           answered = true;
@@ -130,9 +135,13 @@ export function useRecorder({
   /** Changes when a recording is no longer wanted, also while the browser still asks for permission. */
   const run = useRef(0);
   const busy = useRef(false);
+  const [stream, setStream] = useState<MediaStream | null>(null);
 
   const stop = useCallback(() => {
-    if (current.current?.recorder.state === "recording") current.current.recorder.stop();
+    const recorder = current.current?.recorder;
+    setTimeout(() => {
+      if (recorder?.state === "recording") recorder.stop();
+    }, TAIL_MS);
   }, []);
 
   const [seconds, setSeconds] = useSeconds(status, stop);
@@ -163,11 +172,12 @@ export function useRecorder({
     busy.current = true;
     const mine = ++run.current;
     setSeconds(0);
+    setStream(null);
     setStatus("starting");
     let stream: MediaStream | undefined;
     try {
       stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true },
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
       });
       const media = stream;
       if (mine !== run.current) return release(media);
@@ -177,6 +187,10 @@ export function useRecorder({
       let started = Date.now();
       recorder.onstart = () => {
         started = Date.now();
+        // Only now: what people say before this is lost.
+        if (mine !== run.current) return;
+        setStream(media);
+        setStatus("recording");
       };
       recorder.ondataavailable = (e) => {
         if (e.data.size > 0) parts.push(e.data);
@@ -188,14 +202,13 @@ export function useRecorder({
         busy.current = false;
         setStatus("idle");
         const audio = new Blob(parts, { type: recorder.mimeType || parts[0]?.type || mimeType });
-        if (audio.size === 0 || Date.now() - started < MIN_MS) {
+        if (audio.size === 0 || Date.now() - started < MIN_MS + TAIL_MS) {
           onError("That was too short. Tap to record, answer, then tap to send.");
         } else onAudio(audio);
       };
       // Without a time slice: Safari's mp4 is only complete when it comes in one piece.
       recorder.start();
       current.current = { recorder, stream: media };
-      setStatus("recording");
     } catch (err) {
       if (stream) release(stream);
       if (mine !== run.current) return;
@@ -205,5 +218,5 @@ export function useRecorder({
     }
   }
 
-  return { status, seconds, start: () => void start(), stop, cancel };
+  return { status, seconds, stream, start: () => void start(), stop, cancel };
 }

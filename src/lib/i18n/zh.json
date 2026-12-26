@@ -264,6 +264,7 @@
   ", question {n} of {total}": "，第 {n}/{total} 题",
   "Interview progress": "面谈进度",
   "We didn’t hear anything. Tap to record and speak a little louder.": "我们没有听到声音。请点击录音，说得大声一点。",
+  "We couldn’t hear that clearly. Hold your phone closer and say it again.": "我们没有听清楚。请把手机拿近一点，再说一遍。",
   "You checked this one yourself.": "这一题是您自己检查的。",
   "{loader2} The officer is choosing a question": "{loader2} 移民官正在选题",
   "Mute the officer": "将移民官静音",

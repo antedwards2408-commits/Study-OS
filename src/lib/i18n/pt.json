@@ -264,6 +264,7 @@
   ", question {n} of {total}": ", pergunta {n} de {total}",
   "Interview progress": "Progresso da entrevista",
   "We didn’t hear anything. Tap to record and speak a little louder.": "Não ouvimos nada. Toque para gravar e fale um pouco mais alto.",
+  "We couldn’t hear that clearly. Hold your phone closer and say it again.": "Não ouvimos com clareza. Aproxime o celular e fale de novo.",
   "You checked this one yourself.": "Foi você quem avaliou esta.",
   "{loader2} The officer is choosing a question": "{loader2} O oficial está escolhendo uma pergunta",
   "Mute the officer": "Silenciar o oficial",

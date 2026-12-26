@@ -21,7 +21,7 @@ import { REPEATS, type TurnResult } from "./state";
 
 export type TurnReply =
   /** Nobody spoke. Nothing changes. */
-  | { type: "silent" }
+  | { type: "silent"; /** Somebody spoke, but it was mostly a guess what they said. */ unclear?: boolean }
   | { type: "again"; heard: string; reply: Line[] }
   | { type: "answered"; reply: Line[]; turn: TurnResult };
 

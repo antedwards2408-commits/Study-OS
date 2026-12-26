@@ -25,7 +25,7 @@ import {
   type TurnReply,
 } from "./judge";
 import { line, questionLine, type Line } from "./lines";
-import { PHRASES, asksForHelp, speakingQuestion } from "./script";
+import { HARD_WORDS, PHRASES, asksForHelp, speakingQuestion } from "./script";
 import { LANGUAGES } from "@/lib/i18n/languages";
 import { getLang, getT } from "@/lib/i18n/server";
 
@@ -58,6 +58,8 @@ const fields = z.object({
   sessionId: z.guid().optional(),
   text: z.string().trim().min(1).max(MAX_TEXT).optional(),
   skip: z.literal("1").optional(),
+  /** Their last try was unclear: take this one as it is, so nobody gets stuck. */
+  insist: z.literal("1").optional(),
   /** What the learner's own form says about this question. Used for this answer, then forgotten. */
   form: z.string().trim().min(1).max(MAX_FORM).optional(),
 });
@@ -80,7 +82,7 @@ export async function interviewTurn(ctx: AuthedContext, request: Request): Promi
     Object.fromEntries([...(form ?? [])].filter(([, value]) => typeof value === "string")),
   );
   if (!parsed.success) throw new ApiError(400, "Invalid request");
-  const { stage, item, repeated, sessionId, text, skip, form: ownForm } = parsed.data;
+  const { stage, item, repeated, sessionId, text, skip, insist, form: ownForm } = parsed.data;
   if (!(await getPaidWindow(ctx.supabase, ctx.user.id)).isPaid) {
     throw new ApiError(402, "The mock interview comes with full access.");
   }
@@ -94,8 +96,11 @@ export async function interviewTurn(ctx: AuthedContext, request: Request): Promi
 
   let heard = text ?? "";
   if (!skip && audio instanceof File) {
-    heard = await listen(audio, countAi);
-    if (!heard) return { type: "silent" };
+    // Reading gets no hint: it could hide the words that were read wrong.
+    const { text: said, unsure } = await listen(audio, countAi, stage === "reading" ? undefined : HARD_WORDS);
+    if (!said) return { type: "silent" };
+    if (unsure && !insist) return { type: "silent", unclear: true };
+    heard = said;
   }
   if (!skip && !heard) throw new ApiError(400, "Invalid request");
 
@@ -105,14 +110,15 @@ export async function interviewTurn(ctx: AuthedContext, request: Request): Promi
   return civics(ctx, sessionId, item, heard, repeated, countAi);
 }
 
-async function listen(audio: File, countAi: () => Promise<void>): Promise<string> {
+async function listen(audio: File, countAi: () => Promise<void>, hint?: string) {
   const type = audio.type.split(";")[0].trim().toLowerCase();
   const extension = FILE_TYPES[type];
   if (!extension) throw new ApiError(415, "We can't use recordings from this browser. Type your answer instead.");
   if (audio.size > MAX_AUDIO) throw new ApiError(413, "That recording is too long. Try a shorter answer.");
   try {
     await countAi();
-    return (await transcribe(new File([audio], `answer.${extension}`, { type }))).slice(0, MAX_TEXT);
+    const { text, unsure } = await transcribe(new File([audio], `answer.${extension}`, { type }), hint);
+    return { text: text.slice(0, MAX_TEXT), unsure };
   } catch (err) {
     if (err instanceof AILimitError) throw new ApiError(429, `${err.message} ${(await getT())("You can still type your answers.")}`);
     if (!(err instanceof AIError)) console.error("[interview] listening failed", err instanceof Error ? err.name : "");
