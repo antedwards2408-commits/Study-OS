@@ -32,6 +32,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang={LANGUAGES[lang].tag}
       dir={direction(lang)}
+      // The page is in the language they picked, so the browser must not translate it back.
+      translate={lang === "en" ? undefined : "no"}
       data-scroll-behavior="smooth"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >

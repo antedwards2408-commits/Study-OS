@@ -2,7 +2,11 @@
 
 import dynamic from "next/dynamic";
 import { createContext, use, useContext, useMemo, type ComponentType, type ReactNode } from "react";
+import { surviveBrowserTranslator } from "@/lib/browser-translator";
 import { makeT, type Dict, type Lang } from "@/lib/i18n/translate";
+
+// Here because this file is on every page, and runs before React touches it.
+if (typeof window !== "undefined") surviveBrowserTranslator();
 
 /**
  * Each language is a file of its own that the browser downloads once and keeps. It used to be
