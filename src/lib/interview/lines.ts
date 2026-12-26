@@ -1,9 +1,13 @@
-import { CIVICS_2008, CIVICS_2025 } from "@/lib/exam/civics";
+import { CIVICS_2008, CIVICS_2025, questionId, type CivicsVersion } from "@/lib/exam/civics";
 import { WRITING } from "@/lib/exam/english-test";
-import { GREETING, PHRASES, SPEAKING_QUESTIONS, civicsIntro } from "./script";
+import { FREE_SPEAKING, GREETING, PHRASES, SPEAKING_QUESTIONS, civicsIntro } from "./script";
 import { CIVICS_RULES } from "./scores";
 
 // What the officer says, one line at a time, so that a line can keep its recording. Pure.
+
+/** Sentences of the free interview. */
+export const FREE_READING = "Who was the first President?";
+export const FREE_WRITING = "There are 50 stars on the flag.";
 
 export type Line = {
   text: string;
@@ -49,5 +53,38 @@ const QUESTION = "q-";
 export const questionLine = (questionId: string, stem: string): Line => ({ text: stem, id: `${QUESTION}${questionId}` });
 export const questionOfLine = (id: string): string | null =>
   id.startsWith(QUESTION) ? id.slice(QUESTION.length) : null;
+
+const ANSWER = "a-";
+/** The official answer to a civics question, as it is read out: as many as the officer wants to hear. */
+export function spokenAnswer({ accepted, need }: { accepted: readonly string[]; need: number }): string {
+  const said = accepted
+    .slice(0, Math.max(1, need))
+    // "Six (6) years" says the number once. Other words in parentheses are read out too.
+    .map((a) => a.replace(/\s*\([\d,]+\)/g, "").replace(/[()]/g, "").trim())
+    .join(", ");
+  return /[.?!]$/.test(said) ? said : `${said}.`;
+}
+/** Its address changes with the answer: names change, and some depend on the learner's state. */
+export const answerLine = (questionId: string, text: string): Line => ({ text, id: `${ANSWER}${questionId}-${hash(text)}` });
+export function questionOfAnswer(id: string): string | null {
+  return /^a-([0-9a-f-]{36})-[0-9a-z]+$/.exec(id)?.[1] ?? null;
+}
+
+/** Civics questions of the free interview, by their official number. */
+export const FREE_CIVICS: Record<CivicsVersion, readonly number[]> = { "2025": [2, 36, 78, 91, 120], "2008": [1, 54, 62, 74, 95] };
+/** What the officer can say in the free interview: a short, fixed list. */
+const FREE_LINES = new Set<string | undefined>([
+  ...[
+    GREETING,
+    ...Object.values(PHRASES),
+    civicsIntro(CIVICS_RULES.asked, false),
+    ...SPEAKING_QUESTIONS.filter((q) => FREE_SPEAKING.includes(q.id)).flatMap((q) => [q.intro, q.text]),
+    FREE_WRITING,
+  ].flatMap((text) => (text ? [line(text).id] : [])),
+  ...Object.entries(FREE_CIVICS).flatMap(([version, numbers]) =>
+    numbers.map((n) => `${QUESTION}${questionId(version as CivicsVersion, n)}`),
+  ),
+]);
+export const isFreeLine = (id: string): boolean => FREE_LINES.has(id);
 
 export const textOf = (lines: readonly Line[]): string => lines.map((l) => l.text).join(" ");

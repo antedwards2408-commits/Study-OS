@@ -32,6 +32,7 @@ export const PHRASES = {
   correct: "Correct.",
   ofCourse: "Of course.",
   sayAgain: "Let me say that again.",
+  different: "That is different from what your form says. Let me ask you again.",
   seated: "Thank you. Please take a seat.",
   reading: "Now the reading test. Please read this sentence out loud.",
   readAnother: "Let’s try another one. Please read this sentence out loud.",
@@ -67,6 +68,14 @@ const ABOUT_YOU: readonly SpeakingQuestion[] = [
   { id: "working", text: "Where are you working?", yesNo: false, source: VIDEO },
   { id: "last-trip", text: "When was your last trip outside the United States?", yesNo: false, source: VIDEO },
 ];
+
+/** Only asked when the learner has filled in their own form: single people skip it there. */
+const TIMES_MARRIED: SpeakingQuestion = {
+  id: "times-married",
+  text: "How many times have you been married?",
+  yesNo: false,
+  source: "Form N-400, part 5, item 3",
+};
 
 const FORM: readonly SpeakingQuestion[] = [
   {
@@ -196,6 +205,7 @@ const WORDS: readonly SpeakingQuestion[] = (
 export const SPEAKING_QUESTIONS: readonly SpeakingQuestion[] = [
   ...OPENING,
   ...ABOUT_YOU,
+  TIMES_MARRIED,
   ...FORM,
   ...ALLEGIANCE,
   ...WORDS,
@@ -234,6 +244,42 @@ export const fullSpeakingPlan = (random?: () => number): SpeakingQuestion[] => [
   ...pick(WORDS, 2, random),
 ];
 
+/** Like `pick`, but first the ones the learner's own form has an answer to. */
+function pickOwn(
+  items: readonly SpeakingQuestion[],
+  count: number,
+  has: (id: string) => boolean,
+  random?: () => number,
+): SpeakingQuestion[] {
+  const own = pick(items.filter((q) => has(q.id)), count, random);
+  const others = pick(items.filter((q) => !has(q.id)), count - own.length, random);
+  return items.filter((q) => own.includes(q) || others.includes(q));
+}
+
+/** An interview about the learner's own form: more questions about them, and the ones it can check. */
+export function ownSpeakingPlan(full: boolean, has: (id: string) => boolean, random?: () => number): SpeakingQuestion[] {
+  const about = has(TIMES_MARRIED.id) ? [...ABOUT_YOU, TIMES_MARRIED] : ABOUT_YOU;
+  return full
+    ? [
+        ...OPENING,
+        ABOUT_YOU[0],
+        ...pickOwn(about.slice(1), 7, has, random),
+        ...pickOwn(FORM, 5, has, random),
+        ...pick(ALLEGIANCE, 2, random),
+        ...pick(WORDS, 2, random),
+      ]
+    : [...pickOwn(about, 3, has, random), ...pickOwn(FORM, 2, has, random), ...pick(WORDS, 1, random)];
+}
+
+/** Questions of the form that people can fill in before the interview. */
+export const OWN_FORM: { about: readonly SpeakingQuestion[]; ever: readonly SpeakingQuestion[] } = {
+  about: [...ABOUT_YOU, TIMES_MARRIED],
+  ever: FORM,
+};
+
+/** The free interview: the same for everybody, so every line of it is recorded once. */
+export const FREE_SPEAKING: readonly string[] = [OATH, "other-names", "working", "voted", "word-spouse"];
+
 /** Doesn't want to swear or affirm, and says nothing else. "I don't understand" is not a no. */
 export const refuses = (answer: string): boolean =>
   /[a-z]/i.test(answer) &&
@@ -268,6 +314,9 @@ export const isPlainYesNo = (answer: string): boolean => {
   const said = answer.replace(POLITE, " ").replace(/^\W+/, "");
   return /[a-z]/i.test(said) && YES_NO.test(said);
 };
+
+/** Which of the two a plain yes or no is. */
+export const saysNo = (answer: string): boolean => /\b(no|nope|not|never|(do|have|did)n['’]?t)\b/i.test(answer);
 
 const plainWords = (text: string): string[] =>
   text

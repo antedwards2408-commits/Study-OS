@@ -25,6 +25,7 @@ export default async function PrivacyPage() {
             t("Your answers, scores and study plan, the words you know, and your choices: test version, interview date, study time, state and language. Also your time zone, and how often you use the AI each day."),
             t("Your questions to the tutor and its answers."),
             t("The scores of your mock interviews. We don't save the recordings, or what you say about yourself."),
+            t("Not your Form N-400. If you fill in your own form for the mock interview, the answers stay in your browser until you delete them there or delete your account in that browser. Anyone who uses the same browser could read them. The same goes for what you tick on the packing list."),
             t("Whether you have full access. We never see your card number."),
             t("What you write to us, the review you send us, and the name of a group you pay for. If you join the waitlist, your email address and interview date."),
           ],
@@ -40,10 +41,10 @@ export default async function PrivacyPage() {
           list: true,
           text: [
             t("Supabase stores the accounts and the data. Vercel runs the website."),
-            t("Groq runs the AI. It gets your messages to the tutor and what you say or write in a mock interview. To help you better, the tutor also gets your weak topics, missed questions, the days until your interview and, when a question needs it, your state."),
+            t("Groq runs the AI. It gets your messages to the tutor and what you say or write in a mock interview. If you filled in your own form, it also gets what your form says about the question you are answering, and nothing else from it. To help you better, the tutor also gets your weak topics, missed questions, the days until your interview and, when a question needs it, your state."),
             t("Paddle takes the payments. It gets your name, email address and payment details, under its own privacy policy."),
             t("Google signs you in, if you choose that. Resend sends our emails: your reminders, if you turn them on, and what you write to us."),
-            t("Your browser may send your voice to its own speech service when you say an answer in a practice test."),
+            t("Your browser may send your voice to its own speech service when you say an answer in a practice test or in the free mock interview."),
           ],
         },
         {

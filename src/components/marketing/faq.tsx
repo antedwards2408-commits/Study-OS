@@ -15,7 +15,7 @@ const FAQS: FaqItem[] = [
   {
     q: "Can I get the questions for free?",
     a: [
-      "Yes. USCIS publishes them for free at uscis.gov. PassN400 adds the practice around them: a daily plan, practice tests, results by topic and a review of your mistakes. Practice test 1 is free with an account, and ${usd} once opens everything else.",
+      "Yes. USCIS publishes them for free at uscis.gov. PassN400 adds the practice around them: a daily plan, practice tests, results by topic and a review of your mistakes. Practice test 1 and one mock interview are free with an account, and ${usd} once opens everything else.",
       { usd: FULL_ACCESS.usd },
     ],
   },

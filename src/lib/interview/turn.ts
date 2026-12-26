@@ -3,27 +3,29 @@ import "server-only";
 import { z } from "zod";
 import { AIError, transcribe } from "@/lib/ai/groq";
 import { AILimitError, takeAiUse } from "@/lib/ai/limit";
-import { officerReply, type Turn, type Verdict } from "@/lib/ai/officer";
+import { officerReply, type OfficerReply, type Turn } from "@/lib/ai/officer";
 import { signLine } from "@/lib/ai/voice";
 import { getPaidWindow } from "@/lib/billing/access";
-import { READING, checkReading } from "@/lib/exam/english-test";
+import { READING } from "@/lib/exam/english-test";
 import { withLocalAnswer } from "@/lib/exam/local-answers";
 import { getLiveQuestion } from "@/lib/exam/queries";
 import { ApiError, acceptAnswer, answerItem, loadSession, type AuthedContext } from "@/lib/exam/session-service";
 import { countMatches } from "@/lib/exam/short-answer";
-import { line, questionLine, type Line } from "./lines";
 import {
-  OATH,
-  PHRASES,
-  asksForHelp,
-  asksToRepeat,
-  givesUp,
-  isPlainYesNo,
-  refuses,
-  speakingQuestion,
-  withoutQuestion,
-} from "./script";
-import { REPEATS, type TurnResult } from "./state";
+  civicsAnswer,
+  civicsMatches,
+  different,
+  knownReply,
+  plainSpeaking,
+  quickCivics,
+  quickSpeaking,
+  readingTurn,
+  sayAgain,
+  settle,
+  type TurnReply,
+} from "./judge";
+import { line, questionLine, type Line } from "./lines";
+import { PHRASES, asksForHelp, speakingQuestion } from "./script";
 import { LANGUAGES } from "@/lib/i18n/languages";
 import { getLang, getT } from "@/lib/i18n/server";
 
@@ -33,6 +35,7 @@ import { getLang, getT } from "@/lib/i18n/server";
 /** Vercel takes 4.5 MB per request; a minute of speech is about 0.5 to 1 MB. */
 const MAX_AUDIO = 4 * 1024 * 1024;
 const MAX_TEXT = 500;
+const MAX_FORM = 200;
 
 /** What browsers record (Chrome and Firefox: webm or ogg, Safari: mp4) and the file name Whisper needs. */
 const FILE_TYPES: Record<string, string> = {
@@ -55,25 +58,17 @@ const fields = z.object({
   sessionId: z.guid().optional(),
   text: z.string().trim().min(1).max(MAX_TEXT).optional(),
   skip: z.literal("1").optional(),
+  /** What the learner's own form says about this question. Used for this answer, then forgotten. */
+  form: z.string().trim().min(1).max(MAX_FORM).optional(),
 });
 
-export type TurnReply =
-  /** Nobody spoke. Nothing changes. */
-  | { type: "silent" }
-  | { type: "again"; heard: string; reply: Line[] }
-  | { type: "answered"; reply: Line[]; turn: TurnResult };
-
 const { goOn: GO_ON, thanks: THANKS } = PHRASES;
-const sayAgain = (question: string) => `${PHRASES.sayAgain} ${question}`;
-const repeat = (question: string) => `${PHRASES.ofCourse} ${question}`;
 
-/** What the officer says, cut into lines that have a recording. Only the AI's own words need a new one. */
-function spoken(ctx: AuthedContext, reply: string, question: Line): Line[] {
-  const before = [PHRASES.sayAgain, PHRASES.ofCourse].find((p) => reply === `${p} ${question.text}`);
-  if (before) return [line(before), question];
-  const known = line(reply);
-  return [known.id ? known : signLine(reply, ctx.user.id)];
-}
+export type { TurnReply };
+
+/** What the officer says. Only the AI's own words need a new recording. */
+const spoken = (ctx: AuthedContext, reply: string, question: Line): Line[] =>
+  knownReply(reply, question) ?? [signLine(reply, ctx.user.id)];
 
 export async function interviewTurn(ctx: AuthedContext, request: Request): Promise<TurnReply> {
   if (Number(request.headers.get("content-length")) > MAX_AUDIO + 10_000) {
@@ -85,7 +80,7 @@ export async function interviewTurn(ctx: AuthedContext, request: Request): Promi
     Object.fromEntries([...(form ?? [])].filter(([, value]) => typeof value === "string")),
   );
   if (!parsed.success) throw new ApiError(400, "Invalid request");
-  const { stage, item, repeated, sessionId, text, skip } = parsed.data;
+  const { stage, item, repeated, sessionId, text, skip, form: ownForm } = parsed.data;
   if (!(await getPaidWindow(ctx.supabase, ctx.user.id)).isPaid) {
     throw new ApiError(402, "The mock interview comes with full access.");
   }
@@ -105,7 +100,7 @@ export async function interviewTurn(ctx: AuthedContext, request: Request): Promi
   if (!skip && !heard) throw new ApiError(400, "Invalid request");
 
   if (stage === "reading") return read(item, heard);
-  if (stage === "speaking") return speaking(ctx, item, heard, repeated, countAi);
+  if (stage === "speaking") return speaking(ctx, item, heard, repeated, ownForm, countAi);
   if (!sessionId) throw new ApiError(400, "Invalid request");
   return civics(ctx, sessionId, item, heard, repeated, countAi);
 }
@@ -127,24 +122,11 @@ async function listen(audio: File, countAi: () => Promise<void>): Promise<string
 
 async function read(sentence: string, heard: string): Promise<TurnReply> {
   if (!READING.includes(sentence)) throw new ApiError(400, "Unknown sentence");
-  const { passed, missing } = checkReading(sentence, heard);
-  return {
-    type: "answered",
-    reply: [line(passed ? PHRASES.good : THANKS)],
-    turn: {
-      part: "reading",
-      question: sentence,
-      heard,
-      passed,
-      feedback: passed ? "You said every important word." : `${(await getT())("Missing or different:")} ${missing.join(", ")}.`,
-    },
-  };
+  return readingTurn(sentence, heard, (await getT())("Missing or different:"));
 }
 
-type Judged = { verdict: Verdict; reply: string; feedback?: string; unchecked?: boolean };
-
 /** Asks the AI officer. Null when it isn't available, so the interview can go on without it. */
-async function judge(turn: Turn, countAi: () => Promise<void>): Promise<Judged | null> {
+async function judge(turn: Turn, countAi: () => Promise<void>): Promise<OfficerReply | null> {
   try {
     await countAi();
     return await officerReply({ ...turn, feedback_language: LANGUAGES[await getLang()].english });
@@ -155,50 +137,41 @@ async function judge(turn: Turn, countAi: () => Promise<void>): Promise<Judged |
   }
 }
 
-/** After a few repeats an officer goes on. */
-const settle = (j: Judged, repeated: number): Judged =>
-  j.verdict === "again" && repeated >= REPEATS
-    ? { verdict: "bad", reply: GO_ON, feedback: "Practice a short, clear answer to this one." }
-    : j;
-
 async function speaking(
   ctx: AuthedContext,
   id: string,
   heard: string,
   repeated: number,
+  form: string | undefined,
   countAi: () => Promise<void>,
 ): Promise<TurnReply> {
   const question = speakingQuestion(id);
   if (!question) throw new ApiError(400, "Unknown question");
   const { meaning } = question;
 
-  let judged: Judged;
-  if (!heard) judged = { verdict: "bad", reply: GO_ON };
-  else if (asksToRepeat(heard)) judged = { verdict: "again", reply: repeat(question.text) };
-  else if (id === OATH && !asksForHelp(heard) && refuses(heard))
-    judged = {
-      verdict: "bad",
-      reply: GO_ON,
-      feedback: "On the real interview the officer can only go on after you swear or affirm.",
-    };
-  else if (meaning && givesUp(heard)) judged = { verdict: "bad", reply: GO_ON };
-  else if (question.yesNo && !asksForHelp(heard) && isPlainYesNo(heard))
-    judged = { verdict: "good", reply: id === OATH ? PHRASES.seated : THANKS, feedback: "A clear, short answer." };
-  else {
-    const stage = meaning ? "word" : "about_you";
+  let judged = quickSpeaking(question, heard, repeated, form);
+  if (!judged) {
+    const reply = await judge(
+      {
+        stage: meaning ? "word" : "about_you",
+        question: question.text,
+        heard,
+        repeated,
+        official_meaning: meaning,
+        ...(form && { form_answer: form, today: new Date().toISOString().slice(0, 10) }),
+      },
+      countAi,
+    );
     judged =
-      (await judge({ stage, question: question.text, heard, repeated, official_meaning: meaning }, countAi)) ??
-      (asksForHelp(heard)
-        ? { verdict: "again", reply: sayAgain(question.text) }
-        : meaning && countMatches([meaning], [heard]) > 0
-          ? { verdict: "good", reply: THANKS }
-          : { verdict: "good", reply: THANKS, unchecked: true });
+      form && reply?.matches_form === false && reply.verdict !== "again"
+        ? different(question.text, repeated)
+        : (reply ?? plainSpeaking(question, heard));
   }
 
   // An officer never gives the meaning away.
   if (meaning && judged.verdict === "again") judged = { ...judged, reply: sayAgain(question.text) };
   if (meaning && judged.verdict === "bad" && countMatches([meaning], [judged.reply]) > 0) judged.reply = GO_ON;
-  const { verdict, feedback, unchecked, ...settled } = settle(judged, repeated);
+  const { verdict, feedback, unchecked, mismatch, ...settled } = settle(judged, repeated);
   const reply = spoken(ctx, settled.reply, line(question.text));
   if (verdict === "again") return { type: "again", heard, reply };
   return {
@@ -211,6 +184,7 @@ async function speaking(
       passed: verdict === "good",
       feedback,
       unchecked,
+      mismatch,
       ...(meaning && { official: { accepted: [meaning], need: 1 } }),
     },
   };
@@ -231,16 +205,10 @@ async function civics(
   if (question?.type !== "short_answer") throw new ApiError(404, "Question not found");
   const { accepted } = question.answer;
   const { need } = question.options;
-  const matches = (said: string) => countMatches(accepted, [said]);
+  const civic = { stem: question.stem, accepted, need };
 
-  // The question alone can match an official answer: "What war did the Americans fight to win independence".
-  const answer = withoutQuestion(question.stem, heard);
-
-  let judged: Judged;
-  if (!heard || givesUp(heard)) judged = { verdict: "bad", reply: GO_ON };
-  else if (asksToRepeat(heard)) judged = { verdict: "again", reply: repeat(question.stem) };
-  else if (matches(answer) >= need) judged = { verdict: "good", reply: PHRASES.correct };
-  else {
+  let judged = quickCivics(civic, heard);
+  if (!judged) {
     const verdict = await judge(
       { stage: "civics", question: question.stem, heard, repeated, official_answers: accepted, needed: need },
       countAi,
@@ -261,9 +229,9 @@ async function civics(
   if (settled.verdict === "again") return { type: "again", heard, reply: spoken(ctx, settled.reply, asked) };
   const passed = settled.verdict === "good";
   // An officer never gives the answer away.
-  const reply = spoken(ctx, !passed && matches(settled.reply) > 0 ? GO_ON : settled.reply, asked);
+  const reply = spoken(ctx, !passed && civicsMatches(civic, settled.reply) > 0 ? GO_ON : settled.reply, asked);
 
-  const saved = passed ? heard : answer;
+  const saved = passed ? heard : civicsAnswer(civic, heard);
   const { correct } = await answerItem(ctx, sessionId, {
     questionId,
     response: { type: "short_answer", answers: saved ? [saved] : [] },

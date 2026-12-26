@@ -183,6 +183,8 @@ export async function transcribe(file: File): Promise<string> {
 const VOICE_MODEL = "canopylabs/orpheus-v1-english";
 /** Also autumn, diana, hannah, austin and daniel. */
 const VOICE = process.env.GROQ_VOICE || "troy";
+/** Changes when the recordings would sound different. */
+export const VOICE_NAME = `${VOICE_MODEL.split("/")[1]}-${VOICE}`;
 /** Groq takes this many characters at a time. */
 const VOICE_CHARS = 200;
 

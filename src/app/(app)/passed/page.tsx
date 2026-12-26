@@ -58,7 +58,7 @@ export default async function PassedPage() {
             {t("Help a friend pass")}
           </h2>
           <p className="mt-1 mb-6 text-body text-muted">
-            {t("Do you know someone who is waiting for their interview? Send them the link. Practice test 1 is free.")}
+            {t("Do you know someone who is waiting for their interview? Send them the link. Practice test 1 and one mock interview are free.")}
           </p>
           <ShareButtons
             url={siteUrl()}

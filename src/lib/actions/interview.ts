@@ -88,7 +88,7 @@ export async function saveInterview(input: {
   sessionId: string | null;
   test: CivicsVersion;
   scores: InterviewScores;
-}): Promise<{ ok: boolean; finished: boolean }> {
+}): Promise<{ ok: boolean; finished: boolean; used?: boolean }> {
   const parsed = saveSchema.safeParse(input);
   if (!parsed.success) return { ok: false, finished: false };
   const { id, sessionId, test, scores } = parsed.data;
@@ -105,7 +105,18 @@ export async function saveInterview(input: {
     // First, so that it never stays open with questions nobody will ask, whatever happens below.
     if (sessionId) await finishSession({ supabase, trusted, user }, sessionId);
     finished = sessionId !== null;
-    if (!(await getPaidWindow(supabase, user.id)).isPaid) return { ok: false, finished };
+    if (!(await getPaidWindow(supabase, user.id)).isPaid) {
+      // One free interview for each account.
+      if (!scores.free || scores.full) return { ok: false, finished };
+      const { data: others, error } = await trusted
+        .from("mock_interviews")
+        .select("id")
+        .eq("user_id", user.id)
+        .neq("id", id)
+        .limit(1);
+      if (error) return { ok: false, finished };
+      if (others.length > 0) return { ok: false, finished, used: true };
+    }
     const [session, existing] = await Promise.all([
       // Only the learner's own session may be linked.
       sessionId

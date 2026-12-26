@@ -4,11 +4,13 @@ import { useId, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { useT } from "@/components/i18n/lang-provider";
+import { forgetPacked } from "@/components/guide/packed-store";
+import { deleteMyForm } from "@/components/interview/my-form-store";
 import { Button } from "@/components/ui/button";
 import { deleteAccount } from "@/lib/actions/account";
 
 /** `group`: this person paid for a group that is still open. */
-export function DeleteAccount({ paid, group }: { paid: boolean; group: boolean }) {
+export function DeleteAccount({ userId, paid, group }: { userId: string; paid: boolean; group: boolean }) {
   const t = useT();
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -24,7 +26,14 @@ export function DeleteAccount({ paid, group }: { paid: boolean; group: boolean }
         if (result?.error) setError(result.error);
       } catch (err) {
         // A redirect also arrives as an error, and React has to see it.
-        if (err && typeof err === "object" && "digest" in err) throw err;
+        if (err && typeof err === "object" && "digest" in err) {
+          // Not when it leads to the sign-in page: the account is still there then.
+          if (String(err.digest).includes("/account-deleted")) {
+            deleteMyForm(userId);
+            forgetPacked(userId);
+          }
+          throw err;
+        }
         setError("Network error. Check your connection and try again.");
       }
     });

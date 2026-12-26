@@ -4,7 +4,7 @@ import { getT } from "@/lib/i18n/server";
 const STEPS = [
   {
     title: "Take a short diagnostic",
-    body: "Try five official questions right now, without an account. Then take a full practice test for free and see your weak topics.",
+    body: "Try five official questions right now, without an account. Then take a full practice test and one mock interview for free, and see your weak topics.",
   },
   {
     title: "Follow your daily plan",

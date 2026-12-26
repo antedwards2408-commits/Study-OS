@@ -113,7 +113,7 @@ export function SignUp({ next, google }: { next: string; google: boolean }) {
   return (
     <AuthShell
       title={t("Create your account")}
-      description={t("Practice test 1 is free. No card needed.")}
+      description={t("Practice test 1 and one mock interview are free. No card needed.")}
       footer={
         <>
           {t.rich("Have an account? {link}", { link: <AuthLink href={signInHref}>{t("Sign in")}</AuthLink> })}

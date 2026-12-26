@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getSessionUser, type SessionUser } from "@/lib/supabase/session-user";
 import { getPaidWindow } from "./access";
 
-// Without full access people can take practice test 1 and nothing else: every other page asks
+// Without full access people can take practice test 1 and one mock interview without AI: every other page asks
 // here first. The APIs behind those pages answer 402, and the database refuses the answers.
 
 /** Whether the signed-in person has paid. Read once per request. */

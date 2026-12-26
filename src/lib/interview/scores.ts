@@ -10,6 +10,8 @@ const count = z.number().int().min(0).max(40);
 export const interviewScoresSchema = z.object({
   /** The long interview, as long as the real one. */
   full: z.boolean().optional(),
+  /** The one free interview of an account. */
+  free: z.boolean().optional(),
   /** Questions about the learner, the form and its words that were answered clearly. */
   speaking: z.object({
     clear: count,

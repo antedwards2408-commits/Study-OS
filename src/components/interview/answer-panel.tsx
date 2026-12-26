@@ -5,7 +5,7 @@ import { ArrowUp, Loader2, Mic } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { inputBorder, inputClass } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
-import { MAX_SECONDS, useCanRecord, type Recorder } from "./recorder";
+import { MAX_SECONDS, type Recorder } from "./recorder";
 import { stopOfficer } from "./voice";
 import { useT } from "@/components/i18n/lang-provider";
 
@@ -21,7 +21,10 @@ export function AnswerPanel({
   onText,
   onSkip,
   typing,
+  canRecord,
 }: {
+  /** Whether this browser can take a spoken answer. */
+  canRecord: boolean;
   /** The officer is listening to the answer or thinking about it. */
   busy: boolean;
   error: string | null;
@@ -36,7 +39,6 @@ export function AnswerPanel({
 }) {
   const t = useT();
   const id = useId();
-  const canRecord = useCanRecord();
   const [text, setText] = useState("");
   const { status, seconds, start, stop, cancel } = recorder;
   const recording = status === "recording";

@@ -39,6 +39,7 @@ export default async function RunInterviewPage() {
     <EnglishOnly>
       <InterviewRunner
         storageKey={`interview:${user.id}`}
+        userId={user.id}
         plans={{ short: plan(false), full: plan(true) }}
         previous={previous.data ?? null}
       />

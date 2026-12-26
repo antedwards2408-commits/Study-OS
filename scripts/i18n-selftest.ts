@@ -16,7 +16,7 @@ const files = (readdirSync(SRC, { recursive: true }) as string[])
   .map((f) => join(SRC, f));
 
 /** Properties that hold texts, in files that translate. */
-const TEXT = /^(title|label|shortLabel|body|detail|term|hint|word|text|q|a|name|lead|domain|message|error|feedback|upgrade)$/;
+const TEXT = /^(title|label|shortLabel|body|detail|term|hint|word|text|q|a|name|lead|domain|message|error|feedback|upgrade|when)$/;
 /** English on purpose: what the officer says, the test itself, names and emails. */
 const ENGLISH =
   /lib\/(interview\/(script|lines)|exam\/(words|english-test|short-answer|spanish|local-answers|engine)|gov|ai\/(tutor|officer|tutor-context|wav|groq))|app\/api|global-error/;
@@ -58,6 +58,13 @@ for (const file of files) {
       if (/^[A-Z0-9]|[ .]/.test(value)) want(node.initializer);
     }
     if (ts.isJsxAttribute(node) && node.name.getText() === "soon" && node.initializer && ts.isStringLiteral(node.initializer)) want(node.initializer);
+    // <Choice name="…" detail="…" />
+    if (ts.isJsxAttribute(node) && /^(name|detail)$/.test(node.name.getText()) && node.initializer && ts.isStringLiteral(node.initializer) && /^[A-Z]/.test(node.initializer.text)) want(node.initializer);
+    // choices: ["…", "…"], and lists of [text, numbers]
+    if (ts.isPropertyAssignment(node) && node.name.getText() === "choices" && ts.isArrayLiteralExpression(node.initializer)) node.initializer.elements.forEach(want);
+    if (ts.isVariableDeclaration(node) && node.name.getText() === "YES_NO" && node.initializer && ts.isAsExpression(node.initializer) && ts.isArrayLiteralExpression(node.initializer.expression)) node.initializer.expression.elements.forEach(want);
+    if (ts.isPropertyAssignment(node) && /^(free|paid)$/.test(node.name.getText()) && ts.isArrayLiteralExpression(node.initializer)) want(node.initializer);
+    if (ts.isVariableDeclaration(node) && node.type?.getText() === "Text[]" && node.initializer && ts.isArrayLiteralExpression(node.initializer)) node.initializer.elements.forEach(want);
     if (ts.isVariableDeclaration(node) && node.name.getText() === "failed" && /lib\/actions/.test(file) && node.initializer) want(node.initializer);
     // const NAMES: Record<Kind, string> = { … }
     if (ts.isVariableDeclaration(node) && /Record<.*, string>$/.test(node.type?.getText() ?? "") && !ENGLISH.test(file))

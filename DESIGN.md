@@ -98,8 +98,8 @@ Rules:
 ## 3. Layout
 
 - **Top bar:** 56px, sticky, `rgb(250 250 250 / 0.8)` with `backdrop-filter: blur(20px) saturate(180%)` and a hairline. Solid `--background` when `backdrop-filter` is unsupported or `prefers-reduced-transparency` is set.
-- **App, 1024px and up:** 232px sidebar on the canvas colour with a hairline. Exam prep, Practice tests, Mock interview, Question bank, Reading and writing, N-400 words, Your state, Tutor and Progress at the top; I passed!, Billing and Settings at the bottom. Without full access, everything but Practice tests, I passed!, Billing and Settings has a small lock and leads to `/pricing`.
-- **App, below 1024px:** bottom bar with Prep, Tests, Questions, Tutor and More (a sheet with Mock interview, Reading and writing, N-400 words, Your state, Progress, I passed!, Billing, Settings and Sign out). Respects the safe-area inset.
+- **App, 1024px and up:** 232px sidebar on the canvas colour with a hairline. Exam prep, Practice tests, Mock interview, Question bank, Listen, Reading and writing, N-400 words, Your state, Interview day, Tutor and Progress at the top; I passed!, Billing and Settings at the bottom. Without full access, everything but Practice tests, Mock interview (one is free), I passed!, Billing and Settings has a small lock and leads to `/pricing`.
+- **App, below 1024px:** bottom bar with Prep, Tests, Questions, Tutor and More (a sheet with Mock interview, Listen, Reading and writing, N-400 words, Your state, Interview day, Progress, I passed!, Billing, Settings and Sign out). Respects the safe-area inset.
 - **No default three-card row.** Group with space and hairlines first; use a card only when the content is a separate object. Prefer asymmetric splits (7/5, 8/4), divided lists and one large number.
 - **One focal point per screen**, visible at 375px without scrolling.
 
