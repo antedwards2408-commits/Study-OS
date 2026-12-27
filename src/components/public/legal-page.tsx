@@ -3,7 +3,7 @@ import { getT } from "@/lib/i18n/server";
 import { PublicPage } from "./public-page";
 
 /** Change this when the text of a legal page changes. */
-const UPDATED = "2026-12-27";
+const UPDATED = "2026-12-25";
 
 export interface LegalSection {
   title: string;

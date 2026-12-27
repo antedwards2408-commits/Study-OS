@@ -433,8 +433,6 @@ export interface Database {
         Args: { p_topic_id: string; p_limit?: number };
         Returns: { id: string; material_id: string; content: string }[];
       };
-      /** Migration 0014. */
-      count_visit: { Args: { p_step: string; p_source: string }; Returns: undefined };
       join_group: { Args: { p_code: string; p_user: string }; Returns: "joined" | "already" | "full" | "closed" };
       take_ai_use: { Args: { p_limit: number }; Returns: boolean };
       is_content_staff: { Args: Record<string, never>; Returns: boolean };

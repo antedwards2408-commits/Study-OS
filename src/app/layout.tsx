@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { CountVisit } from "@/components/count-visit";
 import { LangProvider } from "@/components/i18n/lang-provider";
 import { LANGUAGES, direction } from "@/lib/i18n/languages";
 import { getLang, getT } from "@/lib/i18n/server";
@@ -40,7 +39,6 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <LangProvider lang={lang}>{children}</LangProvider>
-        <CountVisit />
       </body>
     </html>
   );

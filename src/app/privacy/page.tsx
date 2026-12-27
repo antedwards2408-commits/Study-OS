@@ -27,7 +27,6 @@ export default async function PrivacyPage() {
             t("The scores of your mock interviews. We don't save the recordings, or what you say about yourself."),
             t("Not your Form N-400. If you fill in your own form for the mock interview, the answers stay in your browser until you delete them there or delete your account in that browser. Anyone who uses the same browser could read them. The same goes for what you tick on the packing list."),
             t("Whether you have full access. We never see your card number."),
-            t("How many people visit, which site or app they came from, and how many open the free diagnostic or the sign-up page. We only keep totals for each day, not who you are."),
             t("What you write to us, the review you send us, and the name of a group you pay for. If you join the waitlist, your email address and interview date."),
           ],
         },

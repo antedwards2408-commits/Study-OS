@@ -27,8 +27,6 @@ const PUBLIC_PATHS = [
   "/api/billing/webhook",
   // Vercel's daily call; the route checks the cron secret.
   "/api/cron/reminders",
-  // Adds one to the daily visitor totals.
-  "/api/visit",
   // From reminder emails; the link itself is signed.
   "/unsubscribe",
   "/api/unsubscribe",
