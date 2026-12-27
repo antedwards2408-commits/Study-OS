@@ -5,6 +5,7 @@ Needs `supabase/migrations/0012_trust_and_groups.sql`. Before it has run, the pa
 | What | Where |
 | --- | --- |
 | **Messages** from `/contact` | Supabase → Table Editor → `support_messages`. Answer by email, then tick `done`. `user_id` is empty when nobody was signed in: then anyone could have typed that address, so compare it with the payment in Paddle before refunding. Nothing deletes messages by itself; delete the rows of people who ask. |
+| **Visitors** | Table Editor → `visitor_report` (needs 0014): per day the visitors, free quizzes, sign-up pages, new accounts, confirmed emails, and where visitors came from. Each step counts once per browser tab, so one person on two days or in two tabs counts twice. Links can say where they are with `?utm_source=whatsapp`. Open the site once with `?skipme` to leave out your own browser. |
 | **Reviews** from `/passed` | Table Editor → `reviews`. Tick `approved` to show one on the home page (within 10 minutes). Only rows with `may_publish` can appear. A review that is changed has to be approved again. |
 
 Optional variables in Vercel:

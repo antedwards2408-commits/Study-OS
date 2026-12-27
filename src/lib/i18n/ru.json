@@ -1449,5 +1449,6 @@
   "Create an account and start. You don't need a card.": "Создайте аккаунт и начинайте. Карта не нужна.",
   "Your account has it already. You don't need to pay.": "В вашем аккаунте это уже есть. Платить не нужно.",
   "After that, practice test 1 stays free. Pay once if you want to keep everything:": "После этого пробный тест 1 останется бесплатным. Заплатите один раз, если хотите сохранить всё:",
-  "Open all {bank} questions for free": "Открыть бесплатно все вопросы: {bank}"
+  "Open all {bank} questions for free": "Открыть бесплатно все вопросы: {bank}",
+  "How many people visit, which site or app they came from, and how many open the free diagnostic or the sign-up page. We only keep totals for each day, not who you are.": "Сколько людей заходит на сайт, с какого сайта или из какого приложения они пришли и сколько открывают бесплатную диагностику или страницу регистрации. Мы храним только итоги за день, а не то, кто вы."
 }
