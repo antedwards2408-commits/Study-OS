@@ -8,8 +8,8 @@ import { getSessionUser, type SessionUser } from "@/lib/supabase/session-user";
 import type { Database } from "@/types/database";
 import { getPaidWindow } from "./access";
 
-// Without full access people can take practice test 1 and one mock interview without AI: every other page asks
-// here first. The APIs behind those pages answer 402, and the database refuses the answers.
+// Without full access people can take practice test 1 and one mock interview without AI, and
+// anybody can read the interview day guide: every other page asks here first. The APIs behind those pages answer 402, and the database refuses the answers.
 
 /** Whether the signed-in person has paid. Read once per request. */
 export const hasFullAccess = cache(async (): Promise<boolean> => {

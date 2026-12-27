@@ -50,7 +50,6 @@ const INCLUDED: Text[] = [
   ["Mock interviews with an AI officer, short or full length"],
   ["Interviews about your own Form N-400, which stays in your browser"],
   ["Listen mode: questions and answers read out, hands-free"],
-  ["Interview day guide: what to bring and what happens"],
   ["A tutor that knows your weak topics and missed questions"],
   ["All {count} official questions of the 2025 test", { count: CIVICS_2025.bank }],
   ["All {count} questions of the 2008 test, if you filed earlier", { count: CIVICS_2008.bank }],
@@ -71,7 +70,7 @@ const COMPARISON: { label: string; free: Text | boolean; paid: Text | boolean }[
   { label: "Mock interview", free: ["One, without AI"], paid: ["AI officer, new questions each time"] },
   { label: "Interview about your own form", free: false, paid: true },
   { label: "Listen mode, hands-free", free: false, paid: true },
-  { label: "Interview day guide", free: false, paid: true },
+  { label: "Interview day guide", free: true, paid: true },
   { label: "N-400 and civics tutor", free: false, paid: ["Looks in the official USCIS texts and knows your results, {count} messages a day", { count: DAILY_AI_LIMIT }] },
   {
     label: "Reading and writing practice",
@@ -105,7 +104,7 @@ const FAQ: FaqItem[] = [
   },
   {
     q: "What do I get without paying?",
-    a: "Practice test 1, at the real length, with your score, your results by topic and every official answer. You can take it as often as you like. You also get one mock interview with a recorded officer, without AI. Everything else comes with full access.",
+    a: "Practice test 1, at the real length, with your score, your results by topic and every official answer. You can take it as often as you like. You also get one mock interview with a recorded officer, without AI. The interview day guide is free too, even without an account. Everything else comes with full access.",
   },
   {
     q: "Is the mock interview like the real one?",

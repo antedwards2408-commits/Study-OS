@@ -7,6 +7,7 @@ const LINKS = [
   { href: "/pricing", label: "Pricing" },
   { href: "/groups", label: "For groups" },
   { href: "/civics-questions", label: "All civics questions" },
+  { href: "/guide", label: "Interview day guide" },
   { href: "/#faq", label: "FAQ" },
   { href: "/contact", label: "Contact" },
   { href: "/refunds", label: "Refunds" },

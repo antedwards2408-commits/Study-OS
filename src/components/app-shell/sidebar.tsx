@@ -61,8 +61,8 @@ const ACCOUNT = [PASSED, BILLING, SETTINGS];
 const TABS = [EXAM, EXAMS, QUESTIONS, TUTOR];
 const MORE = [INTERVIEW, LISTEN, ENGLISH, WORDS, STATE, GUIDE, PROGRESS, ...ACCOUNT];
 
-/** Open to everyone: practice test 1 and one mock interview. The rest needs full access and leads to the $10 page without it. */
-const FREE = [EXAMS, INTERVIEW, ...ACCOUNT];
+/** Open to everyone: practice test 1, one mock interview and the interview day guide. The rest needs full access and leads to the $10 page without it. */
+const FREE = [EXAMS, INTERVIEW, GUIDE, ...ACCOUNT];
 
 function isActive(pathname: string, item: NavItem, paid: boolean) {
   // Without full access the only results there are come from the practice tests page.

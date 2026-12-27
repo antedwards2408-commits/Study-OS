@@ -5,8 +5,8 @@ import { BRING, BRING_IF, type BringItem } from "@/lib/guide";
 import { usePacked } from "./packed-store";
 import { Sources } from "./sources";
 
-/** What to bring, to tick off. The ticks stay in this browser. */
-export function BringList({ userId }: { userId: string }) {
+/** What to bring, to tick off. The ticks stay in this browser; without an account, until the page closes. */
+export function BringList({ userId }: { userId: string | null }) {
   const t = useT();
   const [packed, toggle] = usePacked(userId);
 

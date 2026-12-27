@@ -1,14 +1,25 @@
+import type { Metadata } from "next";
+import { AppShell } from "@/components/app-shell/app-shell";
 import { Meaning } from "@/components/exam/help-language";
 import { HearButton } from "@/components/exam/speech";
 import { BringList } from "@/components/guide/bring-list";
 import { Sources } from "@/components/guide/sources";
+import { PublicPage } from "@/components/public/public-page";
 import { LinkButton } from "@/components/ui/button";
 import { Section } from "@/components/ui/list";
-import { requireFullAccess } from "@/lib/billing/gate";
 import { AFTER, IN_THE_ROOM, TROUBLE, type GuideStep } from "@/lib/guide";
-import { getT, pageMeta } from "@/lib/i18n/server";
+import { getT } from "@/lib/i18n/server";
+import { siteUrl } from "@/lib/site";
+import { getSessionUser } from "@/lib/supabase/session-user";
 
-export const generateMetadata = pageMeta("Interview day");
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return {
+    title: `${t("US citizenship interview: what to bring and what happens")} - PassN400`,
+    description: t("What to bring, what happens in the room and what comes after. All of it is from USCIS, with links to the pages it is from."),
+    alternates: { canonical: `${siteUrl()}/guide` },
+  };
+}
 
 async function Steps({ steps, numbered = false }: { steps: readonly GuideStep[]; numbered?: boolean }) {
   const t = await getT();
@@ -42,13 +53,19 @@ async function Steps({ steps, numbered = false }: { steps: readonly GuideStep[];
   );
 }
 
+/** Free for everyone, also without an account. People who are signed in keep the app's menu around it. */
 export default async function GuidePage() {
+  const user = await getSessionUser();
+  const guide = <Guide userId={user?.id ?? null} />;
+  return user ? <AppShell>{guide}</AppShell> : <PublicPage>{guide}</PublicPage>;
+}
+
+async function Guide({ userId }: { userId: string | null }) {
   const t = await getT();
-  const user = await requireFullAccess();
   return (
     <div className="flex max-w-[720px] flex-col gap-12">
       <div>
-        <h1 className="text-title-1 text-foreground">{t("Interview day")}</h1>
+        <h1 className="text-title-1 text-balance text-foreground">{userId ? t("Interview day") : t("US citizenship interview: what to bring and what happens")}</h1>
         <p className="mt-2 text-body text-muted">
           {t("What to bring, what happens in the room and what comes after. All of it is from USCIS, with links to the pages it is from.")}
         </p>
@@ -58,13 +75,18 @@ export default async function GuidePage() {
       </div>
 
       <Section title={t("What to bring")} description={t("Tick off what you have packed. USCIS can ask for other papers too.")}>
-        <BringList userId={user.id} />
+        <BringList userId={userId} />
       </Section>
 
       <Section title={t("In the room")} description={t("Usually one officer and one visit. The order can be different.")}>
         <Steps steps={IN_THE_ROOM} numbered />
         <div className="mt-6 flex flex-wrap gap-3">
-          <LinkButton href="/interview">{t("Practice with the mock interview")}</LinkButton>
+          <LinkButton href={userId ? "/interview" : "/sign-up?next=/interview"}>{t("Practice with the mock interview")}</LinkButton>
+          {!userId && (
+            <LinkButton href="/try" variant="secondary">
+              {t("Try 5 questions")}
+            </LinkButton>
+          )}
         </div>
       </Section>
 
