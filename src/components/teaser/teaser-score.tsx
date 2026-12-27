@@ -6,6 +6,7 @@ import { BankMap } from "@/components/marketing/bank-map";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { Button, LinkButton } from "@/components/ui/button";
+import { freeDaysOn } from "@/lib/billing/free-days";
 import { FULL_ACCESS } from "@/lib/billing/pricing";
 import { questionNumber, topicById } from "@/lib/exam/civics";
 import { countMatches } from "@/lib/exam/short-answer";
@@ -52,7 +53,11 @@ export function TeaserScore({
   const onPace = correct / items.length >= PASS_SHARE;
   const left = TEASER_TEST.bank - items.length;
 
-  const offer = (
+  const offer = freeDaysOn() ? (
+    <LinkButton href="/sign-up" size="lg">
+      {t("Open all {bank} questions for free", { bank: TEASER_TEST.bank })}
+    </LinkButton>
+  ) : (
     <LinkButton href="/pricing" size="lg">
       {t("Unlock all {bank} questions for ${usd}", { bank: TEASER_TEST.bank, usd: FULL_ACCESS.usd })}
     </LinkButton>

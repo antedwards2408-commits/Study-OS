@@ -1444,5 +1444,10 @@
   "For Form N-400 it looks in the official USCIS texts.": "फ़ॉर्म N-400 के लिए यह USCIS के आधिकारिक टेक्स्ट में देखता है।",
   "Official sources:": "आधिकारिक स्रोत:",
   "N-400 and civics tutor": "N-400 और सिविक्स ट्यूटर",
-  "Looks in the official USCIS texts and knows your results, {count} messages a day": "USCIS के आधिकारिक टेक्स्ट में देखता है और आपके नतीजे जानता है, रोज़ {count} मैसेज"
+  "Looks in the official USCIS texts and knows your results, {count} messages a day": "USCIS के आधिकारिक टेक्स्ट में देखता है और आपके नतीजे जानता है, रोज़ {count} मैसेज",
+  "Everything is free for everyone through {date}.": "{date} के अंत तक सब कुछ सभी के लिए मुफ़्त है।",
+  "Create an account and start. You don't need a card.": "अकाउंट बनाएँ और शुरू करें। आपको कार्ड की ज़रूरत नहीं है।",
+  "Your account has it already. You don't need to pay.": "आपके अकाउंट में यह पहले से है। आपको पैसे देने की ज़रूरत नहीं है।",
+  "After that, practice test 1 stays free. Pay once if you want to keep everything:": "उसके बाद प्रैक्टिस टेस्ट 1 मुफ़्त रहेगा। सब कुछ रखना चाहते हैं तो एक बार पैसे दें:",
+  "Open all {bank} questions for free": "सभी {bank} सवाल मुफ़्त में खोलें"
 }

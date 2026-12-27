@@ -1444,5 +1444,10 @@
   "For Form N-400 it looks in the official USCIS texts.": "Para el Formulario N-400, consulta los textos oficiales de USCIS.",
   "Official sources:": "Fuentes oficiales:",
   "N-400 and civics tutor": "Tutor del N-400 y de educación cívica",
-  "Looks in the official USCIS texts and knows your results, {count} messages a day": "Consulta los textos oficiales de USCIS y conoce tus resultados, {count} mensajes al día"
+  "Looks in the official USCIS texts and knows your results, {count} messages a day": "Consulta los textos oficiales de USCIS y conoce tus resultados, {count} mensajes al día",
+  "Everything is free for everyone through {date}.": "Todo es gratis para todos hasta el {date} inclusive.",
+  "Create an account and start. You don't need a card.": "Crea una cuenta y empieza. No necesitas tarjeta.",
+  "Your account has it already. You don't need to pay.": "Tu cuenta ya lo tiene. No necesitas pagar.",
+  "After that, practice test 1 stays free. Pay once if you want to keep everything:": "Después, el examen de práctica 1 sigue siendo gratis. Paga una sola vez si quieres conservarlo todo:",
+  "Open all {bank} questions for free": "Abrir gratis las {bank} preguntas"
 }

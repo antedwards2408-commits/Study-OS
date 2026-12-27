@@ -1444,5 +1444,10 @@
   "For Form N-400 it looks in the official USCIS texts.": "بالنسبة إلى النموذج N-400، يبحث في نصوص USCIS الرسمية.",
   "Official sources:": "المصادر الرسمية:",
   "N-400 and civics tutor": "مدرّس N-400 والتربية المدنية",
-  "Looks in the official USCIS texts and knows your results, {count} messages a day": "يبحث في نصوص USCIS الرسمية ويعرف نتائجك، عدد الرسائل في اليوم: {count}"
+  "Looks in the official USCIS texts and knows your results, {count} messages a day": "يبحث في نصوص USCIS الرسمية ويعرف نتائجك، عدد الرسائل في اليوم: {count}",
+  "Everything is free for everyone through {date}.": "كل شيء مجاني للجميع حتى نهاية يوم {date}.",
+  "Create an account and start. You don't need a card.": "أنشئ حسابًا وابدأ. لا تحتاج إلى بطاقة.",
+  "Your account has it already. You don't need to pay.": "حسابك يتضمن ذلك بالفعل. لا تحتاج إلى الدفع.",
+  "After that, practice test 1 stays free. Pay once if you want to keep everything:": "بعد ذلك يبقى الاختبار التدريبي 1 مجانيًا. ادفع مرة واحدة إذا أردت الاحتفاظ بكل شيء:",
+  "Open all {bank} questions for free": "افتح كل الأسئلة مجانًا ({bank})"
 }
