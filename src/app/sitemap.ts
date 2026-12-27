@@ -6,7 +6,7 @@ import { siteUrl } from "@/lib/site";
 // Built when it is asked for: the questions aren't there while the site is being built.
 export const dynamic = "force-dynamic";
 
-const PAGES = ["", "/try", "/pricing", "/groups", "/civics-questions", "/civics-questions/2008", "/contact", "/privacy", "/terms", "/refunds"];
+const PAGES = ["", "/try", "/pricing", "/groups", "/civics-questions", "/civics-questions/2008", "/guide", "/contact", "/privacy", "/terms", "/refunds"];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();

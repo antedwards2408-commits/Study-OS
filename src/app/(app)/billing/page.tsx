@@ -59,7 +59,7 @@ export default async function BillingPage() {
             </>
           ) : (
             <p className="mt-2 text-body text-muted">
-              {t("Practice test 1 with its results, and one mock interview. Everything else comes with full access.")}
+              {t("Practice test 1 with its results, and one mock interview. The interview day guide is free too. Everything else comes with full access.")}
             </p>
           )}
         </Card>

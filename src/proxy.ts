@@ -21,6 +21,7 @@ const PUBLIC_PATHS = [
   "/refunds",
   "/account-deleted",
   "/civics-questions",
+  "/guide",
   "/robots.txt",
   "/sitemap.xml",
   // Paddle calls this without a session; the route verifies its own signature.
