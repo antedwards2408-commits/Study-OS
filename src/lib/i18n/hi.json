@@ -1047,6 +1047,7 @@
   "Last changed: {date}": "पिछला बदलाव: {date}",
   "The official list from USCIS, for {filed}. The officer asks up to {asked} of them, and you pass with {need} right answers.": "USCIS की आधिकारिक लिस्ट, इनके लिए: {filed}। ऑफ़िसर इनमें से ज़्यादा से ज़्यादा {asked} सवाल पूछता है, और पास होने के लिए {need} सही जवाब चाहिए।",
   "Try 5 questions": "5 सवाल करके देखें",
+  "Print all {count} questions (PDF, English)": "सभी {count} सवाल प्रिंट करें (PDF, अंग्रेज़ी में)",
   "See the {version} test instead": "इसके बजाय {version} का टेस्ट देखें",
   "The questions and answers are from USCIS, word for word. Answers about people in office can change: check uscis.gov/citizenship/testupdates before your interview.": "सवाल और जवाब हूबहू USCIS के हैं। पद पर बैठे लोगों से जुड़े जवाब बदल सकते हैं: इंटरव्यू से पहले uscis.gov/citizenship/testupdates देख लें।",
   "Delete your account?": "अपना अकाउंट मिटाएँ?",

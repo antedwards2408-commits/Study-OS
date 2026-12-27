@@ -1047,6 +1047,7 @@
   "Last changed: {date}": "마지막 변경: {date}",
   "The official list from USCIS, for {filed}. The officer asks up to {asked} of them, and you pass with {need} right answers.": "USCIS 공식 목록이에요. 대상: {filed}. 심사관은 이 중 최대 {asked}문제를 묻고, {need}문제를 맞히면 합격이에요.",
   "Try 5 questions": "5문제 풀어보기",
+  "Print all {count} questions (PDF, English)": "질문 {count}개 모두 인쇄하기 (PDF, 영어)",
   "See the {version} test instead": "{version}년 시험 보기",
   "The questions and answers are from USCIS, word for word. Answers about people in office can change: check uscis.gov/citizenship/testupdates before your interview.": "문제와 정답은 USCIS의 원문 그대로예요. 현직에 있는 사람에 관한 답은 바뀔 수 있으니 인터뷰 전에 uscis.gov/citizenship/testupdates를 확인하세요.",
   "Delete your account?": "계정을 삭제할까요?",

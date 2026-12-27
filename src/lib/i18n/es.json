@@ -1047,6 +1047,7 @@
   "Last changed: {date}": "Último cambio: {date}",
   "The official list from USCIS, for {filed}. The officer asks up to {asked} of them, and you pass with {need} right answers.": "La lista oficial de USCIS, para el {filed}. El oficial hace hasta {asked} de estas preguntas, y apruebas con {need} respuestas correctas.",
   "Try 5 questions": "Prueba 5 preguntas",
+  "Print all {count} questions (PDF, English)": "Imprimir las {count} preguntas (PDF, en inglés)",
   "See the {version} test instead": "Ver el examen de {version}",
   "The questions and answers are from USCIS, word for word. Answers about people in office can change: check uscis.gov/citizenship/testupdates before your interview.": "Las preguntas y las respuestas son de USCIS, palabra por palabra. Las respuestas sobre personas que ocupan un cargo pueden cambiar: revisa uscis.gov/citizenship/testupdates antes de tu entrevista.",
   "Delete your account?": "¿Eliminar tu cuenta?",

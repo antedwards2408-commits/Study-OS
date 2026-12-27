@@ -1047,6 +1047,7 @@
   "Last changed: {date}": "Dènye chanjman: {date}",
   "The official list from USCIS, for {filed}. The officer asks up to {asked} of them, and you pass with {need} right answers.": "Lis ofisyèl USCIS la ({filed}). Ofisye a poze jiska {asked} nan kesyon yo, epi ou pase ak {need} bon repons.",
   "Try 5 questions": "Eseye 5 kesyon",
+  "Print all {count} questions (PDF, English)": "Enprime tout {count} kesyon yo (PDF, an angle)",
   "See the {version} test instead": "Gade tès {version} pito",
   "The questions and answers are from USCIS, word for word. Answers about people in office can change: check uscis.gov/citizenship/testupdates before your interview.": "Kesyon yo ak repons yo soti nan USCIS, mo pou mo. Repons sou moun ki nan pòs yo ka chanje: gade uscis.gov/citizenship/testupdates anvan entèvyou ou a.",
   "Delete your account?": "Efase kont ou?",
