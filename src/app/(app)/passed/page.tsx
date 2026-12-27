@@ -1,3 +1,4 @@
+import { PageTop } from "@/components/ui/page-top";
 import { redirect } from "next/navigation";
 import { ReviewForm } from "@/components/passed/review-form";
 import { ShareButtons } from "@/components/share-buttons";
@@ -35,12 +36,11 @@ export default async function PassedPage() {
 
   return (
     <div className="flex flex-col gap-12">
-      <div>
-        <h1 className="text-title-1 text-foreground">{t("You passed? Congratulations!")}</h1>
+      <PageTop title={t("You passed? Congratulations!")} picture="tiles">
         <p className="mt-2 max-w-prose text-body text-muted">
           {t("Years of waiting, weeks of studying, and you did it. Two small things help the people behind you.")}
         </p>
-      </div>
+      </PageTop>
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <Card className="sm:p-8">
           <ReviewForm

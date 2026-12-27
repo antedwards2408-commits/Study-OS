@@ -1,0 +1,106 @@
+/*
+  The landing page's wall and ticket machine. DESIGN.md section 5b is the contract.
+  Sizes follow the pictures, so they are in vw: the machine hangs at the same place on the
+  wall at every width. Both pictures read from left to right in every language.
+*/
+.sign {
+  position: relative;
+  z-index: 2;
+  background: #5a3510;
+  overflow-x: clip;
+}
+.sign-wall {
+  display: block;
+  width: 100%;
+  height: max(44vw, min(56.25vw, 100svh - 226px));
+  object-fit: cover;
+  object-position: 50% 88%;
+}
+
+.machine {
+  --w: clamp(136px, 17.2vw, 330px);
+  position: absolute;
+  z-index: 3;
+  width: var(--w);
+  aspect-ratio: 700 / 660;
+  right: calc(6vw - var(--w) * 0.38);
+  bottom: clamp(28px, 6.1vw, 118px);
+  pointer-events: none;
+}
+.machine img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.machine-pull {
+  position: absolute;
+  left: 11%;
+  top: 5%;
+  width: 52%;
+  height: 98%;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  border-radius: 8px;
+}
+.machine-pull:active {
+  cursor: grabbing;
+}
+.machine-paper {
+  position: absolute;
+  left: 15%;
+  top: 72%;
+  width: 22.4%;
+  height: 31%;
+  container-type: inline-size;
+  transform: translateY(var(--y, 0));
+  /* The slot's shadow on the paper. */
+  background: linear-gradient(#b9ad95, var(--color-paper) 22%);
+}
+.machine-paper b {
+  position: absolute;
+  inset: auto 0 17%;
+  text-align: center;
+  font: 400 46cqw / 1 var(--font-young), Georgia, serif;
+  font-variant-numeric: lining-nums;
+  letter-spacing: -0.03em;
+  color: var(--color-ticket);
+}
+.machine-fly {
+  position: fixed;
+  z-index: 60;
+  margin: 0;
+  pointer-events: none;
+  transform-origin: 0 0;
+}
+
+@media (width < 51.25rem) {
+  .sign-wall {
+    height: 62vw;
+  }
+}
+/* Phones: the tall picture, and the machine stands beside the officer. */
+@media (width <= 35rem) {
+  .sign-wall {
+    height: auto;
+    aspect-ratio: 900 / 1488;
+  }
+  .machine {
+    --w: 196px;
+    right: -68px;
+    bottom: auto;
+    top: calc(100% + 6px);
+  }
+  .beside-machine {
+    padding-right: 98px;
+    min-height: 190px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .officer-says {
+    animation: rise 420ms var(--ease-out) both;
+    --rise: 8px;
+  }
+}

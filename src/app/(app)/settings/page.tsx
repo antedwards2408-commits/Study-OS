@@ -49,7 +49,7 @@ export default async function SettingsPage() {
             <a
               href="/api/calendar"
               download
-              className="press btn inline-flex min-h-11 items-center justify-center rounded-full bg-fill px-5 py-2 text-body font-medium text-foreground hover:bg-fill-strong"
+              className="press btn inline-flex min-h-11 items-center justify-center rounded-md bg-fill px-5 py-2 text-body font-medium text-foreground hover:bg-fill-strong"
             >
               {t("Add to my calendar")}
             </a>
@@ -75,8 +75,8 @@ export default async function SettingsPage() {
           <RowLink href="/contact" title={t("Contact")} meta={t("Questions, refunds, or something that doesn't work")} />
           <li className="flex min-h-14 items-center justify-between gap-4 py-3">
             <div>
-              <p className="text-body font-medium text-foreground">{t("Sign out")}</p>
-              <p className="mt-1 text-small text-muted">{t("Other devices can take up to an hour to sign out.")}</p>
+              <p className="text-body font-medium text-foreground">{t("Log out")}</p>
+              <p className="mt-1 text-small text-muted">{t("Other devices can take up to an hour to log out.")}</p>
             </div>
             <SignOutButton className="min-h-11 shrink-0 font-medium" />
           </li>

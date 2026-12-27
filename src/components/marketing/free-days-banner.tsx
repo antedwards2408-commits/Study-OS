@@ -9,11 +9,11 @@ export function FreeDaysBanner({ signedIn }: { signedIn: boolean }) {
   const t = useT();
   if (!freeDaysOn()) return null;
   return (
-    <p className="bg-brand px-4 py-1 text-center text-small text-white">
+    <p className="wall px-4 py-1 text-center text-small">
       {t("Everything is free for everyone through {date}.", { date: lastFreeDay(t.locale) })}{" "}
       <Link
         href={signedIn ? "/start" : "/sign-up"}
-        className="inline-flex min-h-9 items-center font-medium text-white underline underline-offset-4"
+        className="inline-flex min-h-9 items-center font-semibold underline underline-offset-4"
       >
         {signedIn ? t("Open PassN400") : t("Start free")}
       </Link>

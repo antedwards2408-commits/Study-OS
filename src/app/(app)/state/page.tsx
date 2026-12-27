@@ -1,3 +1,4 @@
+import { PageTop } from "@/components/ui/page-top";
 import { Meaning } from "@/components/exam/help-language";
 import { StatePicker } from "@/components/settings/learner-choices";
 import { readWithFullAccess } from "@/lib/billing/gate";
@@ -145,12 +146,11 @@ export default async function StatePage({
 
   return (
     <div className="flex max-w-[720px] flex-col gap-10">
-      <div>
-        <h1 className="text-title-1 text-foreground">{t("Your state")}</h1>
+      <PageTop title={t("Your state")} picture="papers">
         <p className="mt-2 max-w-prose text-body text-muted">
           {t("Four civics questions have a different answer in every state. Pick yours to see what to say. We then check these questions for you in the question bank too.")}
         </p>
-      </div>
+      </PageTop>
       <StatePicker value={state?.code ?? null} />
       {answers && (
         <dl className="border-b border-border">

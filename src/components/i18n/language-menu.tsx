@@ -16,9 +16,18 @@ const HINT: Record<"short" | "long", Lang[]> = { short: ["es", "zh"], long: ["es
 /**
  * The menu that switches the whole site to another language. Each language is written in itself.
  * `long` is the full-width line above the bar on phones. `hint` names other languages
- * on the closed menu; inside the app there is only room for the current one. Works before scripts load.
+ * on the closed menu; inside the app there is only room for the current one. `compact` shows only
+ * the icon on the smallest phones. Works before scripts load.
  */
-export function LanguageMenu({ long = false, hint = true }: { long?: boolean; hint?: boolean }) {
+export function LanguageMenu({
+  long = false,
+  compact = false,
+  hint = !compact,
+}: {
+  long?: boolean;
+  compact?: boolean;
+  hint?: boolean;
+}) {
   const t = useT();
   const menu = useRef<HTMLDetailsElement>(null);
 
@@ -43,15 +52,16 @@ export function LanguageMenu({ long = false, hint = true }: { long?: boolean; hi
     <details ref={menu} className={cn("group relative shrink-0", long && "z-50")}>
       <summary
         className={cn(
-          "press flex cursor-pointer list-none items-center justify-center gap-2 text-small font-medium whitespace-nowrap text-brand-text [&::-webkit-details-marker]:hidden",
+          "press flex cursor-pointer list-none items-center justify-center text-small font-medium whitespace-nowrap text-foreground [&::-webkit-details-marker]:hidden",
           long
-            ? "min-h-11 w-full bg-brand-soft px-4"
-            : "min-h-10 rounded-full border border-border-control bg-surface px-4 hover:bg-fill",
+            ? "min-h-11 w-full gap-2 px-4"
+            : "min-h-10 rounded-md border border-border-control bg-surface hover:border-foreground",
+          !long && (compact ? "gap-1.5 px-2 sm:gap-2 sm:px-3" : "gap-2 px-3"),
         )}
       >
         <Languages className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden />
         <span className="sr-only">{t("Language")}: </span>
-        <span>
+        <span className={cn(compact && "max-w-18 truncate max-[24rem]:sr-only sm:max-w-none")}>
           {shown.map((lang, i) => (
             <span key={lang}>
               {i > 0 && ", "}
@@ -69,8 +79,8 @@ export function LanguageMenu({ long = false, hint = true }: { long?: boolean; hi
       <form
         action={switchLanguage}
         className={cn(
-          "absolute top-full z-50 max-h-[min(24rem,70dvh)] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface p-2 shadow-(--shadow-float)",
-          long ? "inset-x-4 mt-1" : "end-0 mt-2 w-60",
+          "absolute top-full z-50 max-h-[min(24rem,70dvh)] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface p-2 text-foreground shadow-(--shadow-float)",
+          long ? "inset-x-4 mt-1" : cn("mt-2 w-60", compact ? "start-0 sm:start-auto sm:end-0" : "end-0"),
         )}
       >
         <Options

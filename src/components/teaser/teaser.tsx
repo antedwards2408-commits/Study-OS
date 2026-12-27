@@ -50,7 +50,7 @@ export function Teaser({ questions }: { questions: TeaserQuestion[] }) {
 
   return (
     <div data-calm className="flex min-h-dvh flex-col">
-      <header className="bar sticky top-0 z-30">
+      <header className="wood sticky top-0 z-30">
         <div className="page flex h-14 items-center gap-2">
           <Link href="/" className={exitClass}>
             <X className="h-5 w-5" strokeWidth={1.5} aria-hidden />

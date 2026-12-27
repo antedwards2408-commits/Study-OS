@@ -1,9 +1,11 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { useT } from "@/components/i18n/lang-provider";
 import { LanguageMenu } from "@/components/i18n/language-menu";
+import wallTall from "@/images/room/wall-tall.webp";
+import wallWide from "@/images/room/wall-wide.webp";
 
 /** Page for signing in or up: brand bar, one narrow column, nothing else to click. */
 export function AuthShell({
@@ -20,14 +22,21 @@ export function AuthShell({
   return (
     <div className="flex min-h-dvh flex-col">
       <BrandBar />
-      <main className="enter mx-auto w-full max-w-[416px] flex-1 px-4 pt-8 pb-16 md:pt-24"
-        style={{ "--rise": "8px" } as CSSProperties}
-      >
+      <div className="grid flex-1 grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:grid-rows-1">
+      {/* The room: a strip of the wall on phones, half the page on a computer. */}
+      <div aria-hidden className="relative h-[38vw] max-h-60 overflow-clip lg:order-last lg:h-auto lg:max-h-none">
+        <picture>
+          <source media="(max-width: 63.99rem)" srcSet={wallWide.src} />
+          <img src={wallTall.src} alt="" className="absolute inset-0 size-full object-cover object-[50%_62%] lg:object-[50%_60%]" />
+        </picture>
+      </div>
+      <main className="mx-auto w-full max-w-[448px] px-4 pt-8 pb-16 md:pt-16 lg:pt-24">
         <h1 className="text-title-1 text-foreground">{title}</h1>
         <p className="mt-2 text-body wrap-anywhere text-muted">{description}</p>
         {children && <div className="mt-8">{children}</div>}
         {footer && <p className="mt-6 text-body text-muted">{footer}</p>}
       </main>
+      </div>
     </div>
   );
 }
@@ -45,15 +54,17 @@ export function AuthLink({ href, children }: { href: string; children: ReactNode
 export function BrandBar() {
   const t = useT();
   return (
-    <header className="page flex h-14 items-center justify-between gap-4">
+    <header className="wood">
+      <div className="page flex h-15 items-center justify-between gap-2">
       <Link
         href="/"
         aria-label={t("PassN400 home")}
-        className="flex min-h-11 items-center text-title-3 text-foreground"
+        className="flex min-h-11 items-center font-name text-xl tracking-tight text-brand-text lining-nums min-[24rem]:text-2xl"
       >
         {t("PassN400")}
       </Link>
       <LanguageMenu />
+      </div>
     </header>
   );
 }

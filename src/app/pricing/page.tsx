@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Check, Minus } from "lucide-react";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { SiteFooter } from "@/components/marketing/site-footer";
-import { RevealObserver } from "@/components/marketing/reveal-observer";
+import { PriceWall } from "@/components/marketing/price-wall";
 import { BankMap } from "@/components/marketing/bank-map";
 import { FaqList, type FaqItem } from "@/components/marketing/faq-list";
 import { ClearLocks } from "@/components/billing/clear-locks";
@@ -158,17 +158,18 @@ export default async function PricingPage() {
       <SiteHeader signedIn={user !== null} />
       <PaddleCheckout />
       <main className="flex-1">
-        <section className="page pt-12 pb-16 md:pt-16 md:pb-24">
-          <h1 className="enter max-w-3xl text-title-1 text-balance text-foreground">
+        <PriceWall low>
+          <h1 className="text-title-1 text-balance text-foreground">
             {t("All {bank} official questions, and every practice test, for ${usd}", { bank: CIVICS_2025.bank, usd: FULL_ACCESS.usd })}
           </h1>
-          <p className="enter mt-4 max-w-2xl text-reading text-muted" style={at(90)}>
+          <p className="mt-4 text-body font-medium lg:text-reading">
             {t("Everything the officer can ask on the civics test, plus mock interviews to practice answering out loud. You pay once, and nothing renews.")}
           </p>
-
-          <div className="mt-8 grid items-start gap-12 md:mt-12 lg:grid-cols-2 lg:gap-16">
-            <div className="enter lg:sticky lg:top-24" style={at(180)}>
-              <Card className="lift sm:p-8">
+        </PriceWall>
+        <section className="page pt-10 pb-16 md:pt-16 md:pb-24">
+          <div className="grid items-start gap-12 lg:grid-cols-2 lg:gap-16">
+            <div className="lg:sticky lg:top-24">
+              <Card className="sm:p-8">
                 <h2 className="text-title-2 text-foreground">{t(FULL_ACCESS.name)}</h2>
                 {owned ? (
                   <>
@@ -198,7 +199,7 @@ export default async function PricingPage() {
                         </p>
                       </div>
                     )}
-                    <p className="mt-6 font-mono text-metric tabular-nums text-foreground">${FULL_ACCESS.usd}</p>
+                    <p className="mt-6 text-metric tabular-nums text-foreground">${FULL_ACCESS.usd}</p>
                     <p className="mt-2 text-small text-muted">
                       {t("One payment in US dollars. Taxes may apply at checkout.")}
                     </p>
@@ -273,21 +274,21 @@ export default async function PricingPage() {
 
         <section aria-labelledby="compare-title" className="border-t border-border bg-surface py-16 md:py-24">
           <div className="page grid gap-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-16">
-            <div data-reveal="heading">
+            <div>
               <h2 id="compare-title" className="text-title-1 text-foreground">
                 {t("Free or full access")}
               </h2>
             </div>
-            <table className="w-full text-body">
+            <table className="w-full table-fixed text-small wrap-anywhere hyphens-auto sm:table-auto sm:text-body">
               <thead>
                 <tr className="text-start text-small text-muted">
-                  <th scope="col" className="pb-3 font-normal">
+                  <th scope="col" className="pb-3 text-start font-normal">
                     {t("Feature")}
                   </th>
-                  <th scope="col" className="w-24 pb-3 ps-4 font-normal sm:w-36">
+                  <th scope="col" className="w-24 pb-3 ps-4 text-start font-normal sm:w-36">
                     {t("Free")}
                   </th>
-                  <th scope="col" className="w-28 pb-3 ps-4 font-normal sm:w-40">
+                  <th scope="col" className="w-28 pb-3 ps-4 text-start font-normal sm:w-40">
                     {t("Full access")}
                   </th>
                 </tr>
@@ -313,7 +314,7 @@ export default async function PricingPage() {
 
         <section aria-labelledby="pricing-faq-title" className="border-t border-border py-16 md:py-24">
           <div className="page grid gap-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-16">
-            <div data-reveal="heading" className="self-start lg:sticky lg:top-24">
+            <div className="self-start lg:sticky lg:top-24">
               <h2 id="pricing-faq-title" className="text-title-1 text-foreground">
                 {t("Payment questions")}
               </h2>
@@ -323,7 +324,6 @@ export default async function PricingPage() {
         </section>
       </main>
       <SiteFooter />
-      <RevealObserver />
     </div>
   );
 }

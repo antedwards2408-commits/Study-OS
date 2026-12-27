@@ -141,7 +141,7 @@ export default async function ExamHomePage() {
       <TimeZoneSync storedTimeZone={profile.time_zone} />
       <CountdownHeader examDate={profile.exam_date} daysLeft={plan.daysLeft} phase={plan.phase} />
 
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="flex flex-col gap-4">
           <ContinueSessionCard sessions={openSessions} />
           <PlanCard
@@ -155,7 +155,7 @@ export default async function ExamHomePage() {
         </ReadinessGauge>
       </div>
 
-      <div className="mt-8 grid items-start gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] items-start gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
         <CategoryMastery rows={masteryViews} passingAbility={passingAbility(test)} />
         <section aria-labelledby="test-yourself-title">
           <h2 id="test-yourself-title" className="text-title-2 text-foreground">

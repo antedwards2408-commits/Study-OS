@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PublicPage, linkClass } from "@/components/public/public-page";
 import { LinkButton } from "@/components/ui/button";
+import { PageTop } from "@/components/ui/page-top";
 import { EnglishNote } from "@/components/i18n/english-note";
 import { OwnLanguageRule } from "@/components/exam/own-language-rule";
 import { OwnWords } from "@/components/questions/own-words";
@@ -17,17 +18,19 @@ export async function QuestionIndex({ test }: { test: CivicsTest }) {
   const other = test === CIVICS_2025 ? CIVICS_2008 : CIVICS_2025;
   return (
     <PublicPage>
-      <h1 className="max-w-3xl text-title-1 text-balance text-foreground">
-        {t("All {count} civics questions and answers for the {version} test", { count: test.bank, version: test.version })}
-      </h1>
-      <p className="mt-4 max-w-2xl text-reading text-muted">
-        {t("The official list from USCIS, for {filed}. The officer asks up to {asked} of them, and you pass with {need} right answers.", {
-          filed: t(test.filed),
-          asked: test.asked,
-          need: test.need,
-        })}
-      </p>
-      <EnglishNote className="mt-2" />
+      <PageTop
+        title={t("All {count} civics questions and answers for the {version} test", { count: test.bank, version: test.version })}
+        picture="tiles"
+      >
+        <p className="mt-3 max-w-2xl text-body text-muted">
+          {t("The official list from USCIS, for {filed}. The officer asks up to {asked} of them, and you pass with {need} right answers.", {
+            filed: t(test.filed),
+            asked: test.asked,
+            need: test.need,
+          })}
+        </p>
+      </PageTop>
+      <EnglishNote className="mt-6" />
       <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
         <LinkButton href="/try" size="lg">
           {t("Try 5 questions")}
@@ -60,7 +63,7 @@ export async function QuestionIndex({ test }: { test: CivicsTest }) {
                         href={`/civics-questions/${q.slug}`}
                         className="press group flex min-h-14 items-baseline gap-4 py-4 text-body text-foreground hover:text-brand-text"
                       >
-                        <span className="w-8 shrink-0 text-end font-mono text-small tabular-nums text-muted">{q.number}</span>
+                        <span className="w-8 shrink-0 text-end font-name text-lg text-ticket-cross lining-nums">{q.number}</span>
                         <span className="min-w-0">
                           <span lang="en" dir="ltr" className="block">
                             {q.stem}

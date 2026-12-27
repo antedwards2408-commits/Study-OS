@@ -6,8 +6,8 @@ import { isGoogleEnabled } from "@/lib/supabase/auth-settings";
 import { getT, pageMeta } from "@/lib/i18n/server";
 
 export const generateMetadata = pageMeta(
-  "Sign in",
-  "Sign in to PassN400 to continue preparing for the civics test.",
+  "Log in",
+  "Log in to PassN400 to continue preparing for the civics test.",
 );
 
 export default async function SignInPage({
@@ -20,7 +20,7 @@ export default async function SignInPage({
   const next = safeNext(params.next);
   return (
     <AuthShell
-      title={t("Sign in")}
+      title={t("Log in")}
       description={t("Your plan and progress are saved in your account.")}
       footer={
         <>
@@ -33,12 +33,12 @@ export default async function SignInPage({
       {params.error === "google" && <GoogleReturnError />}
       {params.email === "confirmed" && (
         <p role="status" className="mb-4 rounded-xl bg-success-soft p-4 text-body text-foreground">
-          {t("Your email is confirmed. Sign in with the password you chose.")}
+          {t("Your email is confirmed. Log in with the password you chose.")}
         </p>
       )}
       {params.email === "expired" && (
         <p role="status" className="mb-4 rounded-xl bg-fill p-4 text-body text-foreground">
-          {t("That link was already used or is too old. Try to sign in: if your email still needs to be confirmed, you can get a new link here.")}
+          {t("That link was already used or is too old. Try to log in: if your email still needs to be confirmed, you can get a new link here.")}
         </p>
       )}
       {google && <GoogleButton next={next} />}

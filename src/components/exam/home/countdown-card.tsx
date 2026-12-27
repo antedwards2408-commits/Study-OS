@@ -1,3 +1,4 @@
+import { PageTop } from "@/components/ui/page-top";
 import { PartyPopper } from "lucide-react";
 import { LinkButton } from "@/components/ui/button";
 import { formatExamDate } from "./format";
@@ -37,8 +38,7 @@ export async function CountdownHeader({
   const upcoming = examDate !== null && daysLeft !== null && daysLeft >= 0;
 
   return (
-    <header>
-      <h1 className="text-title-1 text-foreground">{headline(daysLeft, t)}</h1>
+    <PageTop title={headline(daysLeft, t)} picture="tiles">
       <p className="mt-2 max-w-prose text-body text-muted">
         {upcoming ? (
           <>
@@ -54,7 +54,7 @@ export async function CountdownHeader({
               ? t("Add your interview date and we'll pace the plan to it. ")
               : t("Set a new date to keep your plan on track. ")}
             {/* Plain anchor: native fragment navigation, no route change. */}
-            <a href="#examDate" className="text-brand-text underline-offset-4 hover:underline">
+            <a href="#examDate" className="text-brand-text underline underline-offset-4">
               {t("Set interview date")}
             </a>
           </>
@@ -66,6 +66,6 @@ export async function CountdownHeader({
           {t("I passed!")}
         </LinkButton>
       )}
-    </header>
+    </PageTop>
   );
 }

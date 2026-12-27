@@ -1,3 +1,4 @@
+import { PageTop } from "@/components/ui/page-top";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Lock } from "lucide-react";
@@ -40,6 +41,7 @@ async function FreeInterview({ last }: { last: PastInterview | null }) {
   if (!last)
     return (
       <SessionIntro
+        picture="form"
         title={t("Your free mock interview")}
         lead={t("One interview, about 5 minutes, with all four parts of the real one. You get it once, so choose a quiet moment.")}
         facts={[
@@ -74,11 +76,12 @@ async function FreeInterview({ last }: { last: PastInterview | null }) {
   return (
     <div className="flex flex-col gap-12">
       <div className="max-w-[720px]">
-        <h1 className="text-title-1 text-foreground">{t("Mock interview")}</h1>
-        <p className="mt-2 max-w-prose text-body text-muted">
-          {t("You have had your free interview. With full access you can practice as often as you like: new questions each time, an AI officer who checks every answer, and questions about your own form.")}
-        </p>
-        <div className="mt-6">{unlock}</div>
+        <PageTop title={t("Mock interview")} picture="form">
+          <p className="mt-2 max-w-prose text-body text-muted">
+            {t("You have had your free interview. With full access you can practice as often as you like: new questions each time, an AI officer who checks every answer, and questions about your own form.")}
+          </p>
+          <div className="mt-6">{unlock}</div>
+        </PageTop>
       </div>
       <Section title={t("Your result")} description={timeAgo(last.at, t)} className="max-w-[720px]">
         <RowList>
@@ -104,6 +107,7 @@ async function FullInterviews({ past, userId }: { past: PastInterview[]; userId:
   return (
     <div className="flex flex-col gap-12">
       <SessionIntro
+        picture="form"
         title={t("Mock interview")}
         lead={t("An AI officer talks to you, listens to your answers and scores each part. Choose 5 minutes or the full length.")}
         facts={[

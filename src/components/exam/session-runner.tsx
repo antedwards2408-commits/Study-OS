@@ -460,7 +460,7 @@ export function SessionRunner({
   const blank = value?.type === "short_answer" && isBlank(value.answers);
 
   const header = (
-    <header className="bar sticky top-0 z-30 border-b border-border">
+    <header className="wood sticky top-0 z-30">
       <div className="page flex h-14 items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <Link href="/exam" className={exitClass}>
@@ -496,7 +496,7 @@ export function SessionRunner({
           )}
         </div>
       </div>
-      <ProgressBar value={percent} label={t("Questions answered")} className="absolute inset-x-0 -bottom-px rounded-none" />
+      <ProgressBar value={percent} label={t("Questions answered")} className="absolute inset-x-0 bottom-0 rounded-none" />
     </header>
   );
 

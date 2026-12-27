@@ -55,7 +55,7 @@ export function ResetPassword() {
       <AuthShell
         title={t("Choose a new password")}
         description={t("Checking your link…")}
-        footer={<AuthLink href="/sign-in">{t("Back to sign in")}</AuthLink>}
+        footer={<AuthLink href="/sign-in">{t("Back to log in")}</AuthLink>}
       />
     );
   }
@@ -65,11 +65,11 @@ export function ResetPassword() {
       <Focused>
         <AuthShell
           title={t("Password saved")}
-          description={t("Sign in with your new password.")}
+          description={t("Log in with your new password.")}
           footer={<AuthLink href="/">{t("Back to the home page")}</AuthLink>}
         >
           <LinkButton href="/sign-in" className="w-full">
-            {t("Sign in")}
+            {t("Log in")}
           </LinkButton>
         </AuthShell>
       </Focused>
@@ -83,7 +83,7 @@ export function ResetPassword() {
         <AuthShell
           title={t("This link doesn't work")}
           description={t("Reset links work once and for a short time. Ask for a new one and use the newest email.")}
-          footer={<AuthLink href="/sign-in">{t("Back to sign in")}</AuthLink>}
+          footer={<AuthLink href="/sign-in">{t("Back to log in")}</AuthLink>}
         >
           <LinkButton href="/forgot-password" className="w-full">
             {t("Get a new link")}
@@ -169,8 +169,8 @@ function NewPasswordForm({
   return (
     <AuthShell
       title={t("Choose a new password")}
-      description={link.email ? t("For {email}. You'll be signed out on other devices.", { email: link.email }) : t("You'll be signed out on other devices.")}
-      footer={<AuthLink href="/sign-in">{t("Back to sign in")}</AuthLink>}
+      description={link.email ? t("For {email}. You'll be logged out on other devices.", { email: link.email }) : t("You'll be logged out on other devices.")}
+      footer={<AuthLink href="/sign-in">{t("Back to log in")}</AuthLink>}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         {error && <FormError>{t(error)}</FormError>}

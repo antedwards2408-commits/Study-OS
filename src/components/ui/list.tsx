@@ -62,7 +62,7 @@ export function TextLink({ href, children }: { href: string; children: ReactNode
   return (
     <Link
       href={href}
-      className="mt-2 inline-flex min-h-11 items-center text-body text-brand-text underline-offset-4 hover:underline"
+      className="mt-2 inline-flex min-h-11 items-center text-body text-brand-text underline underline-offset-4"
     >
       {children}
     </Link>

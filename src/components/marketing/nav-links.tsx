@@ -15,13 +15,7 @@ interface Highlight {
 }
 
 /** Header links with one highlight that follows the pointer from link to link. */
-export function NavLinks({
-  items,
-  linkClass,
-}: {
-  items: { href: string; label: string }[];
-  linkClass: string;
-}) {
+export function NavLinks({ items }: { items: { href: string; label: string }[] }) {
   const t = useT();
   const pathname = usePathname();
   const [mark, setMark] = useState<Highlight>({ left: 0, width: 0, shown: false, slide: false });
@@ -41,7 +35,7 @@ export function NavLinks({
       <span
         aria-hidden
         className={cn(
-          "pointer-events-none absolute left-0 h-8 rounded-full bg-fill ease-out",
+          "pointer-events-none absolute left-0 h-8 rounded-md bg-fill ease-out",
           mark.slide
             ? "transition-[transform,width,opacity] duration-240 motion-reduce:transition-none"
             : "transition-opacity duration-(--dur-fast)",
@@ -57,7 +51,7 @@ export function NavLinks({
             href={item.href}
             aria-current={current ? "page" : undefined}
             onPointerEnter={follow}
-            className={cn(linkClass, "relative aria-[current=page]:text-brand-text")}
+            className="relative inline-flex min-h-11 items-center px-3 text-small font-medium whitespace-nowrap text-foreground aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8"
           >
             {t(item.label)}
           </Link>

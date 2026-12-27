@@ -61,8 +61,8 @@ export function AnswerPanel({
                 start();
               }}
               className={cn(
-                "press relative inline-flex h-24 w-24 items-center justify-center rounded-full text-white disabled:pointer-events-none disabled:opacity-50",
-                recording ? "bg-danger" : "bg-brand hover:bg-brand-hover",
+                "press relative inline-flex h-24 w-24 items-center justify-center rounded-full disabled:pointer-events-none disabled:opacity-50",
+                recording ? "bg-danger text-background" : "bg-brand text-on-brand hover:bg-brand-hover",
               )}
             >
               {busy || status === "starting" ? (

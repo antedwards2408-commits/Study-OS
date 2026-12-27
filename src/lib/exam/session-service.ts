@@ -109,7 +109,7 @@ export async function withAuth(
   try {
     const supabase = await createClient();
     const claims = await verifiedClaims(supabase);
-    if (!claims) throw new ApiError(401, "Not signed in");
+    if (!claims) throw new ApiError(401, "Not logged in");
     res = await fn({ supabase, trusted: trustedClient(supabase), user: { id: claims.sub } });
   } catch (err) {
     if (err instanceof ApiError) {

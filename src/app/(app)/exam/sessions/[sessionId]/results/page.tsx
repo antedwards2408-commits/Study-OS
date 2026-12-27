@@ -1,3 +1,4 @@
+import { TicketRow } from "@/components/ui/ticket";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -12,7 +13,7 @@ import { SavedExamAnswers, type ExamAnswerView } from "@/components/exam/practic
 import { StartSessionButton } from "@/components/exam/start-session-button";
 import { hasFullAccess } from "@/lib/billing/gate";
 import { FULL_ACCESS } from "@/lib/billing/pricing";
-import { SENIOR_RULES, testByExamId, topicById, type CivicsTest } from "@/lib/exam/civics";
+import { SENIOR_RULES, testByExamId, topicById, type CivicsTest, questionNumber } from "@/lib/exam/civics";
 import { questionsById } from "@/lib/exam/live-questions";
 import { examTitle } from "@/lib/exam/practice-exams";
 import { passEstimate, passingAbility } from "@/lib/exam/readiness";
@@ -141,7 +142,7 @@ async function PracticeExamResults({
         <h1 className="mt-2 text-title-1 text-foreground">
           {passed ? t("You passed this practice test") : t("You didn't pass this practice test")}
         </h1>
-        <p className="mt-6 font-mono text-metric tabular-nums text-foreground">
+        <p className="mt-6 text-metric tabular-nums text-foreground">
           {correct}
           <span className="text-title-2 font-normal tracking-normal text-muted">{" "}{t("of {items}", { items: items.length })}</span>
         </p>
@@ -151,6 +152,9 @@ async function PracticeExamResults({
             ? t("The real test asks different questions, so keep working on your weak topics.")
             : t("That's {value} more. Start with your weakest topics below.", { value: need - correct })}
         </p>
+        <div className="mt-6">
+          <TicketRow tickets={items.map((i) => ({ number: questionNumber(i.questionId), right: i.correct }))} />
+        </div>
         {!paid && (
           <p className="mt-4 max-w-prose text-body text-foreground">
             {t("This test had {items} of the {bank} official questions, and the officer can ask any of them. Full access has the rest, {value} more full tests, practice on your weak topics and the mock interview. You pay ${usd} once.", {
@@ -354,7 +358,7 @@ export default async function ExamSessionResultsPage({
             {range && (
               <Card>
                 <h2 className="text-title-3 text-foreground">{t("Chance of passing")}</h2>
-                <p className="mt-4 font-mono text-metric tabular-nums text-foreground">
+                <p className="mt-4 text-metric tabular-nums text-foreground">
                   {pct(range.probability)}
                 </p>
                 <p className="mt-2 text-body text-foreground">

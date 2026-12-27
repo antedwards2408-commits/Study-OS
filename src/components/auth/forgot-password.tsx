@@ -44,7 +44,7 @@ export function ForgotPassword() {
         <AuthShell
           title={t("Check your email")}
           description={t("If {sentTo} has an account, we sent it a link to choose a new password. If it isn't there, look in your spam folder.", { sentTo })}
-          footer={<AuthLink href="/sign-in">{t("Back to sign in")}</AuthLink>}
+          footer={<AuthLink href="/sign-in">{t("Back to log in")}</AuthLink>}
         >
           <ResendEmail email={sentTo} kind="recovery" justSent />
         </AuthShell>
@@ -56,7 +56,7 @@ export function ForgotPassword() {
     <AuthShell
       title={t("Reset your password")}
       description={t("Enter your email and we'll send you a link to choose a new one.")}
-      footer={<AuthLink href="/sign-in">{t("Back to sign in")}</AuthLink>}
+      footer={<AuthLink href="/sign-in">{t("Back to log in")}</AuthLink>}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         {error && <FormError>{t(error)}</FormError>}

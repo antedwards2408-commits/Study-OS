@@ -1,15 +1,18 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
+import { PageTop } from "@/components/ui/page-top";
 import { getT } from "@/lib/i18n/server";
 
 /** Page before a diagnostic: what it is, the rules, one start button. */
 export async function SessionIntro({
   title,
+  picture = "tiles",
   lead,
   facts,
   notice,
   actions,
 }: {
   title: string;
+  picture?: ComponentProps<typeof PageTop>["picture"];
   lead: string;
   facts: { term: string; detail: string }[];
   /** Something the learner should know before starting, e.g. a plan limit. */
@@ -19,8 +22,9 @@ export async function SessionIntro({
   const t = await getT();
   return (
     <div className="max-w-[720px]">
-      <h1 className="text-title-1 text-foreground">{t(title)}</h1>
-      <p className="mt-2 text-body text-muted">{t(lead)}</p>
+      <PageTop title={t(title)} picture={picture}>
+        <p className="mt-2 text-body text-muted">{t(lead)}</p>
+      </PageTop>
 
       <dl className="mt-8 border-b border-border">
         {facts.map(({ term, detail }) => (

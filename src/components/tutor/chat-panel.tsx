@@ -203,7 +203,7 @@ export function ChatPanel({
           type="submit"
           disabled={pending || !input.trim()}
           aria-label={t("Send")}
-          className="press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand text-white hover:bg-brand-hover disabled:bg-fill disabled:text-muted"
+          className="press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand text-on-brand hover:bg-brand-hover disabled:bg-fill disabled:text-muted"
         >
           <ArrowUp className="h-5 w-5" strokeWidth={1.5} aria-hidden />
         </button>

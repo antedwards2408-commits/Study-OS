@@ -77,7 +77,7 @@ export async function saveExamProfile(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { status: "error", message: "You must be signed in.", values, submission };
+  if (!user) return { status: "error", message: "You must be logged in.", values, submission };
 
   const parsed = profileSchema.safeParse(values);
 
@@ -171,7 +171,7 @@ export async function saveTimeZone(timeZone: string): Promise<SaveTimeZoneResult
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "You must be signed in." };
+  if (!user) return { ok: false, error: "You must be logged in." };
 
   const { data, error } = await supabase
     .from("exam_profiles")
@@ -211,7 +211,7 @@ export async function gradeReview(input: {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "You must be signed in." };
+  if (!user) return { ok: false, error: "You must be logged in." };
 
   // Ownership: the card must exist in *this* user's queue (RLS also enforces it).
   const { data: row, error: readError } = await supabase

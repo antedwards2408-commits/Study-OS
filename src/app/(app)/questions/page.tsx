@@ -1,3 +1,4 @@
+import { PageTop } from "@/components/ui/page-top";
 import { BankBuilder } from "@/components/exam/bank/bank-builder";
 import { StartSessionButton } from "@/components/exam/start-session-button";
 import { Card } from "@/components/ui/card";
@@ -27,8 +28,7 @@ export default async function QuestionBankPage() {
 
   return (
     <div className="flex flex-col gap-12">
-      <div>
-        <h1 className="text-title-1 text-foreground">{t("Question bank")}</h1>
+      <PageTop title={t("Question bank")} picture="tiles">
         <p className="mt-2 max-w-prose text-body text-muted">
           {t.rich("{total} official questions from the {name}, and you've answered {answered}. You see the answer after each one.", {
             total: <span className="font-mono tabular-nums text-foreground">{total.toLocaleString(t.locale)}</span>,
@@ -36,7 +36,7 @@ export default async function QuestionBankPage() {
             answered: <span className="font-mono tabular-nums text-foreground">{answered.toLocaleString(t.locale)}</span>,
           })}
         </p>
-      </div>
+      </PageTop>
 
       <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <Card>

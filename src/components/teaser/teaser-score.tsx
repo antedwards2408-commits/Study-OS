@@ -6,6 +6,7 @@ import { BankMap } from "@/components/marketing/bank-map";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { Button, LinkButton } from "@/components/ui/button";
+import { TicketRow } from "@/components/ui/ticket";
 import { freeDaysOn } from "@/lib/billing/free-days";
 import { FULL_ACCESS } from "@/lib/billing/pricing";
 import { questionNumber, topicById } from "@/lib/exam/civics";
@@ -73,10 +74,13 @@ export function TeaserScore({
             {onPace ? t("That's a passing score so far") : t("That's below the pass mark so far")}
           </h1>
           <p className="mt-6 flex items-baseline gap-3 text-foreground">
-            <span className="font-mono text-metric tabular-nums">{correct}</span>
+            <span className="text-metric tabular-nums">{correct}</span>
             <span className="font-mono text-title-2 tabular-nums text-muted">{t("of {items}", { items: items.length })}</span>
           </p>
-          <p className="mt-4 max-w-prose text-reading text-muted">
+          <div className="mt-6">
+            <TicketRow tickets={items.map((i) => ({ number: questionNumber(i.questionId), right: i.correct }))} />
+          </div>
+          <p className="mt-6 max-w-prose text-reading text-muted">
             {t("The real test asks {asked} questions and you pass with {need}, which is {value}%. You have {value2}% on {items} questions.", {
               asked: TEASER_TEST.asked,
               need: TEASER_TEST.need,

@@ -33,13 +33,16 @@ export default async function FreeInterviewPage() {
 
   return (
     <EnglishOnly>
-      <FreeInterviewRunner
-        // Not a redirect: saving the scores can load this page again, and the scores have to stay.
-        used={used}
-        storageKey={`interview:free:${user.id}`}
-        plans={{ "2025": freePlan(crypto.randomUUID(), "2025"), "2008": freePlan(crypto.randomUUID(), "2008") }}
-        civics={{ "2025": civics("2025"), "2008": civics("2008") }}
-      />
+      {/* Across the desk from the officer. */}
+      <div className="wood flex flex-1 flex-col">
+        <FreeInterviewRunner
+          // Not a redirect: saving the scores can load this page again, and the scores have to stay.
+          used={used}
+          storageKey={`interview:free:${user.id}`}
+          plans={{ "2025": freePlan(crypto.randomUUID(), "2025"), "2008": freePlan(crypto.randomUUID(), "2008") }}
+          civics={{ "2025": civics("2025"), "2008": civics("2008") }}
+        />
+      </div>
     </EnglishOnly>
   );
 }

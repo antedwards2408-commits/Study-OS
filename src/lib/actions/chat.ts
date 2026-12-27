@@ -35,7 +35,7 @@ export async function sendChatMessage(question: string): Promise<SendChatMessage
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return { error: "You need to be signed in to chat." };
+    return { error: "You need to be logged in to chat." };
   }
   const reading = supabase
     .from("chat_messages")

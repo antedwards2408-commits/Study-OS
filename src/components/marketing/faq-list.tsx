@@ -11,10 +11,10 @@ export interface FaqItem {
 export async function FaqList({ items }: { items: FaqItem[] }) {
   const t = await getT();
   return (
-    <div className="border-b border-border">
+    <div className="border-t-2 border-foreground">
       {items.map((item) => (
-        <details key={item.q} className="disclosure group border-t border-border">
-          <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-6 py-4 text-title-3 text-foreground [&::-webkit-details-marker]:hidden">
+        <details key={item.q} className="disclosure group border-b border-border">
+          <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-6 py-4 text-title-3 md:text-xl text-foreground [&::-webkit-details-marker]:hidden">
             {t(item.q)}
             <ChevronDown
               className="h-5 w-5 shrink-0 nudge-down text-muted transition-[rotate,translate,color] duration-(--dur-sheet) ease-out group-open:rotate-180 group-hover:text-foreground motion-reduce:transition-none"

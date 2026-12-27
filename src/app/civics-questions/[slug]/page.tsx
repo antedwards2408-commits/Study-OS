@@ -10,6 +10,7 @@ import { EnglishNote } from "@/components/i18n/english-note";
 import { PublicPage } from "@/components/public/public-page";
 import { LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Ticket } from "@/components/ui/ticket";
 import { FULL_ACCESS } from "@/lib/billing/pricing";
 import { CIVICS_2008, topicById } from "@/lib/exam/civics";
 import { getQuestionPages, readSlug, type QuestionPage } from "@/lib/exam/question-pages";
@@ -53,12 +54,13 @@ export default async function CivicsQuestionPage({ params }: Props) {
 
   return (
     <PublicPage>
-      <Link href={list} className="press inline-flex min-h-11 items-center gap-1 text-small text-brand-text underline-offset-4 hover:underline">
+      <Link href={list} className="press inline-flex min-h-11 items-center gap-1 text-small text-brand-text underline underline-offset-4">
         <ChevronLeft className="h-4 w-4 rtl:rotate-180" strokeWidth={1.5} aria-hidden />
         {t("All {count} questions", { count: test.bank })}
       </Link>
       <div className="mt-6 grid items-start gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:gap-16">
         <article>
+          <Ticket number={question.number} className="mb-4" />
           <p className="text-small text-muted">
             {t("Question {number} of {count} on the {version} test", { number: question.number, count: test.bank, version: test.version })}
             {topic && ` · ${t(topic.name)}`}

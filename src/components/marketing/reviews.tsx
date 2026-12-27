@@ -8,12 +8,12 @@ export async function Reviews() {
   const [t, reviews] = await Promise.all([getT(), getPublicReviews()]);
   if (reviews.length === 0) return null;
   return (
-    <section aria-labelledby="reviews-title" className="border-t border-border py-16 md:py-24 lg:py-32">
-      <div className="page">
+    <section aria-labelledby="reviews-title" className="py-18 md:py-24 lg:py-32">
+      <div className="mx-auto max-w-[1400px] px-4 md:px-8 lg:px-12">
         <SectionHeading id="reviews-title" title={t("They passed")} description={t("Written by people who practiced here.")} />
         <ul className="mt-12 gap-x-16 md:columns-2">
           {reviews.map((review) => (
-            <li key={review.id} data-reveal="fade" className="mb-8 break-inside-avoid border-t border-border pt-6">
+            <li key={review.id} className="mb-8 break-inside-avoid border-t border-border pt-6">
               <figure>
                 <blockquote dir="auto" className="text-reading wrap-anywhere text-foreground">
                   <p>{review.message}</p>

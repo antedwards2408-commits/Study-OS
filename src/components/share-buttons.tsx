@@ -48,7 +48,7 @@ export function ShareButtons({ url, text, primary = false }: { url: string; text
           href={`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="press btn inline-flex min-h-11 items-center justify-center rounded-full bg-fill px-5 py-2 text-body font-medium text-foreground hover:bg-fill-strong"
+          className="press btn inline-flex min-h-11 items-center justify-center rounded-md bg-fill px-5 py-2 text-body font-medium text-foreground hover:bg-fill-strong"
         >
           {t("Send on WhatsApp")}
         </a>

@@ -43,7 +43,7 @@ export default async function BillingPage() {
             <>
               {remaining !== null && (
                 <p className="mt-4 flex items-baseline gap-3 text-foreground">
-                  <span className="font-mono text-metric tabular-nums">{remaining}</span>
+                  <span className="text-metric tabular-nums">{remaining}</span>
                   <span className="text-body text-muted">{remaining === 1 ? t("day left") : t("days left")}</span>
                 </p>
               )}

@@ -445,7 +445,7 @@ function Interview({
 
   return (
     <>
-      <header className="bar sticky top-0 z-30 border-b border-border">
+      <header className="wood sticky top-0 z-30">
         <div className="page flex h-14 items-center gap-2">
           <Link href="/interview" className={exitClass}>
             <X className="h-5 w-5" strokeWidth={1.5} aria-hidden />
@@ -471,7 +471,7 @@ function Interview({
         <ProgressBar
           value={progress(state) * 100}
           label={t("Interview progress")}
-          className="absolute inset-x-0 -bottom-px rounded-none"
+          className="absolute inset-x-0 bottom-0 rounded-none"
         />
       </header>
       <main className="page flex flex-1 flex-col py-8 md:py-12">
@@ -651,7 +651,7 @@ function VoiceStep({
         takeFocus={!typed}
       />
       {sentence && (
-        <p lang="en" className="rounded-2xl border border-border bg-surface p-6 text-title-1 text-balance text-foreground">
+        <p lang="en" className="paper rounded-md p-6 text-title-1 text-balance text-foreground">
           {sentence}
         </p>
       )}

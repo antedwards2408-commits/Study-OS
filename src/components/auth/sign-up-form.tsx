@@ -97,11 +97,11 @@ export function SignUp({ next, google }: { next: string; google: boolean }) {
       <div ref={sentRef} tabIndex={-1} className="outline-none">
         <AuthShell
           title={t("Check your email")}
-          description={t("We sent a link to {sentTo}. Open it on any device, then come back here and sign in. If it isn't there, look in your spam folder.", { sentTo })}
+          description={t("We sent a link to {sentTo}. Open it on any device, then come back here and log in. If it isn't there, look in your spam folder.", { sentTo })}
         >
           <div className="flex flex-col items-start gap-6">
             <LinkButton href={signInHref} className="w-full">
-              {t("I opened the link, sign in")}
+              {t("I opened the link, log in")}
             </LinkButton>
             <ResendEmail email={sentTo} next={next} justSent />
           </div>
@@ -116,7 +116,7 @@ export function SignUp({ next, google }: { next: string; google: boolean }) {
       description={t("Practice test 1 and one mock interview are free. No card needed.")}
       footer={
         <>
-          {t.rich("Have an account? {link}", { link: <AuthLink href={signInHref}>{t("Sign in")}</AuthLink> })}
+          {t.rich("Have an account? {link}", { link: <AuthLink href={signInHref}>{t("Log in")}</AuthLink> })}
         </>
       }
     >
@@ -126,7 +126,7 @@ export function SignUp({ next, google }: { next: string; google: boolean }) {
         {taken && (
           <p role="alert" className="rounded-xl bg-fill p-4 text-body text-foreground">
             {t.rich("This email already has an account. {link}", {
-              link: <AuthLink href={signInHref}>{t("Sign in instead")}</AuthLink>,
+              link: <AuthLink href={signInHref}>{t("Log in instead")}</AuthLink>,
             })}
           </p>
         )}

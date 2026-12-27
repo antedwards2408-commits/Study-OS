@@ -204,7 +204,7 @@ export function PracticeExamRunner({ exam }: { exam: OpenPracticeExam }) {
 
   return (
     <>
-      <header className="bar sticky top-0 z-30 border-b border-border">
+      <header className="wood sticky top-0 z-30">
         <div className="page grid h-14 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
           <div className="flex min-w-0 items-center gap-2">
             <Link href="/practice-tests" className={exitClass}>
@@ -237,16 +237,8 @@ export function PracticeExamRunner({ exam }: { exam: OpenPracticeExam }) {
           {question ? (
             <>
               <div className="mb-6 flex items-center justify-between gap-4 border-b border-border pb-3">
-                <h2 className="flex items-center gap-3 text-body font-medium text-foreground">
-                  <span
-                    aria-hidden
-                    className="grid h-8 min-w-8 place-items-center rounded-lg bg-foreground px-2 font-mono text-small tabular-nums text-background"
-                  >
-                    {index + 1}
-                  </span>
-                  <span className="sr-only">
-                    {t("Question {n} of {total}", { n: index + 1, total: questions.length })}
-                  </span>
+                <h2 className="text-body font-semibold tabular-nums text-foreground">
+                  {t("Question {n} of {total}", { n: index + 1, total: questions.length })}
                 </h2>
                 <Button
                   type="button"

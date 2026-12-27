@@ -3,6 +3,7 @@
 //   npx tsx scripts/help-selftest.ts [language codes]
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { ONE_QUESTION } from "../src/lib/exam/one-question";
 import { READING, READING_WORDS, WRITING, WRITING_WORDS } from "../src/lib/exam/english-test";
 import { findHelp, findNoteHelp, loadHelp, splitSource } from "../src/lib/exam/help";
 import { countInOwnLanguage } from "../src/lib/exam/help/own-language";
@@ -113,6 +114,10 @@ async function main() {
     const script = SCRIPT[lang];
     if (script) check("not in its own letters", english.filter((e) => e.length > 12 && /[a-z]{3}/.test(e) && !script.test(text(e))));
     check("still English", english.filter((e) => e.length > 40 && text(e) === e));
+
+    // The question on the landing page is copied from here.
+    const supreme = "What is the supreme law of the land?";
+    check("landing page question", ONE_QUESTION.find(([l]) => l === lang)?.[1] === text(supreme) ? [] : [supreme]);
 
     // Whoever gives the answer in their language is told that they know it.
     const pairs = (r: Row) => r.answer.accepted.map((a) => ({ english: a, text: findHelp(help, a)!.text }));

@@ -56,7 +56,7 @@ export async function sendMessage(_previous: ContactState, form: FormData): Prom
     return fail(failed);
   }
   if ((mine.count ?? 0) >= PER_ADDRESS || (all.count ?? 0) >= PER_HOUR)
-    return fail(user ? "We got several messages already. Please wait an hour and try again." : "We got several messages already. Sign in to write to us, or try again in an hour.");
+    return fail(user ? "We got several messages already. Please wait an hour and try again." : "We got several messages already. Log in to write to us, or try again in an hour.");
 
   // People never see this field, but a browser may fill it in: keep the message and mark it.
   const message = { ...parsed.data, message: `${form.get("leave_empty") ? "[maybe spam] " : ""}${parsed.data.message}`.slice(0, 4000) };

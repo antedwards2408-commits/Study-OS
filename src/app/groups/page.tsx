@@ -2,6 +2,7 @@ import { FaqList, type FaqItem } from "@/components/marketing/faq-list";
 import { GroupCheckout } from "@/components/groups/group-checkout";
 import { PublicPage } from "@/components/public/public-page";
 import { Card } from "@/components/ui/card";
+import { PageTop } from "@/components/ui/page-top";
 import { FULL_ACCESS, GROUP } from "@/lib/billing/pricing";
 import { getT, pageMeta } from "@/lib/i18n/server";
 
@@ -27,7 +28,7 @@ const QUESTIONS: FaqItem[] = [
   },
   {
     q: "What if someone already has an account?",
-    a: "They open the link, sign in and join. People who already have full access don't use up a place.",
+    a: "They open the link, log in and join. People who already have full access don't use up a place.",
   },
   {
     q: "What if we don't need all the places?",
@@ -49,16 +50,17 @@ export default async function GroupsPage({
   const allowed = Number.isInteger(asked) && asked >= GROUP.minPlaces && asked <= GROUP.maxPlaces;
   return (
     <PublicPage>
-      <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-16">
+      <PageTop title={t("Help your whole class pass")} picture="papers">
+        <p className="mt-3 max-w-prose text-body text-muted">
+          {t("For libraries, churches and citizenship classes. One payment gives everyone full access, for ${usd} a person.", { usd: FULL_ACCESS.usd })}
+        </p>
+      </PageTop>
+      <div className="mt-10 grid items-start gap-12 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-16">
         <div>
-          <h1 className="text-title-1 text-balance text-foreground">{t("Help your whole class pass")}</h1>
-          <p className="mt-4 max-w-prose text-reading text-muted">
-            {t("For libraries, churches and citizenship classes. One payment gives everyone full access, for ${usd} a person.", { usd: FULL_ACCESS.usd })}
-          </p>
-          <ol className="mt-8 border-b border-border">
+          <ol className="border-b border-border">
             {STEPS.map((step, i) => (
               <li key={step.title} className="flex gap-6 border-t border-border py-6">
-                <span className="font-mono text-title-3 tabular-nums text-muted">{i + 1}</span>
+                <span className="font-name text-2xl text-ticket-cross lining-nums">{i + 1}</span>
                 <div>
                   <h2 className="text-title-3 text-foreground">{t(step.title)}</h2>
                   <p className="mt-1 max-w-prose text-body text-muted">{t(step.body)}</p>
