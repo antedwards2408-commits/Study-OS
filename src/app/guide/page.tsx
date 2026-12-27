@@ -1,3 +1,4 @@
+import { PageTop } from "@/components/ui/page-top";
 import type { Metadata } from "next";
 import { AppShell } from "@/components/app-shell/app-shell";
 import { Meaning } from "@/components/exam/help-language";
@@ -64,15 +65,14 @@ async function Guide({ userId }: { userId: string | null }) {
   const t = await getT();
   return (
     <div className="flex max-w-[720px] flex-col gap-12">
-      <div>
-        <h1 className="text-title-1 text-balance text-foreground">{userId ? t("Interview day") : t("US citizenship interview: what to bring and what happens")}</h1>
+      <PageTop title={userId ? t("Interview day") : t("US citizenship interview: what to bring and what happens")} picture="papers">
         <p className="mt-2 text-body text-muted">
           {t("What to bring, what happens in the room and what comes after. All of it is from USCIS, with links to the pages it is from.")}
         </p>
         <p className="mt-4 rounded-2xl bg-warning-soft p-4 text-body text-foreground">
           {t("Your appointment notice comes first. If it asks for something else, follow the notice.")}
         </p>
-      </div>
+      </PageTop>
 
       <Section title={t("What to bring")} description={t("Tick off what you have packed. USCIS can ask for other papers too.")}>
         <BringList userId={userId} />

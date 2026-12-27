@@ -76,7 +76,7 @@ export function GroupCheckout({ initialName, initialPlaces }: { initialName: str
       </div>
       <div className="flex items-baseline justify-between gap-4 border-t border-border pt-6">
         <span className="text-body text-muted">{t("${usd} a person, once", { usd: FULL_ACCESS.usd })}</span>
-        <output htmlFor={`${id}-places`} className="font-mono text-metric tabular-nums text-foreground">
+        <output htmlFor={`${id}-places`} className="text-metric tabular-nums text-foreground">
           ${placesOk ? count * FULL_ACCESS.usd : 0}
         </output>
       </div>

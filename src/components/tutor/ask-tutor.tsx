@@ -12,7 +12,7 @@ export function AskTutor({ question }: { question: string }) {
       href={`/tutor?about=${encodeURIComponent(question)}`}
       target="_blank"
       prefetch={false}
-      className="press inline-flex min-h-11 items-center gap-2 text-small text-brand-text underline-offset-4 hover:underline"
+      className="press inline-flex min-h-11 items-center gap-2 text-small text-brand-text underline underline-offset-4"
     >
       <MessageCircle className="h-5 w-5" strokeWidth={1.5} aria-hidden />
       {t("Ask the tutor about this question")}

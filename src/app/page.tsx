@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
-import { SiteHeader } from "@/components/marketing/site-header";
-import { Hero } from "@/components/marketing/hero";
-import { HowItWorks } from "@/components/marketing/how-it-works";
-import { PracticeExams } from "@/components/marketing/practice-exams";
-import { BuiltForApplicants } from "@/components/marketing/built-for-applicants";
-import { PricingTeaser } from "@/components/marketing/pricing-teaser";
+import { AcrossTheDesk } from "@/components/marketing/across-the-desk";
 import { Faq } from "@/components/marketing/faq";
-import { FinalCta } from "@/components/marketing/final-cta";
+import { Hero } from "@/components/marketing/hero";
+import { Languages } from "@/components/marketing/languages";
+import { OwnTable } from "@/components/marketing/own-table";
+import { Price } from "@/components/marketing/price";
 import { Reviews } from "@/components/marketing/reviews";
 import { SiteFooter } from "@/components/marketing/site-footer";
-import { RevealObserver } from "@/components/marketing/reveal-observer";
+import { Waitlist } from "@/components/marketing/waitlist";
 import { getT } from "@/lib/i18n/server";
 
 const TITLE = "PassN400: practice for the US citizenship civics test";
@@ -35,26 +33,24 @@ export async function generateMetadata(): Promise<Metadata> {
     ...META,
     ...text,
     openGraph: { type: "website", siteName: "PassN400", ...text, locale: t.locale.split("-").slice(0, 2).join("_") },
-    twitter: { card: "summary", ...text },
+    twitter: { card: "summary_large_image", ...text },
   };
 }
 
 export default function Home() {
   return (
     <div className="public-page flex flex-1 flex-col overflow-x-clip">
-      <SiteHeader />
       <main className="flex-1">
         <Hero />
-        <HowItWorks />
-        <PracticeExams />
-        <BuiltForApplicants />
+        <AcrossTheDesk />
+        <OwnTable />
+        <Languages />
         <Reviews />
-        <PricingTeaser />
+        <Price />
         <Faq />
-        <FinalCta />
+        <Waitlist />
       </main>
-      <SiteFooter />
-      <RevealObserver />
+      <SiteFooter wide />
     </div>
   );
 }

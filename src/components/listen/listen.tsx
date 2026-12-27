@@ -188,7 +188,7 @@ function Player({ items, storageKey }: { items: ListenItem[]; storageKey: string
             type="button"
             onClick={() => (on ? player.pause() : player.play())}
             aria-label={on ? t("Pause") : t("Play")}
-            className="press inline-flex h-24 w-24 items-center justify-center rounded-full bg-brand text-white hover:bg-brand-hover"
+            className="press inline-flex h-24 w-24 items-center justify-center rounded-full bg-brand text-on-brand hover:bg-brand-hover"
           >
             {status === "loading" ? (
               <Loader2 className="h-9 w-9 animate-spin" strokeWidth={1.5} aria-hidden />

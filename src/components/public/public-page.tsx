@@ -10,7 +10,7 @@ export async function PublicPage({ children, className }: { children: ReactNode;
   return (
     <div className="public-page flex flex-1 flex-col">
       <SiteHeader signedIn={user !== null} />
-      <main className={cn("page w-full flex-1 pt-12 pb-16 md:pt-16 md:pb-24", className)}>{children}</main>
+      <main className={cn("page w-full flex-1 [--main-top:48px] pt-12 pb-16 md:pt-16 md:pb-24", className)}>{children}</main>
       <SiteFooter />
     </div>
   );

@@ -1,40 +1,55 @@
-import type { CSSProperties } from "react";
-import Link from "next/link";
+import { getImageProps } from "next/image";
 import { LinkButton } from "@/components/ui/button";
-import { HeroDemo } from "./hero-demo";
-import { ProductView } from "./product-view";
+import wallTall from "@/images/room/wall-tall.webp";
+import wallWide from "@/images/room/wall-wide.webp";
+import { freeDaysOn, lastFreeDay } from "@/lib/billing/free-days";
+import { loadTickets } from "@/lib/exam/tickets";
+import { getSessionUser } from "@/lib/supabase/session-user";
 import { getT } from "@/lib/i18n/server";
+import { WallHeader } from "./site-header";
+import { TicketMachine } from "./ticket-machine";
 
-const at = (ms: number) => ({ "--at": `${ms}ms` }) as CSSProperties;
-
+/** The wall with the product's name on it, the ticket machine and the officer. */
 export async function Hero() {
   const t = await getT();
+  const [questions, user] = await Promise.all([loadTickets(t.lang), getSessionUser()]);
+  const { props: tall } = getImageProps({ src: wallTall, alt: "", unoptimized: true });
+  const { props: wide } = getImageProps({
+    src: wallWide,
+    alt: "PassN400",
+    unoptimized: true,
+    loading: "eager",
+    fetchPriority: "high",
+  });
+  const wall = (
+    <>
+      <h1>
+        <picture>
+          <source media="(max-width: 35rem)" srcSet={tall.src} />
+          <img {...wide} alt="PassN400" className="sign-wall" />
+        </picture>
+      </h1>
+      <WallHeader signedIn={user !== null} />
+    </>
+  );
+  if (questions.length > 0) return <TicketMachine questions={questions}>{wall}</TicketMachine>;
+
+  // The questions can't be loaded: the room without its machine.
   return (
-    <section className="page pt-10 pb-16 md:pt-16 md:pb-24 lg:pb-32">
-      <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-        <div>
-          <h1 className="enter text-display text-balance text-foreground">{t("Pass your US citizenship test.")}</h1>
-          <p className="enter mt-5 max-w-xl text-reading text-muted" style={at(90)}>
-            {t("Practice with the official USCIS questions, out loud or in writing, and see what to study next.")}
+    <>
+      <div className="sign">{wall}</div>
+      <div className="wood">
+        <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-4 px-4 py-8 md:px-8 lg:px-12">
+          <p className="text-question">
+            {freeDaysOn()
+              ? t("Everything is free for everyone through {date}.", { date: lastFreeDay(t.locale) })
+              : t("Practice for the US citizenship civics test with official USCIS questions and a daily plan.")}
           </p>
-          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
-            <div className="enter" style={at(180)}>
-              <LinkButton href="/try" size="lg">
-                {t("Start free diagnostic")}
-              </LinkButton>
-            </div>
-            <div className="enter" style={at(250)}>
-              <Link href="#waitlist" className="press inline-flex min-h-11 items-center text-body text-brand-text">
-                <span className="link-draw">{t("Join the waitlist")}</span>
-              </Link>
-            </div>
-          </div>
+          <LinkButton href="/sign-up" size="lg">
+            {t("Start free")}
+          </LinkButton>
         </div>
-        <HeroDemo />
       </div>
-      <div className="mt-16 md:mt-24">
-        <ProductView />
-      </div>
-    </section>
+    </>
   );
 }

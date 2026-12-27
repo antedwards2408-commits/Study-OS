@@ -147,7 +147,7 @@ export function ReviewSession({
   const position = t("Question {n} of {total}", { n: index + 1, total });
 
   const header = (
-    <header className="bar sticky top-0 z-30 border-b border-border">
+    <header className="wood sticky top-0 z-30">
       <div className="page flex h-14 items-center gap-2">
         <Link href={exitHref} className={exitClass}>
           <X className="h-5 w-5" strokeWidth={1.5} aria-hidden />
@@ -168,7 +168,7 @@ export function ReviewSession({
         <ProgressBar
           value={((browsing ? index + 1 : done) / total) * 100}
           label={browsing ? t("Position in this review") : t("Questions reviewed")}
-          className="absolute inset-x-0 -bottom-px rounded-none"
+          className="absolute inset-x-0 bottom-0 rounded-none"
         />
       )}
     </header>

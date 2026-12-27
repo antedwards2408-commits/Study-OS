@@ -64,7 +64,7 @@ export function SignInForm({ next = DEFAULT_AFTER_AUTH }: { next?: string }) {
       </Link>
 
       <Button type="submit" aria-disabled={loading} aria-busy={loading} className="mt-2 w-full">
-        {loading ? t("Signing in…") : t("Sign in")}
+        {loading ? t("Logging in…") : t("Log in")}
       </Button>
     </form>
   );

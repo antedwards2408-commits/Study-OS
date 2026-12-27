@@ -29,7 +29,7 @@ export async function saveLearnerSettings(input: z.input<typeof schema>): Promis
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "You're signed out. Sign in again and retry." };
+  if (!user) return { ok: false, error: "You're logged out. Log in again and retry." };
 
   if (!language) {
     // The first save of another choice would set the language to English.

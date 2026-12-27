@@ -9,7 +9,9 @@ import { findHelp, findNoteHelp } from "@/lib/exam/help";
 import { countInOwnLanguage } from "@/lib/exam/help/own-language";
 import { isBlank } from "@/lib/exam/short-answer";
 import { cn } from "@/lib/utils";
-import { ItemStem, RevealPanel, scoreRevealed } from "./item-shell";
+import { Ticket } from "@/components/ui/ticket";
+import { questionNumber } from "@/lib/exam/civics";
+import { RevealPanel, scoreRevealed } from "./item-shell";
 import type { ShortAnswerItemProps } from "./types";
 import { useT } from "@/components/i18n/lang-provider";
 
@@ -32,11 +34,19 @@ export function ShortAnswerItem({ question, value, onChange, disabled, reveal }:
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <ItemStem
-          id={stemId}
-          stem={question.stem}
-          instruction={need > 1 ? t("Give {count} different answers.", { count: t(COUNT_WORDS[need]) }) : undefined}
-        />
+        <div className="flex items-start gap-4 sm:gap-6">
+          <Ticket number={questionNumber(question.id)} className="mt-1" />
+          <div className="min-w-0">
+            <p id={stemId} lang="en" className="text-question text-balance whitespace-pre-line text-foreground">
+              {question.stem}
+            </p>
+            {need > 1 && (
+              <p className="mt-2 text-body text-muted">
+                {t("Give {count} different answers.", { count: t(COUNT_WORDS[need]) })}
+              </p>
+            )}
+          </div>
+        </div>
         <div className="flex flex-wrap gap-x-6">
           <HearButton text={question.stem} />
           <QuestionHelp text={question.stem} />

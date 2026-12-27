@@ -34,7 +34,7 @@ export function WaitlistForm() {
   const values = state.status === "error" ? state.values : undefined;
 
   return (
-    <form action={formAction} noValidate className="flex flex-col gap-6">
+    <form action={formAction} noValidate className="grid max-w-2xl gap-x-4 gap-y-5 sm:grid-cols-2">
       {/* Honeypot for bots: hidden from people and assistive tech */}
       <div aria-hidden className="sr-only">
         <label htmlFor={`${id}-company`}>{t("Company")}</label>
@@ -88,7 +88,7 @@ export function WaitlistForm() {
           ) : null}
         </div>
 
-      <Button type="submit" variant="secondary" size="lg" disabled={pending} className="w-full">
+      <Button type="submit" variant="secondary" size="lg" disabled={pending} className="sm:justify-self-start">
         {pending ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -99,7 +99,7 @@ export function WaitlistForm() {
         )}
       </Button>
 
-      <p aria-live="polite" className="min-h-5 text-small">
+      <p aria-live="polite" className="min-h-5 self-center text-small">
         {state.status === "error" ? (
           <span className="text-danger">{t(state.message)}</span>
         ) : (

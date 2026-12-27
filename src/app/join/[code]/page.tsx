@@ -51,7 +51,7 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
               {t("Create an account")}
             </LinkButton>
             <LinkButton href={`/sign-in?next=${here}`} size="lg" variant="secondary">
-              {t("Sign in")}
+              {t("Log in")}
             </LinkButton>
           </>
         )

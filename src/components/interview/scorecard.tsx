@@ -127,7 +127,8 @@ export function Scorecard({
   }, []);
 
   return (
-    <main className="page flex-1 py-12 md:py-16">
+    <main className="paper flex-1">
+      <div className="page py-12 md:py-16">
       <div className="mx-auto flex max-w-[720px] flex-col gap-12">
         <div>
           <p className="mb-6 text-body text-foreground">
@@ -257,6 +258,7 @@ export function Scorecard({
             : t("The real interview is longer: the oath, more questions about your form, up to 20 civics questions, and three tries each for reading and writing. Choose full length to practice that. ")}
           {t("If the true answer to a form question is yes, for example about an arrest or taxes, talk to an immigration lawyer or accredited representative first. This is practice, not legal advice.")}
         </p>
+      </div>
       </div>
     </main>
   );

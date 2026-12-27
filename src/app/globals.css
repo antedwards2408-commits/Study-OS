@@ -1,37 +1,82 @@
 @import "tailwindcss";
 @import "./motion.css";
+@import "./landing.css";
 
 /*
   PassN400 design tokens. DESIGN.md is the contract: change it before changing
   values here. Light theme only.
 */
-:root {
-  --background: #fafafa;
+/* Paper: the page itself, and what lies on the wood or hangs on the wall. */
+:root,
+.paper,
+.wood :is(input:not([type="radio"], [type="checkbox"]), textarea) {
+  --background: #fbf8f1;
   --surface: #ffffff;
-  --surface-sunken: #f5f5f7;
-  --fill: rgb(10 10 10 / 0.06); /* secondary buttons, active nav */
-  --fill-strong: rgb(10 10 10 / 0.1); /* their hover, and progress tracks */
-  --foreground: #0a0a0a;
-  --muted: #6e6e73;
-  --border: #e5e5e7; /* decorative hairlines only */
-  --border-control: #86868b; /* 3:1+ for inputs and answer choices */
+  --surface-sunken: #f3ecdd;
+  --fill: rgb(33 24 13 / 0.07); /* secondary buttons, active nav */
+  --fill-strong: rgb(33 24 13 / 0.13); /* their hover, and progress tracks */
+  --foreground: #21180d; /* ink */
+  --muted: #645a49;
+  --border: #dcd5c5; /* decorative hairlines only */
+  --border-control: #857a66; /* 3:1+ for inputs and answer choices */
 
-  --brand: #0071e3; /* fills with white text */
-  --brand-hover: #0066cc;
-  --brand-text: #0066cc; /* links and accent words */
-  --brand-soft: #eef5fd;
+  --brand: #21180d; /* primary button, progress, the chosen thing */
+  --brand-hover: #41382a;
+  --on-brand: #fbf8f1;
+  --brand-text: #21180d; /* links, always underlined */
+  --brand-soft: #fbe7bd;
+  --focus: #21180d;
 
-  --success: #1d7a3a;
-  --success-soft: #eef7f0;
-  --warning: #9a5b00;
-  --warning-soft: #fdf5e8;
-  --danger: #c4281c;
-  --danger-soft: #fdf0ef;
+  --success: #1d6146;
+  --success-soft: #e2eee4;
+  --warning: #8a4d00;
+  --warning-soft: #fbe7bd;
+  --danger: #b5300f;
+  --danger-soft: #fae3da;
+  color-scheme: light;
+}
 
+:root {
   --dur-press: 100ms;
   --dur-fast: 160ms;
   --dur-sheet: 320ms;
-  --dur-reveal: 600ms;
+}
+
+/* The yellow wall: the top of a page. */
+.wall {
+  --background: #eeb13f;
+  --surface: #fbf8f1;
+  --fill: rgb(33 24 13 / 0.12);
+  --fill-strong: rgb(33 24 13 / 0.2);
+  --muted: #54390a;
+  --border: rgb(33 24 13 / 0.24);
+  --border-control: #21180d;
+}
+
+/* The desk: header, sidebar, session bar, and the officer. */
+.wood {
+  --background: #2a1a10;
+  --surface: #37251a;
+  --surface-sunken: #37251a;
+  --fill: rgb(251 248 241 / 0.1);
+  --fill-strong: rgb(251 248 241 / 0.18);
+  --foreground: #fbf8f1;
+  --muted: #c5b49c;
+  --border: #513b28;
+  --border-control: #8f7759;
+  --brand: #eeb13f;
+  --brand-hover: #f8c763;
+  --on-brand: #21180d;
+  --brand-text: #eeb13f;
+  --brand-soft: #4a3418;
+  --focus: #eeb13f;
+  --success: #a9cdb8;
+  --success-soft: #1f3327;
+  --warning: #f3c874;
+  --warning-soft: #4a3418;
+  --danger: #f0a48f;
+  --danger-soft: #4a2014;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -46,6 +91,7 @@
   --color-border-control: var(--border-control);
   --color-brand: var(--brand);
   --color-brand-hover: var(--brand-hover);
+  --color-on-brand: var(--on-brand);
   --color-brand-text: var(--brand-text);
   --color-brand-soft: var(--brand-soft);
   --color-success: var(--success);
@@ -54,46 +100,103 @@
   --color-warning-soft: var(--warning-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--sans);
+  --font-serif: var(--serif);
+  /* The product name and ticket numbers: the same in every language. */
+  --font-name: var(--font-young), Georgia, serif;
+  /* Even figures for timers and scores; see font-mono below. */
+  --font-mono: var(--sans);
 }
 
 @theme {
-  --text-display: clamp(2.5rem, 6vw, 4.5rem);
-  --text-display--line-height: 1.04;
-  --text-display--letter-spacing: -0.04em;
-  --text-display--font-weight: 600;
-  --text-metric: 3.5rem;
+  /* The same on every ground. */
+  --color-wall: #eeb13f;
+  --color-wood: #2a1a10;
+  --color-ink: #21180d;
+  --color-paper: #fbf8f1;
+  --color-ticket: #cf3a1f;
+  --color-ticket-paper: #fdf6e4;
+  --color-ticket-yellow: #fbdf9f;
+  --color-ticket-right: #a9cdb8;
+  --color-ticket-wrong: #e9a792;
+  --color-ticket-check: #1d6146;
+  --color-ticket-cross: #b5300f;
+
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-xl: 6px;
+  --radius-2xl: 8px;
+
+  --text-display: clamp(2.125rem, 4.3vw, 3.875rem);
+  --text-display--line-height: 1.06;
+  --text-display--letter-spacing: -0.022em;
+  --text-display--font-weight: 400;
+  --text-metric: 4rem;
   --text-metric--line-height: 1;
-  --text-metric--letter-spacing: -0.06em;
-  --text-metric--font-weight: 600;
-  --text-title-1: clamp(1.75rem, 4vw, 2.5rem);
+  --text-metric--letter-spacing: -0.03em;
+  --text-metric--font-weight: 400;
+  --text-title-1: clamp(1.875rem, 4vw, 2.875rem);
   --text-title-1--line-height: 1.1;
-  --text-title-1--letter-spacing: -0.03em;
-  --text-title-1--font-weight: 600;
-  --text-title-2: 1.5rem;
+  --text-title-1--letter-spacing: -0.02em;
+  --text-title-1--font-weight: 400;
+  --text-title-2: 1.5625rem;
   --text-title-2--line-height: 2rem;
-  --text-title-2--letter-spacing: -0.02em;
-  --text-title-2--font-weight: 600;
+  --text-title-2--letter-spacing: -0.012em;
+  --text-title-2--font-weight: 400;
+  --text-question: clamp(1.5rem, 3vw, 2rem);
+  --text-question--line-height: 1.22;
+  --text-question--letter-spacing: -0.012em;
+  --text-question--font-weight: 400;
   --text-title-3: 1.0625rem;
   --text-title-3--line-height: 1.5rem;
   --text-title-3--letter-spacing: -0.01em;
-  --text-title-3--font-weight: 600;
+  --text-title-3--font-weight: 650;
   --text-body: 1rem;
   --text-body--line-height: 1.5rem;
   --text-reading: 1.125rem;
-  --text-reading--line-height: 1.875rem;
+  --text-reading--line-height: 1.8125rem;
   --text-small: 0.875rem;
   --text-small--line-height: 1.25rem;
   --text-caption: 0.75rem;
   --text-caption--line-height: 1rem;
-  --text-caption--font-weight: 500;
+  --text-caption--font-weight: 550;
 
-  --shadow-float: 0 8px 24px rgb(0 0 0 / 0.08);
+  --shadow-float: 0 8px 24px rgb(33 24 13 / 0.16);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
+  :root {
+    --sans: var(--font-albert), system-ui, "Segoe UI", Arial, sans-serif;
+    --serif: var(--font-young), Georgia, serif;
+  }
+  /* Our fonts have no letters for these languages: the reader's own do. */
+  :root:is(:lang(ru), :lang(vi)) {
+    --sans: system-ui, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+    --serif: Georgia, "Noto Serif", "Times New Roman", serif;
+  }
+  :root:is(:lang(ar), :lang(hi), :lang(zh), :lang(ko)) {
+    --sans: var(--font-albert), system-ui, "Noto Sans", sans-serif;
+    --serif: var(--sans);
+    --text-display--font-weight: 700;
+    --text-metric--font-weight: 700;
+    --text-title-1--font-weight: 700;
+    --text-title-2--font-weight: 700;
+    --text-question--font-weight: 700;
+  }
+  /* English test texts keep ours in every language. */
+  [lang="en"] {
+    --sans: var(--font-albert), system-ui, "Segoe UI", Arial, sans-serif;
+    --serif: var(--font-young), Georgia, serif;
+    --text-title-1--font-weight: 400;
+    --text-title-2--font-weight: 400;
+    --text-question--font-weight: 400;
+  }
+  [lang="en"]:not(html) {
+    font-family: var(--sans);
+  }
+
   body {
     background: var(--background);
     color: var(--foreground);
@@ -115,6 +218,7 @@
     --text-display--letter-spacing: 0;
     --text-title-1--letter-spacing: 0;
     --text-title-2--letter-spacing: 0;
+    --text-question--letter-spacing: 0;
     --text-title-3--letter-spacing: 0;
   }
   :root:is(:lang(ar), :lang(hi), :lang(zh), :lang(ko), :lang(vi)) {
@@ -133,7 +237,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--brand-text);
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
 
@@ -161,18 +265,44 @@
     }
   }
 
-  /* Translucent bar; solid when blur is unsupported or unwanted. */
-  .bar {
-    background: var(--background);
+  /* What is said and named is set in the serif. */
+  .text-display,
+  .text-metric,
+  .text-title-1,
+  .text-title-2,
+  .text-question {
+    font-family: var(--serif);
+    /* Not font-variant-numeric: tabular-nums would switch it off. */
+    font-feature-settings: "lnum";
+
   }
-  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    @media not (prefers-reduced-transparency: reduce) {
-      .bar {
-        background: rgb(250 250 250 / 0.8);
-        -webkit-backdrop-filter: blur(20px) saturate(180%);
-        backdrop-filter: blur(20px) saturate(180%);
-      }
-    }
+
+  .wall,
+  .wood,
+  .paper {
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+
+  /* Bars that stay in place while the page scrolls under them. */
+  .bar {
+    background-color: var(--background);
+  }
+
+  /* The same edge on a small ticket. */
+  .torn-small {
+    clip-path: polygon(
+      0 0, 100% 0, 100% 90%, 90% 100%, 80% 90%, 70% 100%, 60% 90%, 50% 100%, 40% 90%, 30% 100%, 20% 90%, 10% 100%,
+      0 90%
+    );
+  }
+
+  /* A paper ticket: straight sides, torn off at the bottom. */
+  .torn {
+    clip-path: polygon(
+      0 0, 100% 0, 100% 95%, 92% 100%, 84% 95%, 76% 100%, 68% 95%, 60% 100%, 52% 95%, 44% 100%, 36% 95%, 28% 100%,
+      20% 95%, 12% 100%, 4% 95%, 0 98%
+    );
   }
 
   /* Instant press feedback for buttons and tappable rows. */
@@ -201,7 +331,7 @@
     max-height: 85dvh;
     margin: 0;
     padding: 0;
-    border-radius: 16px 16px 0 0;
+    border-radius: 10px 10px 0 0;
     background: var(--surface);
     color: var(--foreground);
     box-shadow: var(--shadow-float);
@@ -218,7 +348,7 @@
     padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
   }
   .sheet::backdrop {
-    background: rgb(0 0 0 / 0.32);
+    background: rgb(33 24 13 / 0.5);
     opacity: 0;
     transition:
       opacity var(--dur-sheet) var(--ease-out),
@@ -246,7 +376,7 @@
       max-width: 480px;
       height: fit-content;
       margin: auto;
-      border-radius: 16px;
+      border-radius: 10px;
       transform: translateY(16px);
     }
     @starting-style {

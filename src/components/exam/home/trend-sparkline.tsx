@@ -20,11 +20,8 @@ const PAD_Y = 8;
  */
 export async function TrendSparkline({
   points,
-  playOnScroll = false,
 }: {
   points: ReadinessPoint[];
-  /** Draw it when scrolled to. The page must render `RevealObserver`. */
-  playOnScroll?: boolean;
 }) {
   const t = await getT();
   // Oldest -> newest.
@@ -55,7 +52,7 @@ export async function TrendSparkline({
     new Date(iso).toLocaleDateString(t.locale, { month: "short", day: "numeric" });
 
   return (
-    <div data-play={playOnScroll ? "" : undefined} className="mt-6 border-t border-border pt-4">
+    <div className="mt-6 border-t border-border pt-4">
       <div className="mb-2 flex items-baseline justify-between gap-4 text-small">
         <h3 className="text-muted">{t("Trend, last {n} estimates", { n })}</h3>
         <span className={`inline-flex items-center gap-1 font-mono tabular-nums ${trendClass}`}>
@@ -80,7 +77,7 @@ export async function TrendSparkline({
           strokeDasharray="3 3"
           vectorEffect="non-scaling-stroke"
         />
-        <polygon points={band} className="fill-brand opacity-10" />
+        <polygon points={band} className="fill-wall opacity-50" />
         <polyline
           points={line}
           fill="none"

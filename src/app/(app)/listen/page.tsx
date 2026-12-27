@@ -1,3 +1,4 @@
+import { PageTop } from "@/components/ui/page-top";
 import Link from "next/link";
 import { Listen } from "@/components/listen/listen";
 import { readWithFullAccess } from "@/lib/billing/gate";
@@ -21,15 +22,14 @@ export default async function ListenPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="text-title-1 text-foreground">{t("Listen")}</h1>
+      <PageTop title={t("Listen")} picture="tiles">
         <p className="mt-2 max-w-prose text-body text-muted">
           {t("You hear a question, get time to say your answer, then hear the official one. It goes on by itself, also with the screen locked, so you can study on the way or at work.")}
         </p>
         <p className="mt-2 max-w-prose text-body text-foreground">
           {t("Driving? Press play before you go, and leave the phone alone on the road.")}
         </p>
-      </div>
+      </PageTop>
       {items.length > 0 ? (
         <Listen key={test.version} items={items} storageKey={`listen:${user.id}:${test.version}`} />
       ) : (

@@ -18,7 +18,7 @@ export async function updateProfile(
   const user = authData.user;
 
   if (!user) {
-    return { status: "error", message: "You must be signed in to update your profile." };
+    return { status: "error", message: "You must be logged in to update your profile." };
   }
 
   const rawName = formData.get("full_name");

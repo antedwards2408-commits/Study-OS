@@ -21,7 +21,7 @@ export default async function PrivacyPage() {
           title: t("What we save"),
           list: true,
           text: [
-            t("Your name, your email address and your password. The password is stored so that nobody can read it, not even us. If you sign in with Google, Google tells us your name, email address and profile picture."),
+            t("Your name, your email address and your password. The password is stored so that nobody can read it, not even us. If you log in with Google, Google tells us your name, email address and profile picture."),
             t("Your answers, scores and study plan, the words you know, and your choices: test version, interview date, study time, state and language. Also your time zone, and how often you use the AI each day."),
             t("Your questions to the tutor and its answers."),
             t("The scores of your mock interviews. We don't save the recordings, or what you say about yourself."),
@@ -50,7 +50,7 @@ export default async function PrivacyPage() {
         {
           title: t("Cookies"),
           text: [
-            t("We use cookies to keep you signed in and to remember your language. There are no advertising or tracking cookies. Paddle sets its own when you pay."),
+            t("We use cookies to keep you logged in and to remember your language. There are no advertising or tracking cookies. Paddle sets its own when you pay."),
           ],
         },
         {

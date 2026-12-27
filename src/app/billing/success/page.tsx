@@ -25,8 +25,8 @@ export default async function CheckoutSuccessPage({
   if (!auth.user) {
     return (
       <Shell
-        title={t("Sign in to see your access")}
-        actions={<LinkButton href="/sign-in?next=/billing/success">{t("Sign in")}</LinkButton>}
+        title={t("Log in to see your access")}
+        actions={<LinkButton href="/sign-in?next=/billing/success">{t("Log in")}</LinkButton>}
       >
         {t("Use the account you bought it with.")}
       </Shell>

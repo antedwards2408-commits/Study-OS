@@ -29,7 +29,7 @@ export function SignOutButton({ className }: { className?: string }) {
         className,
       )}
     >
-      {loading ? t("Signing out...") : t("Sign out")}
+      {loading ? t("Logging out...") : t("Log out")}
     </button>
   );
 }

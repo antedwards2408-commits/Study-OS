@@ -55,9 +55,9 @@ export async function Faq() {
     <section
       id="faq"
       aria-labelledby="faq-title"
-      className="border-t border-border bg-surface py-16 md:py-24 lg:py-32"
+      className="py-18 md:py-24 lg:py-32"
     >
-      <div className="page grid gap-12 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-16">
+      <div className="mx-auto grid max-w-[1400px] gap-9 px-4 md:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:px-12 lg:gap-16">
         {/* Stays beside the questions while a long answer is open. */}
         <div className="self-start lg:sticky lg:top-24">
           <SectionHeading id="faq-title" title={t("Questions, answered honestly")} />

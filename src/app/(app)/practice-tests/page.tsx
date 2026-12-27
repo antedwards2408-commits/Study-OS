@@ -1,3 +1,4 @@
+import { PageTop } from "@/components/ui/page-top";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Lock } from "lucide-react";
@@ -56,7 +57,7 @@ async function ExamRow({
               {!locked && (
                 <Link
                   href={`/exam/sessions/${last.sessionId}/results`}
-                  className="inline-flex min-h-6 items-center text-brand-text underline-offset-4 hover:underline"
+                  className="inline-flex min-h-6 items-center text-brand-text underline underline-offset-4"
                 >
                   {t.rich("See results{value}", {
                     value: <span className="sr-only">{" "}{t("of {title}", { title })}</span>,
@@ -109,8 +110,7 @@ export default async function PracticeExamsPage() {
 
   return (
     <div className="flex flex-col gap-12">
-      <div>
-        <h1 className="text-title-1 text-foreground">{t("Practice tests")}</h1>
+      <PageTop title={t("Practice tests")} picture="tiles">
         <p className="mt-2 max-w-prose text-body text-muted">
           {t.rich("{value} official questions, pass with {value2}, as on the {name}. Move between questions, mark some for review and submit when you're done.", {
             value: <span className="font-mono tabular-nums text-foreground">{test.asked}</span>,
@@ -118,7 +118,7 @@ export default async function PracticeExamsPage() {
             name: t(test.name),
           })}{" "}
           {paid && (
-            <Link href="/exam#plan-settings" className="text-brand-text underline-offset-4 hover:underline">
+            <Link href="/exam#plan-settings" className="text-brand-text underline underline-offset-4">
               {t("Change test version")}
             </Link>
           )}
@@ -142,7 +142,7 @@ export default async function PracticeExamsPage() {
             <TestVersion value={chosen?.version ?? null} />
           </>
         )}
-      </div>
+      </PageTop>
 
       <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <Section title={t("Full practice tests")}>

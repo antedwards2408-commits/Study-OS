@@ -31,7 +31,7 @@ export async function saveReview(_previous: ReviewState, form: FormData): Promis
   const fail = (message: string, field?: ReviewState["field"]): ReviewState => ({ status: "error", message, field, values });
 
   const { data } = await (await createClient()).auth.getUser();
-  if (!data.user) return fail("You need to be signed in.");
+  if (!data.user) return fail("You need to be logged in.");
   const parsed = schema.safeParse(values);
   if (!parsed.success) {
     if (parsed.error.issues[0]?.path[0] === "message") return fail("That is too long. Keep it under 500 characters.", "message");

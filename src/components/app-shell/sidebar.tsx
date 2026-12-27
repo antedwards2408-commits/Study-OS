@@ -160,7 +160,7 @@ function SidebarNav({ paid }: { paid: boolean }) {
     <nav aria-label={t("Main")} className="flex h-full flex-col overflow-y-auto px-4 pb-4">
       <Link
         href={paid ? "/exam" : "/practice-tests"}
-        className="flex h-14 shrink-0 items-center px-3 text-title-3 text-foreground"
+        className="flex h-14 shrink-0 items-center px-3 font-name text-2xl tracking-tight text-brand-text lining-nums"
       >
         {t("PassN400")}
       </Link>
@@ -180,7 +180,7 @@ const tabClass =
   "press relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-caption";
 // The top line marks the current tab without relying on colour.
 const tabActiveClass =
-  "text-brand-text before:absolute before:inset-x-4 before:-top-px before:h-0.5 before:rounded-full before:bg-brand";
+  "text-brand-text before:absolute before:inset-x-4 before:-top-px before:h-0.5 before:bg-brand";
 
 /** Bottom bar below 1024px: four tabs, the rest in the "More" sheet. */
 export function MobileTabBar({ paid }: { paid: Paid }) {

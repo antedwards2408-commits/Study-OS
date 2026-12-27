@@ -39,12 +39,15 @@ export default async function RunInterviewPage() {
 
   return (
     <EnglishOnly>
-      <InterviewRunner
-        storageKey={`interview:${user.id}`}
-        userId={user.id}
-        plans={{ short: plan(false), full: plan(true) }}
-        previous={previous.data ?? null}
-      />
+      {/* Across the desk from the officer. */}
+      <div className="wood flex flex-1 flex-col">
+        <InterviewRunner
+          storageKey={`interview:${user.id}`}
+          userId={user.id}
+          plans={{ short: plan(false), full: plan(true) }}
+          previous={previous.data ?? null}
+        />
+      </div>
     </EnglishOnly>
   );
 }

@@ -1,3 +1,4 @@
+import { PageTop } from "@/components/ui/page-top";
 import { OwnLanguageRule } from "@/components/exam/own-language-rule";
 import { WordMeaning } from "@/components/exam/help-language";
 import { HearIcon } from "@/components/exam/speech";
@@ -70,15 +71,14 @@ export default async function EnglishPage() {
 
   return (
     <div className="flex flex-col gap-12">
-      <div>
-        <h1 className="text-title-1 text-foreground">{t("Reading and writing")}</h1>
+      <PageTop title={t("Reading and writing")} picture="pen">
         <p className="mt-2 max-w-prose text-body text-muted">
           {t.rich("The interview also tests your English. You get {value} tries at reading and {value2} at writing, and need one right in each.", {
             value: <span className="font-mono tabular-nums text-foreground">{TRIES}</span>,
             value2: <span className="font-mono tabular-nums text-foreground">{TRIES}</span>,
           })}
         </p>
-      </div>
+      </PageTop>
 
       <div className="grid gap-6 md:grid-cols-2">
         {parts.map((p) => (

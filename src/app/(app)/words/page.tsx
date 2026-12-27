@@ -1,3 +1,4 @@
+import { PageTop } from "@/components/ui/page-top";
 import { WordCards } from "@/components/words/word-cards";
 import { readWithFullAccess } from "@/lib/billing/gate";
 import { WORD_COUNT, WORD_SOURCES } from "@/lib/exam/words";
@@ -18,12 +19,11 @@ export default async function WordsPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="text-title-1 text-foreground">{t("N-400 words")}</h1>
+      <PageTop title={t("N-400 words")} picture="form">
         <p className="mt-2 max-w-prose text-body text-muted">
           {t("The officer reads questions from your Form N-400 and can ask what a word means. These {count} words are on the form, in the interview and in the Oath of Allegiance.", { count: WORD_COUNT })}
         </p>
-      </div>
+      </PageTop>
       <WordCards initialKnown={(data ?? []).map((row) => row.word)} />
       <div className="max-w-prose text-small text-muted">
         <p>
