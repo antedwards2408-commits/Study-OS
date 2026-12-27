@@ -6,6 +6,7 @@ import { OwnLanguageRule } from "@/components/exam/own-language-rule";
 import { OwnWords } from "@/components/questions/own-words";
 import { CIVICS_2008, CIVICS_2025, type CivicsTest } from "@/lib/exam/civics";
 import { loadHelp } from "@/lib/exam/help";
+import { QUESTION_PDF } from "@/lib/exam/question-pdf";
 import { getQuestionPages } from "@/lib/exam/question-pages";
 import { getT } from "@/lib/i18n/server";
 
@@ -34,6 +35,10 @@ export async function QuestionIndex({ test }: { test: CivicsTest }) {
         <Link href={other === CIVICS_2008 ? "/civics-questions/2008" : "/civics-questions"} className={`${linkClass} inline-flex min-h-11 items-center text-body`}>
           {t("See the {version} test instead", { version: other.version })}
         </Link>
+        {/* A file, not a page: next/link would try to load it as one. */}
+        <a href={QUESTION_PDF[test.version]} target="_blank" className={`${linkClass} inline-flex min-h-11 items-center text-body`}>
+          {t("Print all {count} questions (PDF, English)", { count: test.bank })}
+        </a>
       </div>
 
         <div className="mt-12 flex flex-col gap-12">

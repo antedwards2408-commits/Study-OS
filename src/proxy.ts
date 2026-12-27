@@ -34,7 +34,7 @@ const PUBLIC_PATHS = [
 ];
 
 /** Every page below these is public too. */
-const PUBLIC_FOLDERS = ["/civics-questions/", "/join/"];
+const PUBLIC_FOLDERS = ["/civics-questions/", "/join/", "/pdf/"];
 
 export async function proxy(request: NextRequest) {
   // Supabase sends people to the home page when it doesn't know our callback address. Without

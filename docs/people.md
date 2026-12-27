@@ -19,3 +19,5 @@ Optional variables in Vercel:
 **Privacy, terms and refunds** are in `src/app/{privacy,terms,refunds}`. They describe what the code does: when a feature stores or sends something new, change the privacy page and the date in `src/components/public/legal-page.tsx`. A lawyer has not read them.
 
 **Search engines:** `/sitemap.xml` lists the public pages and one page for each of the 228 official questions. After connecting the final domain, add the site in Google Search Console and submit that address.
+
+**Questions to print:** `public/pdf/` has a PDF for each test, linked on `/civics-questions`. They are free and hold only the USCIS questions, answers and notes. Names of people in office are left out, with a line to write them on, because paper can't be corrected. The site's address is printed on every page and in the QR code: after connecting a domain, run `npx tsx scripts/build-question-pdfs.ts https://the-domain.com` and commit the PDFs.

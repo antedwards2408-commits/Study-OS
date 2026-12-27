@@ -1047,6 +1047,7 @@
   "Last changed: {date}": "最后更改：{date}",
   "The official list from USCIS, for {filed}. The officer asks up to {asked} of them, and you pass with {need} right answers.": "USCIS 官方题目列表，适用于 {filed}。移民官最多会问其中 {asked} 道，答对 {need} 道即通过。",
   "Try 5 questions": "试做 5 道题",
+  "Print all {count} questions (PDF, English)": "打印全部 {count} 道题（PDF，英文）",
   "See the {version} test instead": "改看 {version} 年考试",
   "The questions and answers are from USCIS, word for word. Answers about people in office can change: check uscis.gov/citizenship/testupdates before your interview.": "题目和答案均为 USCIS 原文，一字未改。涉及现任官员的答案可能会变：面谈之前，请查看 uscis.gov/citizenship/testupdates。",
   "Delete your account?": "要删除您的账号吗？",

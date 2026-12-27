@@ -1047,6 +1047,7 @@
   "Last changed: {date}": "Последнее изменение: {date}",
   "The official list from USCIS, for {filed}. The officer asks up to {asked} of them, and you pass with {need} right answers.": "Официальный список USCIS ({filed}). Офицер задаёт до {asked} вопросов из него, для сдачи нужно верных ответов: {need}.",
   "Try 5 questions": "Попробовать 5 вопросов",
+  "Print all {count} questions (PDF, English)": "Распечатать все {count} вопросов (PDF, на английском)",
   "See the {version} test instead": "Перейти к экзамену {version} года",
   "The questions and answers are from USCIS, word for word. Answers about people in office can change: check uscis.gov/citizenship/testupdates before your interview.": "Вопросы и ответы взяты у USCIS слово в слово. Ответы о тех, кто занимает должности, могут измениться: перед собеседованием проверьте uscis.gov/citizenship/testupdates.",
   "Delete your account?": "Удалить аккаунт?",
