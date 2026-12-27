@@ -9,6 +9,7 @@ import { getOwnGroups } from "@/lib/groups";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
 import { getPaidWindow } from "@/lib/billing/access";
+import { isFreePass, lastFreeDay } from "@/lib/billing/free-days";
 import { FULL_ACCESS } from "@/lib/billing/pricing";
 import { getT, pageMeta } from "@/lib/i18n/server";
 
@@ -47,7 +48,9 @@ export default async function BillingPage() {
                 </p>
               )}
               <p className="mt-2 text-body text-muted">
-                {access.endsAt
+                {isFreePass(access.endsAt)
+                  ? t("Everything is free for everyone through {date}.", { date: lastFreeDay(t.locale) })
+                  : access.endsAt
                   ? t("Every question and every practice test, until {date}. You won't be charged again.", {
                       date: formatDate(access.endsAt, t.locale),
                     })

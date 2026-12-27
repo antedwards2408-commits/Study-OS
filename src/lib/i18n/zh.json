@@ -1444,5 +1444,10 @@
   "For Form N-400 it looks in the official USCIS texts.": "关于 N-400 表格，它会查阅 USCIS 的官方文本。",
   "Official sources:": "官方来源：",
   "N-400 and civics tutor": "N-400 和公民考试助教",
-  "Looks in the official USCIS texts and knows your results, {count} messages a day": "查阅 USCIS 官方文本，了解您的成绩，每天 {count} 条消息"
+  "Looks in the official USCIS texts and knows your results, {count} messages a day": "查阅 USCIS 官方文本，了解您的成绩，每天 {count} 条消息",
+  "Everything is free for everyone through {date}.": "截至 {date}（含当天），所有内容对所有人免费。",
+  "Create an account and start. You don't need a card.": "创建账户即可开始，不需要银行卡。",
+  "Your account has it already. You don't need to pay.": "您的账户已经开通，不需要付款。",
+  "After that, practice test 1 stays free. Pay once if you want to keep everything:": "之后，模拟考试 1 仍然免费。如果想保留全部内容，只需付款一次：",
+  "Open all {bank} questions for free": "免费打开全部 {bank} 道题"
 }

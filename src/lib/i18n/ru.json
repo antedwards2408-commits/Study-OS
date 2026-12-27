@@ -1444,5 +1444,10 @@
   "For Form N-400 it looks in the official USCIS texts.": "По форме N-400 он ищет ответ в официальных текстах USCIS.",
   "Official sources:": "Официальные источники:",
   "N-400 and civics tutor": "Репетитор по N-400 и граждановедению",
-  "Looks in the official USCIS texts and knows your results, {count} messages a day": "Ищет в официальных текстах USCIS и знает ваши результаты, сообщений в день: {count}"
+  "Looks in the official USCIS texts and knows your results, {count} messages a day": "Ищет в официальных текстах USCIS и знает ваши результаты, сообщений в день: {count}",
+  "Everything is free for everyone through {date}.": "Всё бесплатно для всех по {date} включительно.",
+  "Create an account and start. You don't need a card.": "Создайте аккаунт и начинайте. Карта не нужна.",
+  "Your account has it already. You don't need to pay.": "В вашем аккаунте это уже есть. Платить не нужно.",
+  "After that, practice test 1 stays free. Pay once if you want to keep everything:": "После этого пробный тест 1 останется бесплатным. Заплатите один раз, если хотите сохранить всё:",
+  "Open all {bank} questions for free": "Открыть бесплатно все вопросы: {bank}"
 }

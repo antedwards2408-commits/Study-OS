@@ -3,9 +3,10 @@ import type { ReactNode } from "react";
 import { BrandBar } from "@/components/auth/auth-shell";
 import { JoinButton } from "@/components/groups/join-button";
 import { LinkButton } from "@/components/ui/button";
-import { hasFullAccess } from "@/lib/billing/gate";
+import { getPaidWindow } from "@/lib/billing/access";
 import { getGroupByCode } from "@/lib/groups";
 import { getT, pageMeta } from "@/lib/i18n/server";
+import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -16,7 +17,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function JoinPage({ params }: { params: Promise<{ code: string }> }) {
   const [t, group, user] = await Promise.all([getT(), params.then((p) => getGroupByCode(p.code)), getSessionUser()]);
 
-  if (user && (await hasFullAccess()))
+  // Access that ends, such as the free days, is no reason not to take a place.
+  const access = user && (await getPaidWindow(await createClient(), user.id));
+  if (access?.isPaid && access.endsAt === null)
     return (
       <Shell title={t("You have full access")} actions={<LinkButton href="/exam">{t("Start studying")}</LinkButton>}>
         {t("There is nothing to do here. You don't need a place in the group.")}

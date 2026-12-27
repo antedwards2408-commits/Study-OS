@@ -89,3 +89,10 @@ SIG=$(printf '%s:%s' "$TS" "$BODY" | openssl dgst -sha256 -hmac "$PADDLE_WEBHOOK
 curl -X POST -H "Paddle-Signature: ts=$TS;h1=$SIG" -d "$BODY" http://localhost:3000/api/billing/webhook
 # → {"ok":true,"ignored":"ping"}
 ```
+
+## Free days (through December 30, 2026)
+
+Migration 0013 gives every account, also new ones, an entitlement with `source = 'promo'` that ends on 2026-12-31 08:00 UTC. The paywall is unchanged and is back by itself then. `src/lib/billing/free-days.ts` has the same date for the banner, `/pricing`, `/billing` and the score of `/try`.
+
+- **Stop now:** `update public.entitlements set ends_at = now() where source = 'promo' and ends_at > now();` and `drop trigger if exists on_auth_user_free_days on auth.users;`, and set the date in `free-days.ts` to the past.
+- **Longer:** new date in `free_days_end()`, update `ends_at` of the promo rows, and the same date in `free-days.ts`.

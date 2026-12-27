@@ -15,6 +15,7 @@ import { Card } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
 import { getPaidWindow } from "@/lib/billing/access";
+import { freeDaysOn, lastFreeDay } from "@/lib/billing/free-days";
 import { FULL_ACCESS } from "@/lib/billing/pricing";
 import { CIVICS_2008, CIVICS_2025, SENIOR_RULES } from "@/lib/exam/civics";
 import { DAILY_AI_LIMIT } from "@/lib/ai/limit";
@@ -150,6 +151,7 @@ async function hasFullAccess(userId: string): Promise<boolean> {
 export default async function PricingPage() {
   const t = await getT();
   const user = await getSessionUser();
+  const free = freeDaysOn();
   const owned = user ? await hasFullAccess(user.id) : false;
 
   return (
@@ -179,6 +181,24 @@ export default async function PricingPage() {
                   </>
                 ) : (
                   <>
+                    {free && (
+                      <div className="mt-6 border-b border-border pb-6">
+                        <p className="text-title-3 text-foreground">
+                          {t("Everything is free for everyone through {date}.", { date: lastFreeDay(t.locale) })}
+                        </p>
+                        <p className="mt-2 text-body text-muted">
+                          {user
+                            ? t("Your account has it already. You don't need to pay.")
+                            : t("Create an account and start. You don't need a card.")}
+                        </p>
+                        <LinkButton href={user ? "/start" : "/sign-up"} size="lg" className="mt-6 w-full sm:w-auto">
+                          {user ? t("Start studying") : t("Start free")}
+                        </LinkButton>
+                        <p className="mt-6 text-body text-foreground">
+                          {t("After that, practice test 1 stays free. Pay once if you want to keep everything:")}
+                        </p>
+                      </div>
+                    )}
                     <p className="mt-6 font-mono text-metric tabular-nums text-foreground">${FULL_ACCESS.usd}</p>
                     <p className="mt-2 text-small text-muted">
                       {t("One payment in US dollars. Taxes may apply at checkout.")}
@@ -192,7 +212,7 @@ export default async function PricingPage() {
                     <div className="mt-6">
                       {user ? (
                         <>
-                          <CheckoutButton className="w-full sm:w-auto">{t("Get full access")}</CheckoutButton>
+                          <CheckoutButton variant={free ? "secondary" : "primary"} className="w-full sm:w-auto">{t("Get full access")}</CheckoutButton>
                           <Link
                             href="/practice-tests"
                             className="mt-3 inline-flex min-h-11 items-center text-body text-brand-text underline underline-offset-4"
@@ -201,7 +221,7 @@ export default async function PricingPage() {
                           </Link>
                         </>
                       ) : (
-                        <LinkButton href="/sign-up?next=/pricing" size="lg" className="w-full sm:w-auto">
+                        <LinkButton href="/sign-up?next=/pricing" variant={free ? "secondary" : "primary"} size="lg" className="w-full sm:w-auto">
                           {t("Get full access")}
                         </LinkButton>
                       )}

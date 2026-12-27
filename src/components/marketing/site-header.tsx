@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { LinkButton } from "@/components/ui/button";
+import { FreeDaysBanner } from "./free-days-banner";
 import { NavLinks } from "./nav-links";
 import { useT } from "@/components/i18n/lang-provider";
 import { LanguageMenu } from "@/components/i18n/language-menu";
@@ -21,6 +22,7 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
   const t = useT();
   return (
     <>
+      <FreeDaysBanner signedIn={signedIn} />
       {/* Below 1024px the bar has no room for a third button, so it gets the line above it. */}
       <div className="lg:hidden">
         <LanguageMenu long />
