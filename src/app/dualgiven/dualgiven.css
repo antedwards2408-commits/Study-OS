@@ -1,0 +1,98 @@
+/*
+  DualGiven's briefing room: the same tokens as the rest of the site with other values, only
+  under `.briefing`. DESIGN.md section 5c is the contract.
+*/
+.briefing {
+  --background: #fbf8f1;
+  overflow-x: clip;
+  /* Also when a right-to-left language is picked on the rest of the site. */
+  text-align: left;
+}
+.briefing .wall {
+  --background: #63bce0;
+  --muted: #10303f;
+}
+/* The part of the wall the sun doesn't reach. */
+.briefing .shade {
+  --background: #336b8e;
+  --foreground: #fbf8f1;
+  --brand: #f6c445;
+  --brand-hover: #ffd56b;
+  --on-brand: #21180d;
+  --focus: #f6c445;
+  --danger: #ffd3c4;
+  background-color: var(--background);
+  color: var(--foreground);
+}
+/* Fields are paper, also in the shade. */
+.briefing .shade input {
+  --foreground: #21180d;
+  --danger: #b5300f;
+}
+.briefing .wood {
+  --background: #15293a;
+  --surface: #1f3a50;
+  --surface-sunken: #1f3a50;
+  --muted: #b4c6d3;
+  --border: #35526a;
+  --border-control: #7f9bb0;
+  --brand: #f6c445;
+  --brand-hover: #ffd56b;
+  --brand-text: #f6c445;
+  --brand-soft: #2c4d68;
+  --focus: #f6c445;
+}
+.briefing .sign {
+  background: #2f6f92;
+}
+
+/* In vw like the picture, so that it hangs at the same place in the room at every width. */
+.paper-plane {
+  position: absolute;
+  z-index: 3;
+  right: 2.4vw;
+  bottom: 17vw;
+  width: 12.5vw;
+  cursor: pointer;
+}
+.paper-plane img,
+.paper-plane-flying {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(1.1vw 1.3vw 0.35vw rgb(8 40 62 / 0.34));
+}
+.paper-plane-flying {
+  position: fixed;
+  z-index: 60;
+  max-width: none;
+  pointer-events: none;
+}
+
+/* The end of the page: the same room, with the waitlist on the free part of its wall. */
+.briefing-end img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+@media (width >= 60rem) {
+  .briefing-end img {
+    min-height: 40rem;
+    object-fit: cover;
+    object-position: 100% 100%;
+  }
+}
+
+/* Phones: the tall picture, and the airplane lands beside the student. */
+@media (width <= 35rem) {
+  .paper-plane {
+    top: calc(100% - 34px);
+    right: 12px;
+    bottom: auto;
+    width: 128px;
+  }
+  .beside-plane > p:first-child {
+    padding-right: 140px;
+    min-height: 44px;
+  }
+}

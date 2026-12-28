@@ -11,8 +11,8 @@ import { LANGS } from "../src/lib/i18n/languages";
 
 const SRC = join(__dirname, "../src");
 const files = (readdirSync(SRC, { recursive: true }) as string[])
-  // Nursing question types and the preview pages are not reachable any more.
-  .filter((f) => /\.tsx?$/.test(f) && !/preview|i18n\/languages|items\/(bowtie|matrix|drag-drop|highlight|sata|mcq)|case-study/.test(f))
+  // Nursing question types and the preview pages are not reachable any more. DualGiven is in English only.
+  .filter((f) => /\.tsx?$/.test(f) && !/dualgiven|preview|i18n\/languages|items\/(bowtie|matrix|drag-drop|highlight|sata|mcq)|case-study/.test(f))
   .map((f) => join(SRC, f));
 
 /** Properties that hold texts, in files that translate. */
