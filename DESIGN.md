@@ -139,16 +139,6 @@ Rules:
 7. **The price.** The number standing in the room.
 8. **Questions**, then the waitlist line, then the footer in ink.
 
-## 5c. DualGiven, the briefing room
-
-`/dualgiven` is a waitlist page for another product: teaching practice for flight instructor applicants. It has the build of the landing page and its own room, a flight school's briefing room. It is in English only, links to nothing in PassN400, and has no log-in and no price.
-
-- **Colours:** the same tokens with other values, only under `.briefing` (`src/app/dualgiven/dualgiven.css`): a sky-blue wall, a night-blue ground for the student, yellow buttons. The ban on blue is PassN400's.
-- **Pictures:** our own 3D room in the same light and materials, in `src/images/briefing-room`. The name and the texts in them are part of the picture.
-- **The paper airplane** does what the ticket does: it carries what the student says, and its flight is the one big movement.
-- **Order:** the wall with the name, the student (five replies), four things on the desk, a sample report, questions, the waitlist in the room, footer.
-- It says plainly that the product isn't built yet. No invented reviews, numbers or partners.
-
 ## 6. Core features and their focal point
 
 PassN400 does one thing: practice for the US civics test, in its 2025 and 2008 versions. It was an NCLEX-RN app until December 2026, and a general study app before that. Until December 2026 it was called StudyOS; the repository, package and stored keys keep that name. The database rows and tables of both are kept, unused, and the components for the NCLEX question types are still in `src/components/exam/items`.

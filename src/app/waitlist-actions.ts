@@ -57,16 +57,10 @@ function field(formData: FormData, name: string): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
 
-export async function joinWaitlist(_prevState: WaitlistState, formData: FormData): Promise<WaitlistState> {
-  return join(formData, "landing");
-}
-
-/** The waitlist of /dualgiven. It is in the same table, told apart by its source. */
-export async function joinDualGivenWaitlist(_prevState: WaitlistState, formData: FormData): Promise<WaitlistState> {
-  return join(formData, "dualgiven");
-}
-
-async function join(formData: FormData, source: string): Promise<WaitlistState> {
+export async function joinWaitlist(
+  _prevState: WaitlistState,
+  formData: FormData,
+): Promise<WaitlistState> {
   // Honeypot: real people never see or fill this field. Pretend it worked.
   if (field(formData, "company")) {
     return { status: "success" };
@@ -102,7 +96,7 @@ async function join(formData: FormData, source: string): Promise<WaitlistState> 
     const result = await insertWaitlist(supabase, {
       email: parsed.data.email,
       examDate: parsed.data.examDate ?? null,
-      source,
+      source: "landing",
     });
 
     if (result.ok) {
